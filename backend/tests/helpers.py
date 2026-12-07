@@ -11,7 +11,8 @@ from app.modules.billing.service.w1do import CheckoutResult, W1doGateway
 
 
 class FakeMailer(Mailer):
-    def __init__(self) -> None:
+    def __init__(self, settings: Settings) -> None:
+        super().__init__(settings)
         self.magic_links: list[dict[str, Any]] = []
         self.notifications: list[dict[str, str]] = []
 

@@ -47,7 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine: AsyncEngine = create_engine(resolved)
         application.state.engine = engine
         application.state.session_factory = create_session_factory(engine)
-        application.state.mailer = Mailer()
+        application.state.mailer = Mailer(resolved)
         application.state.payments_gateway = W1doGateway(resolved)
         try:
             yield

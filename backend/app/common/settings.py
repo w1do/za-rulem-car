@@ -14,12 +14,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_env: str = "development"
+    app_env: str = "dev"
     app_name: str = "za-rulem marketplace API"
     app_version: str = "0.1.0"
     api_prefix: str = "/api/v1"
     web_origin: str = "http://localhost:5173"
-    public_base_url: str = "http://localhost:8000"
 
     database_url: str = "postgresql+asyncpg://zarulem:zarulem@localhost:5432/zarulem"
     db_echo: bool = False
@@ -28,7 +27,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     session_ttl_hours: int = 168
     magic_link_ttl_minutes: int = 15
-    magic_link_base_url: str = "http://localhost:5173/auth/magic"
+    magic_link_base_url: str = "http://localhost:5173"
     magic_link_per_email_per_hour: int = 3
     magic_link_per_ip_per_hour: int = 10
 

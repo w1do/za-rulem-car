@@ -30,7 +30,7 @@ def settings(tmp_path: Path) -> Settings:
 async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     application = create_app(settings)
     async with application.router.lifespan_context(application):
-        application.state.mailer = FakeMailer()
+        application.state.mailer = FakeMailer(settings)
         application.state.payments_gateway = FakeGateway(settings)
         async with application.state.engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)

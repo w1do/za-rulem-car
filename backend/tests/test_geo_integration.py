@@ -49,7 +49,7 @@ async def postgis_app() -> AsyncIterator[tuple[AsyncClient, FakeMailer]]:
         ip_hash_salt="test-salt",
     )
     application = create_app(settings)
-    mailer = FakeMailer()
+    mailer = FakeMailer(settings)
     async with application.router.lifespan_context(application):
         application.state.mailer = mailer
         application.state.payments_gateway = FakeGateway(settings)

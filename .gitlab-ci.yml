@@ -27,8 +27,7 @@ check:
   timeout: 8m
   script:
     - cd backend
-    - uv sync --frozen --no-dev --no-install-project
-    - uv sync --frozen
+    - uv sync --frozen --extra dev
     - uv run ruff check .
     - uv run mypy app
     - uv run pytest -m "not integration" -q
