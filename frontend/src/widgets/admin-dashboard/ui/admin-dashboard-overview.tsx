@@ -1,0 +1,274 @@
+import { Banknote, CalendarDays, ClipboardList, CreditCard, Flame, MessageSquareWarning, RefreshCw, Users } from 'lucide-react';
+import { useState } from 'react';
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+import { useAdminDashboard } from '@/entities/admin/model/use-admin-dashboard';
+import {
+  daysAgo,
+  formatDate,
+  formatDateRange,
+  formatMoney,
+  formatNumber,
+  toIsoDate,
+} from '@/shared/lib/format';
+import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
+import { EmptyState } from '@/shared/ui/empty-state';
+import { ErrorState } from '@/shared/ui/error-state';
+import { Input } from '@/shared/ui/input';
+import { MetricCard } from '@/shared/ui/metric-card';
+import { Skeleton } from '@/shared/ui/skeleton';
+
+const periodPresets = [
+  { label: '7 дней', days: 7 },
+  { label: '30 дней', days: 30 },
+  { label: '90 дней', days: 90 },
+];
+
+const chartDateFormatter = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short' });
+
+function formatChartDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : chartDateFormatter.format(date);
+}
+
+export function AdminDashboardOverview() {
+  const [from, setFrom] = useState(() => daysAgo(29));
+  const [to, setTo] = useState(() => toIsoDate(new Date()));
+  const query = useAdminDashboard({ from, to });
+
+  const applyPreset = (days: number) => {
+    setFrom(daysAgo(days - 1));
+    setTo(toIsoDate(new Date()));
+  };
+
+  if (query.isPending) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-16 rounded-xl" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-24 rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-80 rounded-xl" />
+      </div>
+    );
+  }
+
+  if (query.isError) {
+    return (
+      <ErrorState
+        error={query.error}
+        title="Не удалось загрузить статистику"
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+
+  const { metrics } = query.data;
+  const series = query.data.series ?? [];
+
+  return (
+    <div className="space-y-5">
+      <Card className="flex flex-col gap-3 p-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <label htmlFor="dashboard-from" className="text-xs text-muted-foreground">
+              С
+            </label>
+            <Input
+              id="dashboard-from"
+              type="date"
+              className="w-40"
+              value={from}
+              max={to}
+              onChange={(event) => {
+                if (event.target.value) {
+                  setFrom(event.target.value);
+                }
+              }}
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="dashboard-to" className="text-xs text-muted-foreground">
+              По
+            </label>
+            <Input
+              id="dashboard-to"
+              type="date"
+              className="w-40"
+              value={to}
+              min={from}
+              onChange={(event) => {
+                if (event.target.value) {
+                  setTo(event.target.value);
+                }
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {periodPresets.map((preset) => (
+              <Button
+                key={preset.days}
+                variant="outline"
+                size="sm"
+                onClick={() => applyPreset(preset.days)}
+              >
+                <CalendarDays className="size-3.5" />
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">{formatDateRange(from, to)}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+          >
+            <RefreshCw className={query.isFetching ? 'size-4 animate-spin' : 'size-4'} />
+            Обновить
+          </Button>
+        </div>
+      </Card>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <MetricCard
+          icon={ClipboardList}
+          label="Заявки за период"
+          value={formatNumber(metrics.requests_created)}
+          hint={`Активных сейчас: ${formatNumber(metrics.requests_active)}`}
+        />
+        <MetricCard
+          icon={MessageSquareWarning}
+          tone="warning"
+          label="Горячие заявки"
+          value={formatNumber(metrics.requests_hot)}
+          hint="Срочные и без откликов дольше порога"
+        />
+        <MetricCard
+          icon={Flame}
+          tone="success"
+          label="Отклики исполнителей"
+          value={formatNumber(metrics.responses_created)}
+          hint="За выбранный период"
+        />
+        <MetricCard
+          icon={CreditCard}
+          tone="primary"
+          label="Платежи"
+          value={formatMoney(metrics.payments_amount_minor)}
+          hint={`${formatNumber(metrics.payments_count)} операций`}
+        />
+        <MetricCard
+          icon={Banknote}
+          tone="success"
+          label="Активные подписки"
+          value={formatNumber(metrics.subscriptions_active)}
+          hint="Оплаченные и действующие"
+        />
+        <MetricCard
+          icon={Users}
+          tone="muted"
+          label="Пользователи"
+          value={formatNumber(metrics.users_total)}
+          hint={`Открытых споров: ${formatNumber(metrics.disputes_open)}`}
+        />
+      </div>
+
+      <Card className="space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-base font-semibold">Динамика за период</p>
+            <p className="text-xs text-muted-foreground">
+              Заявки, отклики и платежи по дням
+            </p>
+          </div>
+        </div>
+
+        {series.length === 0 ? (
+          <EmptyState
+            icon={CalendarDays}
+            title="Нет данных за период"
+            description="Выберите другой диапазон дат или дождитесь новых заявок."
+          />
+        ) : (
+          <div className="h-80 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={series} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="4 4" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={formatChartDate}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                  axisLine={{ stroke: 'hsl(var(--border))' }}
+                  tickLine={false}
+                  minTickGap={24}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={48}
+                />
+                <Tooltip
+                  labelFormatter={(value) => formatDate(String(value))}
+                  contentStyle={{
+                    background: 'hsl(var(--popover))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: 12,
+                    color: 'hsl(var(--popover-foreground))',
+                    fontSize: 12,
+                  }}
+                />
+                <Legend
+                  wrapperStyle={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}
+                  formatter={(value) =>
+                    value === 'requests' ? 'Заявки' : value === 'responses' ? 'Отклики' : 'Платежи'
+                  }
+                />
+                <Line
+                  type="monotone"
+                  dataKey="requests"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="responses"
+                  stroke="hsl(var(--foreground) / 0.6)"
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="payments"
+                  stroke="hsl(var(--success))"
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

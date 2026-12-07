@@ -1,0 +1,134 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 27% 4%;
+    --foreground: 32 30% 95%;
+    --surface: 30 25% 6%;
+    --surface-elevated: 30 22% 9%;
+    --card: 30 24% 7%;
+    --card-foreground: 32 30% 95%;
+    --popover: 30 24% 8%;
+    --popover-foreground: 32 30% 95%;
+    --primary: 25 100% 55%;
+    --primary-foreground: 26 80% 6%;
+    --secondary: 30 18% 14%;
+    --secondary-foreground: 32 25% 92%;
+    --muted: 30 16% 12%;
+    --muted-foreground: 32 12% 62%;
+    --accent: 29 100% 65%;
+    --accent-foreground: 26 80% 6%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 58% 45%;
+    --success-foreground: 140 40% 8%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 32 80% 8%;
+    --border: 30 15% 16%;
+    --input: 30 15% 19%;
+    --ring: 25 100% 55%;
+    --radius: 0.875rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-sans text-foreground antialiased;
+    background-image:
+      radial-gradient(1100px 620px at 100% -8%, hsl(var(--primary) / 0.14), transparent 62%),
+      radial-gradient(900px 560px at -12% 108%, hsl(var(--accent) / 0.09), transparent 58%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    @apply bg-primary/30 text-foreground;
+  }
+
+  *:focus-visible {
+    @apply outline-none ring-2 ring-ring/70 ring-offset-2 ring-offset-background;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    border: 2px solid hsl(var(--background));
+    background: hsl(var(--muted) / 0.9);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@layer components {
+  .glass {
+    @apply border border-border/70 bg-card/55 shadow-panel backdrop-blur-xl;
+  }
+
+  .glass-strong {
+    @apply border border-border/80 bg-surface/85 shadow-panel backdrop-blur-2xl;
+  }
+
+  .hairline {
+    @apply border-border/60;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-accent-gradient bg-clip-text text-transparent;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .animate-delay-1 {
+    animation-delay: 60ms;
+  }
+
+  .animate-delay-2 {
+    animation-delay: 120ms;
+  }
+
+  .animate-delay-3 {
+    animation-delay: 180ms;
+  }
+
+  .animate-delay-4 {
+    animation-delay: 240ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
