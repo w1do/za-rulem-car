@@ -1,8 +1,12 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
+from fastapi import FastAPI
 from httpx import AsyncClient
+from sqlalchemy import update
 
 from app.common.settings import Settings
+from app.modules.requests.models import ServiceRequest
 from tests.helpers import (
     FakeMailer,
     activate_subscription,
@@ -47,7 +51,7 @@ async def test_dashboard_counts_requests_responses_and_payments(
     assert body["subscriptions"]["active"] == 1
     assert body["subscriptions"]["payments_minor"] == 199000
     assert body["partners"] == {"clicks": 0, "impressions": 0}
-    assert body["period"]["to"] == datetime.now(UTC).date().isoformat()
+    assert body["period"]["to"] == datetime.now(ZoneInfo(settings.timezone)).date().isoformat()
     assert body["series"][-1]["payments_minor"] == 199000
 
 
@@ -61,7 +65,7 @@ async def test_dashboard_returns_daily_series(
     executor_headers, _ = await make_executor(client, mailer, admin_headers)
     await activate_subscription(client, settings, executor_headers)
 
-    today = datetime.now(UTC).date()
+    today = datetime.now(ZoneInfo(settings.timezone)).date()
     start = today - timedelta(days=2)
     response = await client.get(
         "/admin/dashboard",
@@ -81,6 +85,56 @@ async def test_dashboard_returns_daily_series(
     }
     assert body["series"][-1]["requests"] == 1
     assert body["series"][-1]["payments_minor"] == 199000
+
+
+async def test_dashboard_default_period_includes_today(
+    client: AsyncClient, mailer: FakeMailer, settings: Settings
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    client_headers = await login(client, mailer, "client@example.com")
+    await create_request(client, headers=client_headers)
+
+    today = datetime.now(ZoneInfo(settings.timezone)).date()
+    response = await client.get("/admin/dashboard", headers=admin_headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["period"] == {
+        "from": (today - timedelta(days=29)).isoformat(),
+        "to": today.isoformat(),
+    }
+    assert len(body["series"]) == 30
+    assert body["series"][-1]["date"] == today.isoformat()
+    assert body["requests"]["total"] == 1
+    assert body["series"][-1]["requests"] == 1
+
+
+async def test_dashboard_series_uses_local_timezone(
+    client: AsyncClient, mailer: FakeMailer, settings: Settings, app: FastAPI
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    client_headers = await login(client, mailer, "client@example.com")
+    created = await create_request(client, headers=client_headers)
+
+    zone = ZoneInfo(settings.timezone)
+    today = datetime.now(zone).date()
+    local_night_utc = datetime.combine(today, time(0, 30), tzinfo=zone).astimezone(UTC)
+    async with app.state.session_factory() as session:
+        await session.execute(
+            update(ServiceRequest)
+            .where(ServiceRequest.id == created["id"])
+            .values(created_at=local_night_utc.replace(tzinfo=None))
+        )
+        await session.commit()
+
+    response = await client.get(
+        "/admin/dashboard",
+        params={"from": (today - timedelta(days=1)).isoformat(), "to": today.isoformat()},
+        headers=admin_headers,
+    )
+    assert response.status_code == 200
+    points = {point["date"]: point for point in response.json()["series"]}
+    assert points[today.isoformat()]["requests"] == 1
+    assert points[(today - timedelta(days=1)).isoformat()]["requests"] == 0
 
 
 async def test_hot_filter_returns_urgent_requests(client: AsyncClient, mailer: FakeMailer) -> None:

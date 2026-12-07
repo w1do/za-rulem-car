@@ -16,6 +16,7 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
         app_env="dev",
+        timezone="Europe/Moscow",
         magic_link_base_url="http://localhost:5173",
         admin_emails="admin@example.com",
         magic_link_per_email_per_hour=3,

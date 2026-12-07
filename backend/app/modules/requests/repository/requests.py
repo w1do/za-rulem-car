@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.dates import local_day_expression, session_period
 from app.common.enums import ServiceType, UrgencyLevel
 from app.common.pagination import PageParams, fetch_page
 from app.modules.requests.enums import ModerationStatus, RequestStatus
@@ -168,12 +169,14 @@ async def list_admin(
 
 
 async def daily_counts_between(
-    session: AsyncSession, start: datetime, end: datetime
+    session: AsyncSession, start: datetime, end: datetime, timezone: str
 ) -> dict[str, int]:
+    start, end = session_period(session, start, end)
+    day = local_day_expression(session, ServiceRequest.created_at, timezone)
     rows = await session.execute(
-        select(func.date(ServiceRequest.created_at), func.count())
+        select(day, func.count())
         .where(ServiceRequest.created_at >= start, ServiceRequest.created_at <= end)
-        .group_by(func.date(ServiceRequest.created_at))
+        .group_by(day)
     )
     return {str(day): int(count) for day, count in rows}
 

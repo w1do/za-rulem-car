@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.dates import session_period
 from app.common.errors import NotFoundError
 from app.common.pagination import PageParams
 from app.common.security import hash_value
@@ -151,6 +152,7 @@ async def update_banner(
 
 
 async def stats(session: AsyncSession, period_start: datetime, period_end: datetime) -> AdStats:
+    period_start, period_end = session_period(session, period_start, period_end)
     return AdStats(
         clicks=await ads_repo.clicks_between(session, period_start, period_end),
         impressions=await ads_repo.impressions_between(session, period_start, period_end),

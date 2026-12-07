@@ -1,9 +1,10 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.dates import session_period
 from app.modules.billing.enums import PaymentStatus, SubscriptionStatus
 from app.modules.billing.models import Payment, Subscription
 from app.modules.billing.repository import payments as payments_repo
@@ -19,7 +20,8 @@ class SubscriptionStats:
 async def stats(
     session: AsyncSession, period_start: datetime, period_end: datetime
 ) -> SubscriptionStats:
-    now = datetime.now(period_start.tzinfo)
+    period_start, period_end = session_period(session, period_start, period_end)
+    now = datetime.now(period_start.tzinfo or UTC)
     active = await session.scalar(
         select(func.count())
         .select_from(Subscription)
@@ -44,6 +46,8 @@ async def stats(
 
 
 async def daily_payments_minor(
-    session: AsyncSession, period_start: datetime, period_end: datetime
+    session: AsyncSession, period_start: datetime, period_end: datetime, timezone: str
 ) -> dict[str, int]:
-    return await payments_repo.daily_sums_between(session, period_start, period_end)
+    return await payments_repo.daily_sums_between(
+        session, period_start, period_end, timezone
+    )

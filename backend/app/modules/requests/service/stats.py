@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.dates import session_period
 from app.modules.requests.enums import RequestStatus, ResponseStatus
 from app.modules.requests.models import Response, ServiceRequest
 from app.modules.requests.repository import requests as requests_repo
@@ -23,6 +24,7 @@ class RequestStats:
 async def stats(
     session: AsyncSession, period_start: datetime, period_end: datetime, deadline: datetime
 ) -> RequestStats:
+    period_start, period_end = session_period(session, period_start, period_end)
     base = (
         select(func.count())
         .select_from(ServiceRequest)
@@ -57,12 +59,16 @@ async def stats(
 
 
 async def daily_requests(
-    session: AsyncSession, period_start: datetime, period_end: datetime
+    session: AsyncSession, period_start: datetime, period_end: datetime, timezone: str
 ) -> dict[str, int]:
-    return await requests_repo.daily_counts_between(session, period_start, period_end)
+    return await requests_repo.daily_counts_between(
+        session, period_start, period_end, timezone
+    )
 
 
 async def daily_responses(
-    session: AsyncSession, period_start: datetime, period_end: datetime
+    session: AsyncSession, period_start: datetime, period_end: datetime, timezone: str
 ) -> dict[str, int]:
-    return await responses_repo.daily_counts_between(session, period_start, period_end)
+    return await responses_repo.daily_counts_between(
+        session, period_start, period_end, timezone
+    )

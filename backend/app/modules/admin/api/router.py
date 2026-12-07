@@ -1,8 +1,10 @@
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Path, Query, status
 
+from app.common.dates import local_day_bounds
 from app.common.db import SessionDep
 from app.common.deps import AdminUser, ClientIp, MailerDep, SettingsDep
 from app.common.enums import ServiceType
@@ -102,14 +104,15 @@ async def dashboard(
         default=None, alias="to", description="Конец периода, YYYY-MM-DD"
     ),
 ) -> DashboardView:
-    end_date = period_to or datetime.now(UTC).date()
-    start_date = period_from or end_date - timedelta(days=DEFAULT_DASHBOARD_DAYS - 1)
+    zone = ZoneInfo(settings.timezone)
+    today = datetime.now(zone).date()
+    end_date = period_to or today
+    start_date = period_from or today - timedelta(days=DEFAULT_DASHBOARD_DAYS - 1)
     if start_date > end_date:
         raise ValidationFailedError(
             details=[{"field": "from", "message": "Начало периода позже конца"}]
         )
-    start = datetime.combine(start_date, time.min, tzinfo=UTC)
-    end = datetime.combine(end_date, time.max, tzinfo=UTC)
+    start, end = local_day_bounds(zone, start_date, end_date)
     requests = await requests_stats.stats(
         session, start, end, requests_admin.deadline_from(settings)
     )
@@ -132,7 +135,9 @@ async def dashboard(
             payments_minor=subscriptions.payments_minor,
         ),
         partners=DashboardPartners(clicks=ads.clicks, impressions=ads.impressions),
-        series=await _dashboard_series(session, start, end, start_date, end_date),
+        series=await _dashboard_series(
+            session, start, end, start_date, end_date, settings.timezone
+        ),
     )
 
 
@@ -739,10 +744,13 @@ async def _dashboard_series(
     end: datetime,
     start_date: date,
     end_date: date,
+    timezone: str,
 ) -> list[DashboardSeriesPoint]:
-    requests_by_day = await requests_stats.daily_requests(session, start, end)
-    responses_by_day = await requests_stats.daily_responses(session, start, end)
-    payments_by_day = await billing_stats.daily_payments_minor(session, start, end)
+    requests_by_day = await requests_stats.daily_requests(session, start, end, timezone)
+    responses_by_day = await requests_stats.daily_responses(session, start, end, timezone)
+    payments_by_day = await billing_stats.daily_payments_minor(
+        session, start, end, timezone
+    )
     points: list[DashboardSeriesPoint] = []
     day = start_date
     while day <= end_date:

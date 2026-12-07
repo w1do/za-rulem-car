@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.dates import local_day_expression, session_period
 from app.modules.requests.enums import ResponseStatus
 from app.modules.requests.models import Response
 
@@ -66,11 +67,13 @@ async def by_executor_for_requests(
 
 
 async def daily_counts_between(
-    session: AsyncSession, start: datetime, end: datetime
+    session: AsyncSession, start: datetime, end: datetime, timezone: str
 ) -> dict[str, int]:
+    start, end = session_period(session, start, end)
+    day = local_day_expression(session, Response.created_at, timezone)
     rows = await session.execute(
-        select(func.date(Response.created_at), func.count())
+        select(day, func.count())
         .where(Response.created_at >= start, Response.created_at <= end)
-        .group_by(func.date(Response.created_at))
+        .group_by(day)
     )
     return {str(day): int(count) for day, count in rows}

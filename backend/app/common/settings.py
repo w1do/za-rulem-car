@@ -1,6 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -18,6 +20,7 @@ class Settings(BaseSettings):
     app_name: str = "za-rulem marketplace API"
     app_version: str = "0.1.0"
     log_level: str = "INFO"
+    timezone: str = "Europe/Moscow"
     api_prefix: str = "/api/v1"
     web_origin: str = "http://localhost:5173"
 
@@ -61,6 +64,15 @@ class Settings(BaseSettings):
     @property
     def session_ttl_seconds(self) -> int:
         return self.session_ttl_hours * 3600
+
+    @field_validator("timezone")
+    @classmethod
+    def _validate_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("Неизвестная таймзона IANA") from exc
+        return value
 
 
 @lru_cache
