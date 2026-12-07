@@ -16,6 +16,9 @@ open http://localhost:8000/api/docs
 
 `api` стартует только после здоровой БД, `web` — после `/healthz` api; порт SPA — 8080, API — 8000.
 
+Если 5432/8000/8080 на хосте заняты, поднимите стек на свободных портах:
+`POSTGRES_HOST_PORT=55432 API_HOST_PORT=8100 WEB_HOST_PORT=8090 docker compose up -d --build`.
+
 ## 2. Локально без Docker
 
 ```bash

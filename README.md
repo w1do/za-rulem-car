@@ -52,6 +52,9 @@ open http://localhost:8080
 open http://localhost:8000/api/docs
 ```
 
+Если хост-порты 5432/8000/8080 заняты, поднимите стек на свободных:
+`POSTGRES_HOST_PORT=55432 API_HOST_PORT=8100 WEB_HOST_PORT=8090 docker compose up -d --build`.
+
 ## Фронтенд-сервис
 
 `frontend/Dockerfile` собирает SPA в два этапа: `node:22` выполняет `npm ci && npm run build`,
