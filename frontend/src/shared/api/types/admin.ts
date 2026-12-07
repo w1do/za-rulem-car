@@ -53,8 +53,8 @@ export interface AdminDashboard {
 }
 
 export interface AdminDashboardQuery {
-  from: string;
-  to: string;
+  from?: string;
+  to?: string;
 }
 
 export interface AdminRequest {

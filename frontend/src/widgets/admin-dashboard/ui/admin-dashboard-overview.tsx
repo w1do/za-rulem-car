@@ -21,14 +21,8 @@ import {
 } from 'recharts';
 
 import { useAdminDashboard } from '@/entities/admin/model/use-admin-dashboard';
-import {
-  daysAgo,
-  formatDate,
-  formatDateRange,
-  formatMoney,
-  formatNumber,
-  toIsoDate,
-} from '@/shared/lib/format';
+import type { AdminDashboardQuery } from '@/shared/api/types/admin';
+import { formatDate, formatDateRange, formatMoney, formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -54,15 +48,19 @@ function formatCompactMoney(minor: number): string {
   return `${formatNumber(Math.round(minor / 100))} ₽`;
 }
 
-export function AdminDashboardOverview() {
-  const [from, setFrom] = useState(() => daysAgo(29));
-  const [to, setTo] = useState(() => toIsoDate(new Date()));
-  const query = useAdminDashboard({ from, to });
+function shiftIsoDate(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return isoDate;
+  }
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
-  const applyPreset = (days: number) => {
-    setFrom(daysAgo(days - 1));
-    setTo(toIsoDate(new Date()));
-  };
+export function AdminDashboardOverview() {
+  const [presetDays, setPresetDays] = useState<number | null>(30);
+  const [range, setRange] = useState<AdminDashboardQuery | null>(null);
+  const query = useAdminDashboard(range ?? {});
 
   if (query.isPending) {
     return (
@@ -89,6 +87,29 @@ export function AdminDashboardOverview() {
   }
 
   const { period, requests, responses, subscriptions, partners, series } = query.data;
+  const viewFrom = range?.from ?? period.from;
+  const viewTo = range?.to ?? period.to;
+
+  const applyPreset = (days: number) => {
+    setPresetDays(days);
+    setRange({ from: shiftIsoDate(period.to, -(days - 1)), to: period.to });
+  };
+
+  const updateFrom = (value: string) => {
+    if (!value) {
+      return;
+    }
+    setPresetDays(null);
+    setRange({ from: value, to: viewTo });
+  };
+
+  const updateTo = (value: string) => {
+    if (!value) {
+      return;
+    }
+    setPresetDays(null);
+    setRange({ from: viewFrom, to: value });
+  };
 
   return (
     <div className="space-y-5">
@@ -102,13 +123,9 @@ export function AdminDashboardOverview() {
               id="dashboard-from"
               type="date"
               className="w-40"
-              value={from}
-              max={to}
-              onChange={(event) => {
-                if (event.target.value) {
-                  setFrom(event.target.value);
-                }
-              }}
+              value={viewFrom}
+              max={viewTo}
+              onChange={(event) => updateFrom(event.target.value)}
             />
           </div>
           <div className="space-y-1">
@@ -119,20 +136,16 @@ export function AdminDashboardOverview() {
               id="dashboard-to"
               type="date"
               className="w-40"
-              value={to}
-              min={from}
-              onChange={(event) => {
-                if (event.target.value) {
-                  setTo(event.target.value);
-                }
-              }}
+              value={viewTo}
+              min={viewFrom}
+              onChange={(event) => updateTo(event.target.value)}
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
             {periodPresets.map((preset) => (
               <Button
                 key={preset.days}
-                variant="outline"
+                variant={presetDays === preset.days ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => applyPreset(preset.days)}
               >

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { fetchAdminDashboard } from '@/entities/admin/api/admin-api';
 import { queryKeys } from '@/shared/api/query-keys';
@@ -9,5 +9,6 @@ export function useAdminDashboard(params: AdminDashboardQuery) {
     queryKey: queryKeys.adminDashboard(params),
     queryFn: () => fetchAdminDashboard(params),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
