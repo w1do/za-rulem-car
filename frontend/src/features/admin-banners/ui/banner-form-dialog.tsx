@@ -5,6 +5,7 @@ import { useSaveBanner } from '@/features/admin-banners/model/use-save-banner';
 import { bannerPlacementLabels, bannerPlacementOptions } from '@/shared/config/labels';
 import { isHttpUrl } from '@/shared/lib/validation';
 import type { AdminBanner } from '@/shared/api/types/admin';
+import type { BannerPlacement } from '@/shared/api/types/catalog';
 import { Button } from '@/shared/ui/button';
 import { FormDialog } from '@/shared/ui/form-dialog';
 import { FormField } from '@/shared/ui/form-field';
@@ -29,11 +30,13 @@ interface BannerFormDialogProps {
 
 export function BannerFormDialog({ banner }: BannerFormDialogProps) {
   const [title, setTitle] = useState(banner?.title ?? '');
-  const [placement, setPlacement] = useState(banner?.placement ?? bannerPlacementOptions[0] ?? 'home');
+  const [placement, setPlacement] = useState<BannerPlacement>(
+    banner?.placement ?? 'home',
+  );
   const [imageUrl, setImageUrl] = useState(banner?.image_url ?? '');
   const [targetUrl, setTargetUrl] = useState(banner?.target_url ?? '');
-  const [startsAt, setStartsAt] = useState(toDateInput(banner?.starts_at));
-  const [endsAt, setEndsAt] = useState(toDateInput(banner?.ends_at));
+  const [validFrom, setValidFrom] = useState(toDateInput(banner?.valid_from));
+  const [validTo, setValidTo] = useState(toDateInput(banner?.valid_to));
   const [isActive, setIsActive] = useState(banner?.is_active ?? true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const mutation = useSaveBanner();
@@ -48,31 +51,33 @@ export function BannerFormDialog({ banner }: BannerFormDialogProps) {
     if (!placement) {
       nextErrors.placement = 'Выберите место показа';
     }
-    if (imageUrl.trim() !== '' && !isHttpUrl(imageUrl)) {
+    if (!isHttpUrl(imageUrl)) {
       nextErrors.image_url = 'Ссылка должна начинаться с https://';
     }
-    if (targetUrl.trim() !== '' && !isHttpUrl(targetUrl)) {
+    if (!isHttpUrl(targetUrl)) {
       nextErrors.target_url = 'Ссылка должна начинаться с https://';
     }
-    if (startsAt && endsAt && endsAt < startsAt) {
+    if (validFrom && validTo && validTo < validFrom) {
       nextErrors.period = 'Дата окончания раньше даты начала';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       return false;
     }
-    await mutation.mutateAsync({
-      bannerId: banner?.id,
-      payload: {
-        title: title.trim(),
-        placement,
-        image_url: imageUrl.trim() || undefined,
-        target_url: targetUrl.trim() || undefined,
-        starts_at: startsAt || undefined,
-        ends_at: endsAt || undefined,
-        is_active: isActive,
-      },
-    });
+
+    const payload = {
+      title: title.trim(),
+      placement,
+      image_url: imageUrl.trim(),
+      target_url: targetUrl.trim(),
+      valid_from: validFrom || undefined,
+      valid_to: validTo || undefined,
+      is_active: isActive,
+    };
+
+    await mutation.mutateAsync(
+      isEditing ? { bannerId: banner.id, payload } : { payload },
+    );
     toast({ variant: 'success', title: isEditing ? 'Баннер обновлён' : 'Баннер создан' });
     return true;
   };
@@ -95,7 +100,6 @@ export function BannerFormDialog({ banner }: BannerFormDialogProps) {
       description="Баннер показывается на выбранном месте в период показа. По окончании периода блок скрывается."
       submitLabel={isEditing ? 'Сохранить баннер' : 'Создать баннер'}
       onSubmit={handleSubmit}
-      
     >
       <FormField label="Заголовок" htmlFor="banner-title" required error={errors.title}>
         <Input
@@ -110,7 +114,7 @@ export function BannerFormDialog({ banner }: BannerFormDialogProps) {
       </FormField>
 
       <FormField label="Место показа" htmlFor="banner-placement" required error={errors.placement}>
-        <Select value={placement} onValueChange={setPlacement}>
+        <Select value={placement} onValueChange={(value) => setPlacement(value as BannerPlacement)}>
           <SelectTrigger id="banner-placement">
             <SelectValue />
           </SelectTrigger>
@@ -124,7 +128,7 @@ export function BannerFormDialog({ banner }: BannerFormDialogProps) {
         </Select>
       </FormField>
 
-      <FormField label="Ссылка на изображение" htmlFor="banner-image" error={errors.image_url}>
+      <FormField label="Ссылка на изображение" htmlFor="banner-image" required error={errors.image_url}>
         <Input
           id="banner-image"
           value={imageUrl}
@@ -136,7 +140,7 @@ export function BannerFormDialog({ banner }: BannerFormDialogProps) {
         />
       </FormField>
 
-      <FormField label="Ссылка перехода" htmlFor="banner-target" error={errors.target_url}>
+      <FormField label="Ссылка перехода" htmlFor="banner-target" required error={errors.target_url}>
         <Input
           id="banner-target"
           value={targetUrl}
@@ -149,24 +153,24 @@ export function BannerFormDialog({ banner }: BannerFormDialogProps) {
       </FormField>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Показ с" htmlFor="banner-start">
+        <FormField label="Показ с" htmlFor="banner-valid-from">
           <Input
-            id="banner-start"
+            id="banner-valid-from"
             type="date"
-            value={startsAt}
+            value={validFrom}
             onChange={(event) => {
-              setStartsAt(event.target.value);
+              setValidFrom(event.target.value);
               setErrors((current) => ({ ...current, period: '' }));
             }}
           />
         </FormField>
-        <FormField label="Показ по" htmlFor="banner-end" error={errors.period}>
+        <FormField label="Показ по" htmlFor="banner-valid-to" error={errors.period}>
           <Input
-            id="banner-end"
+            id="banner-valid-to"
             type="date"
-            value={endsAt}
+            value={validTo}
             onChange={(event) => {
-              setEndsAt(event.target.value);
+              setValidTo(event.target.value);
               setErrors((current) => ({ ...current, period: '' }));
             }}
           />

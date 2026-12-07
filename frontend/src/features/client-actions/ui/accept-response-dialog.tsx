@@ -24,7 +24,7 @@ export function AcceptResponseDialog({
         </Button>
       }
       title="Выбрать исполнителя?"
-      description={`После подтверждения выбран ${response.executor_name}, остальные отклики будут закрыты. Стоимость — ${formatMoney(response.price_minor)}.`}
+      description={`После подтверждения выбран ${response.executor_company_name}, остальные отклики будут закрыты. Стоимость — ${formatMoney(response.price_minor)}.`}
       confirmLabel="Подтвердить выбор"
       onConfirm={async () => {
         await mutation.mutateAsync(response.id);

@@ -19,21 +19,21 @@ import { toast } from '@/shared/ui/use-toast';
 
 export function DisputeStatusDialog({ dispute }: { dispute: AdminDispute }) {
   const [status, setStatus] = useState(dispute.status);
-  const [comment, setComment] = useState(dispute.resolution_comment ?? '');
+  const [resolution, setResolution] = useState(dispute.resolution ?? '');
   const [error, setError] = useState<string | null>(null);
   const mutation = useUpdateDispute();
 
-  const requiresComment = status === 'resolved' || status === 'rejected';
+  const requiresResolution = status === 'resolved' || status === 'rejected';
 
   const handleSubmit = async (): Promise<boolean> => {
-    if (requiresComment && comment.trim().length < 5) {
-      setError('Для решения по спору нужен комментарий');
+    if (requiresResolution && resolution.trim().length < 5) {
+      setError('Для решения по спору нужно описание');
       return false;
     }
     setError(null);
     await mutation.mutateAsync({
       disputeId: dispute.id,
-      payload: { status, comment: comment.trim() || undefined },
+      payload: { status, resolution: resolution.trim() },
     });
     toast({ variant: 'success', title: 'Спор обновлён' });
     return true;
@@ -47,7 +47,7 @@ export function DisputeStatusDialog({ dispute }: { dispute: AdminDispute }) {
         </Button>
       }
       title={`Спор №${dispute.id} по заявке №${dispute.request_id}`}
-      description="Смена статуса и комментарий сохраняются в истории обращения."
+      description="Смена статуса и решение модератора сохраняются в истории обращения."
       submitLabel="Сохранить решение"
       onSubmit={handleSubmit}
     >
@@ -67,19 +67,19 @@ export function DisputeStatusDialog({ dispute }: { dispute: AdminDispute }) {
       </FormField>
 
       <FormField
-        label="Комментарий"
+        label="Решение"
         htmlFor="dispute-resolution"
-        required={requiresComment}
+        required={requiresResolution}
         error={error ?? undefined}
-        hint={requiresComment ? 'Обязателен при решении по спору' : 'Необязательно'}
+        hint={requiresResolution ? 'Обязательно при решении по спору' : 'Необязательно'}
       >
         <Textarea
           id="dispute-resolution"
-          value={comment}
+          value={resolution}
           rows={4}
           placeholder="Решение и что сообщить сторонам"
           onChange={(event) => {
-            setComment(event.target.value);
+            setResolution(event.target.value);
             setError(null);
           }}
         />

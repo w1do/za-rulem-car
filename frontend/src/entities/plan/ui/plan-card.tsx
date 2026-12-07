@@ -28,12 +28,7 @@ export function PlanCard({ plan, action, highlighted = false }: PlanCardProps) {
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-base font-semibold">{plan.name}</p>
-          {plan.description ? (
-            <p className="mt-1 text-sm text-muted-foreground">{plan.description}</p>
-          ) : null}
-        </div>
+        <p className="text-base font-semibold">{plan.name}</p>
         {highlighted ? <Badge>Текущий</Badge> : null}
       </div>
 

@@ -1,5 +1,6 @@
 import { CreditCard, RefreshCw } from 'lucide-react';
 import { useAdminPlans } from '@/entities/admin/model/use-admin-plans';
+import { useSavePlan } from '@/features/admin-plans/model/use-save-plan';
 import { PlanFormDialog } from '@/features/admin-plans/ui/plan-form-dialog';
 import { planIntervalOptions } from '@/shared/config/labels';
 import { formatMoney } from '@/shared/lib/format';
@@ -9,6 +10,7 @@ import { Card } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { Switch } from '@/shared/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 import {
   Table,
@@ -25,6 +27,7 @@ const intervalLabels = Object.fromEntries(
 
 export function AdminPlansPanel() {
   const query = useAdminPlans();
+  const saveMutation = useSavePlan();
   const plans = query.data?.items ?? [];
 
   if (query.isPending) {
@@ -117,9 +120,19 @@ export function AdminPlansPanel() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={plan.is_active ? 'success' : 'outline'}>
-                      {plan.is_active ? 'Активен' : 'Скрыт'}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={plan.is_active}
+                        disabled={saveMutation.isPending}
+                        aria-label={plan.is_active ? 'Скрыть тариф' : 'Опубликовать тариф'}
+                        onCheckedChange={(checked) =>
+                          saveMutation.mutate({ planId: plan.id, payload: { is_active: checked } })
+                        }
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        {plan.is_active ? 'Активен' : 'Скрыт'}
+                      </span>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end">

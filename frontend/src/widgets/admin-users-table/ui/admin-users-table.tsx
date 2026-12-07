@@ -179,10 +179,12 @@ export function AdminUsersTable() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {isExecutor ? (
+                      {isExecutor && user.executor_verified !== null ? (
                         <Badge variant={user.executor_verified ? 'success' : 'warning'}>
                           {user.executor_verified ? 'Подтверждён' : 'Не подтверждён'}
                         </Badge>
+                      ) : isExecutor ? (
+                        <Badge variant="outline">Профиль не создан</Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}

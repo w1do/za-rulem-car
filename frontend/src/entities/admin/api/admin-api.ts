@@ -1,6 +1,7 @@
 import type {
-  AdminBannerPayload,
   AdminBanner,
+  AdminBannerPayload,
+  AdminBannerUpdate,
   AdminBannersResponse,
   AdminDashboard,
   AdminDashboardQuery,
@@ -9,9 +10,11 @@ import type {
   AdminPartner,
   AdminPartnerPayload,
   AdminPartnersResponse,
+  AdminPartnerUpdate,
   AdminPlan,
   AdminPlanPayload,
   AdminPlansResponse,
+  AdminPlanUpdate,
   AdminRequest,
   AdminRequestsQuery,
   AdminRequestsResponse,
@@ -21,7 +24,9 @@ import type {
   AdminUser,
   AdminUsersQuery,
   AdminUsersResponse,
+  ExecutorVerificationResult,
   ManualSubscriptionPayload,
+  ManualSubscriptionResult,
   ModerateRequestPayload,
   UpdateAdminRequestPayload,
   UpdateAdminUserPayload,
@@ -29,7 +34,6 @@ import type {
   VerifyExecutorPayload,
 } from '@/shared/api/types/admin';
 import { apiRequest } from '@/shared/api/client';
-import type { AuthUser } from '@/shared/api/types/auth';
 import { apiRoutes } from '@/shared/config/routes';
 
 export function fetchAdminDashboard(query: AdminDashboardQuery): Promise<AdminDashboard> {
@@ -85,8 +89,8 @@ export function updateAdminUser(userId: number, payload: UpdateAdminUserPayload)
 export function verifyAdminExecutor(
   executorId: number,
   payload: VerifyExecutorPayload,
-): Promise<AdminUser> {
-  return apiRequest<AdminUser>(apiRoutes.adminVerifyExecutor(executorId), {
+): Promise<ExecutorVerificationResult> {
+  return apiRequest<ExecutorVerificationResult>(apiRoutes.adminVerifyExecutor(executorId), {
     method: 'POST',
     body: payload,
   });
@@ -94,8 +98,8 @@ export function verifyAdminExecutor(
 
 export function activateManualSubscription(
   payload: ManualSubscriptionPayload,
-): Promise<AuthUser> {
-  return apiRequest<AuthUser>(apiRoutes.adminManualSubscription, {
+): Promise<ManualSubscriptionResult> {
+  return apiRequest<ManualSubscriptionResult>(apiRoutes.adminManualSubscription, {
     method: 'POST',
     body: payload,
   });
@@ -109,10 +113,7 @@ export function createAdminPlan(payload: AdminPlanPayload): Promise<AdminPlan> {
   return apiRequest<AdminPlan>(apiRoutes.adminPlans, { method: 'POST', body: payload });
 }
 
-export function updateAdminPlan(
-  planId: number,
-  payload: Partial<AdminPlanPayload>,
-): Promise<AdminPlan> {
+export function updateAdminPlan(planId: number, payload: AdminPlanUpdate): Promise<AdminPlan> {
   return apiRequest<AdminPlan>(apiRoutes.adminPlan(planId), { method: 'PATCH', body: payload });
 }
 
@@ -126,7 +127,7 @@ export function createAdminPartner(payload: AdminPartnerPayload): Promise<AdminP
 
 export function updateAdminPartner(
   partnerId: number,
-  payload: Partial<AdminPartnerPayload>,
+  payload: AdminPartnerUpdate,
 ): Promise<AdminPartner> {
   return apiRequest<AdminPartner>(apiRoutes.adminPartner(partnerId), {
     method: 'PATCH',
@@ -144,7 +145,7 @@ export function createAdminBanner(payload: AdminBannerPayload): Promise<AdminBan
 
 export function updateAdminBanner(
   bannerId: number,
-  payload: Partial<AdminBannerPayload>,
+  payload: AdminBannerUpdate,
 ): Promise<AdminBanner> {
   return apiRequest<AdminBanner>(apiRoutes.adminBanner(bannerId), {
     method: 'PATCH',

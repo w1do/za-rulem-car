@@ -19,6 +19,7 @@ export const queryKeys = {
   billingPlans: ['billing', 'plans'] as const,
   myRequestsRoot: ['me', 'requests'] as const,
   myRequests: ['me', 'requests'] as const,
+  myRequest: (id: number) => ['me', 'requests', id] as const,
   myRequestResponses: (id: number) => ['me', 'requests', id, 'responses'] as const,
   executorProfile: ['executor', 'profile'] as const,
   executorSubscription: ['executor', 'subscription'] as const,

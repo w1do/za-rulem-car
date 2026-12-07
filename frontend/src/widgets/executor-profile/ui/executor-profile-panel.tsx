@@ -56,8 +56,8 @@ export function ExecutorProfilePanel() {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
-        <ExecutorProfileForm key={profile?.id ?? 'new'} profile={profile} />
-        <VerificationForm key={`verification-${profile?.id ?? 'new'}`} profile={profile} />
+        <ExecutorProfileForm key={profile?.user_id ?? 'new'} profile={profile} />
+        <VerificationForm key={`verification-${profile?.user_id ?? 'new'}`} profile={profile} />
       </div>
 
       <div className="space-y-4">
@@ -120,7 +120,7 @@ export function ExecutorProfilePanel() {
         <Card className="space-y-3 p-5 text-sm">
           <p className="font-medium">Как открыть доступ</p>
           <ol className="list-decimal space-y-2 pl-4 text-muted-foreground">
-            <li>Заполните профиль: название и телефон.</li>
+            <li>Заполните профиль: название, услуги и базу выезда.</li>
             <li>Отправьте документы на верификацию.</li>
             <li>Оформите подписку — и лента откроется сразу после оплаты.</li>
           </ol>

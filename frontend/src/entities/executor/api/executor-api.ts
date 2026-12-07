@@ -11,9 +11,16 @@ export function fetchExecutorProfile(): Promise<ExecutorProfile> {
   return apiRequest<ExecutorProfile>(apiRoutes.executorProfile);
 }
 
-export function saveExecutorProfile(payload: ExecutorProfilePayload): Promise<ExecutorProfile> {
+export function createExecutorProfile(payload: ExecutorProfilePayload): Promise<ExecutorProfile> {
   return apiRequest<ExecutorProfile>(apiRoutes.executorProfile, {
     method: 'POST',
+    body: payload,
+  });
+}
+
+export function updateExecutorProfile(payload: ExecutorProfilePayload): Promise<ExecutorProfile> {
+  return apiRequest<ExecutorProfile>(apiRoutes.executorProfile, {
+    method: 'PATCH',
     body: payload,
   });
 }

@@ -1,12 +1,10 @@
 import { Percent, RefreshCw } from 'lucide-react';
-import { useMemo } from 'react';
 
 import { useAdminUrgencyRules } from '@/entities/admin/model/use-admin-urgency-rules';
-import { useMeta } from '@/entities/catalog/model/use-meta';
 import { UrgencyRuleFormDialog } from '@/features/admin-urgency-rules/ui/urgency-rule-form-dialog';
 import { urgencyFallbackLabels } from '@/shared/config/labels';
 import { formatDate, formatMoney } from '@/shared/lib/format';
-import type { PublicMetaOption } from '@/shared/api/types/catalog';
+import type { UrgencyAmounts } from '@/shared/api/types/admin';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -22,26 +20,15 @@ import {
   TableRow,
 } from '@/shared/ui/table';
 
+const amountColumns: ReadonlyArray<{ key: keyof UrgencyAmounts; label: string }> = [
+  { key: 'standard', label: urgencyFallbackLabels.standard ?? 'Обычная' },
+  { key: 'urgent', label: urgencyFallbackLabels.urgent ?? 'Срочная' },
+  { key: 'critical', label: urgencyFallbackLabels.critical ?? 'Критическая' },
+];
+
 export function AdminUrgencyRulesPanel() {
-  const { data: meta } = useMeta();
   const query = useAdminUrgencyRules();
-
-  const urgencyOptions = useMemo<PublicMetaOption[]>(() => {
-    if (meta && meta.urgency_levels.length > 0) {
-      return meta.urgency_levels;
-    }
-    return Object.entries(urgencyFallbackLabels).map(([code, label]) => ({ code, label }));
-  }, [meta]);
-
-  const urgencyLabels = useMemo(
-    () => Object.fromEntries(urgencyOptions.map((option) => [option.code, option.label])),
-    [urgencyOptions],
-  );
-
-  const rules = useMemo(
-    () => [...(query.data?.items ?? [])].sort((left, right) => right.version - left.version),
-    [query.data],
-  );
+  const rules = query.data?.items ?? [];
 
   if (query.isPending) {
     return (
@@ -77,7 +64,7 @@ export function AdminUrgencyRulesPanel() {
             <RefreshCw className={query.isFetching ? 'size-4 animate-spin' : 'size-4'} />
             Обновить
           </Button>
-          <UrgencyRuleFormDialog urgencyOptions={urgencyOptions} />
+          <UrgencyRuleFormDialog />
         </div>
       </div>
 
@@ -85,7 +72,7 @@ export function AdminUrgencyRulesPanel() {
         <EmptyState
           icon={Percent}
           title="Правил надбавки пока нет"
-          description="Создайте первое правило: процент или фиксированную сумму для срочных заявок."
+          description="Создайте первую версию: суммы надбавки в рублях для срочных и критических заявок."
         />
       ) : (
         <Card className="overflow-hidden p-2">
@@ -93,37 +80,29 @@ export function AdminUrgencyRulesPanel() {
             <TableHeader>
               <TableRow>
                 <TableHead>Версия</TableHead>
-                <TableHead>Уровень срочности</TableHead>
-                <TableHead>Тип</TableHead>
-                <TableHead>Значение</TableHead>
-                <TableHead>Статус</TableHead>
-                <TableHead>Комментарий</TableHead>
-                <TableHead>Создана</TableHead>
+                {amountColumns.map((column) => (
+                  <TableHead key={column.key}>{column.label}</TableHead>
+                ))}
+                <TableHead>Действует с</TableHead>
+                <TableHead>Действует по</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rules.map((rule) => (
                 <TableRow key={rule.id}>
-                  <TableCell className="whitespace-nowrap font-medium">v{rule.version}</TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {urgencyLabels[rule.urgency_level] ?? rule.urgency_level}
+                    <Badge variant="secondary">v{rule.version}</Badge>
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {rule.kind === 'percent' ? 'Процент' : 'Фиксированная сумма'}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium">
-                    {rule.kind === 'percent' ? `${rule.value}%` : formatMoney(rule.value)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={rule.is_active ? 'success' : 'outline'}>
-                      {rule.is_active ? 'Активно' : 'Архив'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="max-w-[260px] truncate text-xs text-muted-foreground">
-                    {rule.note ?? '—'}
+                  {amountColumns.map((column) => (
+                    <TableCell key={column.key} className="whitespace-nowrap font-medium">
+                      {formatMoney(rule.amounts[column.key])}
+                    </TableCell>
+                  ))}
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    {formatDate(rule.valid_from)}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatDate(rule.created_at)}
+                    {rule.valid_to ? formatDate(rule.valid_to) : 'бессрочно'}
                   </TableCell>
                 </TableRow>
               ))}

@@ -12,7 +12,7 @@ import { SkeletonCard } from '@/shared/ui/skeleton-card';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 
 const activeStatuses = ['new', 'pending_payment', 'has_responses', 'accepted', 'in_progress'];
-const closedStatuses = ['completed', 'cancelled', 'rejected', 'expired'];
+const closedStatuses = ['completed', 'canceled', 'rejected', 'expired'];
 
 type RequestTab = 'active' | 'closed' | 'all';
 

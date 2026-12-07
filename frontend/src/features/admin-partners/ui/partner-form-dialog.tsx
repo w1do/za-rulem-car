@@ -20,11 +20,9 @@ import { Switch } from '@/shared/ui/switch';
 import { Textarea } from '@/shared/ui/textarea';
 import { toast } from '@/shared/ui/use-toast';
 
-const emptyLink: PartnerLink = { title: '', url: '' };
+const emptyLink: PartnerLink = { title: '', target_url: '' };
 
-function toDateInput(value: string | null | undefined): string {
-  return value ? value.slice(0, 10) : '';
-}
+const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,127}$/;
 
 function parseCoordinate(value: string): number {
   return Number.parseFloat(value.replace(',', '.'));
@@ -36,6 +34,7 @@ interface PartnerFormDialogProps {
 
 export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
   const [name, setName] = useState(partner?.name ?? '');
+  const [slug, setSlug] = useState(partner?.slug ?? '');
   const [category, setCategory] = useState(partner?.category ?? partnerCategoryOptions[0] ?? '');
   const [address, setAddress] = useState(partner?.address ?? '');
   const [lat, setLat] = useState(partner ? String(partner.lat) : '');
@@ -45,8 +44,6 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
   const [links, setLinks] = useState<PartnerLink[]>(
     partner?.links && partner.links.length > 0 ? partner.links : [{ ...emptyLink }],
   );
-  const [startsAt, setStartsAt] = useState(toDateInput(partner?.starts_at));
-  const [endsAt, setEndsAt] = useState(toDateInput(partner?.ends_at));
   const [isAd, setIsAd] = useState(partner?.is_ad ?? false);
   const [isActive, setIsActive] = useState(partner?.is_active ?? true);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -69,6 +66,9 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
     if (name.trim().length < 2) {
       nextErrors.name = 'Укажите название партнёра';
     }
+    if (!isEditing && !SLUG_PATTERN.test(slug.trim())) {
+      nextErrors.slug = 'Латиница, цифры и дефис — от 2 до 128 символов';
+    }
     if (!category) {
       nextErrors.category = 'Выберите категорию';
     }
@@ -84,14 +84,11 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
     if (logoUrl.trim() !== '' && !isHttpUrl(logoUrl)) {
       nextErrors.logo_url = 'Ссылка должна начинаться с https://';
     }
-    if (startsAt && endsAt && endsAt < startsAt) {
-      nextErrors.period = 'Дата окончания раньше даты начала';
-    }
 
     const filledLinks = links.filter(
-      (link) => link.title.trim() !== '' || link.url.trim() !== '',
+      (link) => link.title.trim() !== '' || link.target_url.trim() !== '',
     );
-    if (filledLinks.some((link) => link.title.trim() === '' || !isHttpUrl(link.url))) {
+    if (filledLinks.some((link) => link.title.trim() === '' || !isHttpUrl(link.target_url))) {
       nextErrors.links = 'У каждой ссылки нужны название и адрес https://';
     }
 
@@ -100,23 +97,44 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
       return false;
     }
 
-    await mutation.mutateAsync({
-      partnerId: partner?.id,
-      payload: {
-        name: name.trim(),
-        category,
-        address: address.trim(),
-        lat: latNumber,
-        lon: lonNumber,
-        description: description.trim() || undefined,
-        logo_url: logoUrl.trim() || undefined,
-        links: filledLinks.map((link) => ({ title: link.title.trim(), url: link.url.trim() })),
-        starts_at: startsAt || undefined,
-        ends_at: endsAt || undefined,
-        is_ad: isAd,
-        is_active: isActive,
-      },
-    });
+    const linksPayload = filledLinks.map((link) => ({
+      title: link.title.trim(),
+      target_url: link.target_url.trim(),
+    }));
+
+    await mutation.mutateAsync(
+      isEditing
+        ? {
+            partnerId: partner.id,
+            payload: {
+              name: name.trim(),
+              category,
+              address: address.trim(),
+              lat: latNumber,
+              lon: lonNumber,
+              description: description.trim() || undefined,
+              logo_url: logoUrl.trim() || undefined,
+              links: linksPayload,
+              is_ad: isAd,
+              is_active: isActive,
+            },
+          }
+        : {
+            payload: {
+              slug: slug.trim(),
+              name: name.trim(),
+              category,
+              address: address.trim(),
+              lat: latNumber,
+              lon: lonNumber,
+              description: description.trim() || undefined,
+              logo_url: logoUrl.trim() || undefined,
+              links: linksPayload,
+              is_ad: isAd,
+              is_active: isActive,
+            },
+          },
+    );
     toast({ variant: 'success', title: isEditing ? 'Карточка обновлена' : 'Партнёр добавлен' });
     return true;
   };
@@ -136,7 +154,7 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
         )
       }
       title={isEditing ? `Партнёр «${partner.name}»` : 'Новый партнёр'}
-      description="Полная карточка: категория, адрес, координаты, логотип, ссылки и период показа."
+      description="Полная карточка: категория, адрес, координаты, логотип и партнёрские ссылки."
       submitLabel={isEditing ? 'Сохранить карточку' : 'Добавить партнёра'}
       onSubmit={handleSubmit}
       contentClassName="sm:max-w-2xl"
@@ -153,6 +171,27 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
             }}
           />
         </FormField>
+        <FormField
+          label="Адрес карточки"
+          htmlFor="partner-slug"
+          required
+          hint="Латиница: fuel-cards"
+          error={errors.slug}
+        >
+          <Input
+            id="partner-slug"
+            value={slug}
+            disabled={isEditing}
+            placeholder="fuel-cards"
+            onChange={(event) => {
+              setSlug(event.target.value);
+              setErrors((current) => ({ ...current, slug: '' }));
+            }}
+          />
+        </FormField>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Категория" htmlFor="partner-category" required error={errors.category}>
           <Select value={category} onValueChange={setCategory}>
             <SelectTrigger id="partner-category">
@@ -167,19 +206,18 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
             </SelectContent>
           </Select>
         </FormField>
+        <FormField label="Адрес" htmlFor="partner-address" required error={errors.address}>
+          <Input
+            id="partner-address"
+            value={address}
+            placeholder="Москва, Ленинградский проспект, 1"
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setErrors((current) => ({ ...current, address: '' }));
+            }}
+          />
+        </FormField>
       </div>
-
-      <FormField label="Адрес" htmlFor="partner-address" required error={errors.address}>
-        <Input
-          id="partner-address"
-          value={address}
-          placeholder="Москва, Ленинградский проспект, 1"
-          onChange={(event) => {
-            setAddress(event.target.value);
-            setErrors((current) => ({ ...current, address: '' }));
-          }}
-        />
-      </FormField>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Широта" htmlFor="partner-lat" required error={errors.lat}>
@@ -253,9 +291,14 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
             />
             <Input
               placeholder="https://partner.example.com/offer"
-              value={link.url}
-              onChange={(event) => updateLink(index, { url: event.target.value })}
+              value={link.target_url}
+              onChange={(event) => updateLink(index, { target_url: event.target.value })}
             />
+            {link.clicks !== undefined ? (
+              <span className="whitespace-nowrap self-center text-xs text-muted-foreground">
+                {link.clicks} перех.
+              </span>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -275,31 +318,6 @@ export function PartnerFormDialog({ partner }: PartnerFormDialogProps) {
             Переходы по ссылкам учитываются в статистике партнёра.
           </p>
         )}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Показ с" htmlFor="partner-start">
-          <Input
-            id="partner-start"
-            type="date"
-            value={startsAt}
-            onChange={(event) => {
-              setStartsAt(event.target.value);
-              setErrors((current) => ({ ...current, period: '' }));
-            }}
-          />
-        </FormField>
-        <FormField label="Показ по" htmlFor="partner-end" error={errors.period}>
-          <Input
-            id="partner-end"
-            type="date"
-            value={endsAt}
-            onChange={(event) => {
-              setEndsAt(event.target.value);
-              setErrors((current) => ({ ...current, period: '' }));
-            }}
-          />
-        </FormField>
       </div>
 
       <div className="space-y-2">

@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { resolveOptionLabel, useMeta } from '@/entities/catalog/model/use-meta';
 import { useCreateRequest } from '@/features/create-request/model/use-create-request';
 import { urgencyDescriptions, urgencyFallbackLabels } from '@/shared/config/labels';
+import { formatMoney } from '@/shared/lib/format';
 import { formatCoordinates, isServedCoordinate, type LatLon } from '@/shared/lib/geo';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { isEmail, isPhone } from '@/shared/lib/validation';
@@ -56,9 +57,9 @@ export function RequestCreateForm({ point, onClearPoint, onCreated }: RequestCre
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const serviceType =
-    values.service_type || meta?.service_types[0]?.code || '';
-  const urgency = values.urgency || meta?.urgency_levels[0]?.code || '';
+  const serviceType = values.service_type || meta?.service_types[0]?.value || '';
+  const urgency = values.urgency || meta?.urgency_levels[0]?.value || '';
+  const urgencyOption = meta?.urgency_levels.find((option) => option.value === urgency);
 
   const updateValue = (field: keyof FormValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -74,9 +75,13 @@ export function RequestCreateForm({ point, onClearPoint, onCreated }: RequestCre
     }
     if (!serviceType) {
       nextErrors.service_type = 'Выберите тип услуги';
+    } else if (meta && !meta.service_types.some((option) => option.value === serviceType)) {
+      nextErrors.service_type = 'Выберите тип услуги из списка';
     }
     if (!urgency) {
       nextErrors.urgency = 'Выберите срочность';
+    } else if (meta && !meta.urgency_levels.some((option) => option.value === urgency)) {
+      nextErrors.urgency = 'Выберите срочность из списка';
     }
     if (values.contact_name.trim().length < 2) {
       nextErrors.contact_name = 'Укажите имя';
@@ -184,7 +189,7 @@ export function RequestCreateForm({ point, onClearPoint, onCreated }: RequestCre
                 </SelectTrigger>
                 <SelectContent>
                   {meta?.service_types.map((option) => (
-                    <SelectItem key={option.code} value={option.code}>
+                    <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
                   ))}
@@ -199,7 +204,7 @@ export function RequestCreateForm({ point, onClearPoint, onCreated }: RequestCre
                 </SelectTrigger>
                 <SelectContent>
                   {meta?.urgency_levels.map((option) => (
-                    <SelectItem key={option.code} value={option.code}>
+                    <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
                   ))}
@@ -213,6 +218,9 @@ export function RequestCreateForm({ point, onClearPoint, onCreated }: RequestCre
           <p className="text-xs text-muted-foreground">
             {urgencyDescriptions[urgency] ??
               `Уровень: ${resolveOptionLabel(meta?.urgency_levels, urgency, urgencyFallbackLabels)}`}
+            {urgencyOption && urgencyOption.amount_minor > 0
+              ? ` · надбавка ${formatMoney(urgencyOption.amount_minor)}`
+              : null}
           </p>
         ) : null}
 

@@ -1,5 +1,7 @@
 import type { EntityId, IsoDateTime, MoneyMinor } from '@/shared/api/types/common';
 
+export type UrgencyPaymentStatus = 'none' | 'pending' | 'paid';
+
 export interface PublicRequestItem {
   id: EntityId;
   service_type: string;
@@ -34,14 +36,13 @@ export interface CreateRequestPayload {
 }
 
 export interface MyRequest extends PublicRequestItem {
-  contact_name?: string;
-  contact_phone?: string;
-  contact_email?: string;
-  comment?: string;
-  urgency_price_minor?: MoneyMinor;
-  payment_status?: string;
-  moderation_reason?: string | null;
-  updated_at?: IsoDateTime;
+  contact_name: string;
+  contact_phone: string;
+  contact_email: string | null;
+  comment: string | null;
+  urgency_amount_minor: MoneyMinor;
+  payment_status: UrgencyPaymentStatus;
+  moderation_reason: string | null;
 }
 
 export interface MyRequestsResponse {
@@ -49,17 +50,13 @@ export interface MyRequestsResponse {
   total: number;
 }
 
-export interface MyRequestResponse {
-  id: EntityId;
-  status: string;
-}
-
 export interface RequestResponseItem {
   id: EntityId;
   request_id: EntityId;
-  executor_id?: EntityId;
-  executor_name: string;
-  message?: string | null;
+  executor_user_id: EntityId;
+  executor_company_name: string;
+  executor_phone: string | null;
+  message: string;
   price_minor: MoneyMinor;
   status: string;
   created_at: IsoDateTime;
@@ -71,14 +68,13 @@ export interface RequestResponsesResponse {
 }
 
 export interface ExecutorRequestItem extends PublicRequestItem {
-  contact_name?: string | null;
-  contact_phone?: string | null;
-  contact_email?: string | null;
-  comment?: string | null;
-  urgency_price_minor?: MoneyMinor;
+  contact_name: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  comment: string | null;
   is_masked: boolean;
-  my_response_id?: EntityId | null;
-  my_response_price_minor?: MoneyMinor | null;
+  my_response_id: EntityId | null;
+  my_response_price_minor: MoneyMinor | null;
 }
 
 export interface ExecutorRequestsQuery {

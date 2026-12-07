@@ -5,7 +5,7 @@ export const statusLabels: Record<string, string> = {
   accepted: 'Исполнитель выбран',
   in_progress: 'В работе',
   completed: 'Выполнена',
-  cancelled: 'Отменена',
+  canceled: 'Отменена',
   rejected: 'Отклонена',
   expired: 'Просрочена',
 };
@@ -20,7 +20,7 @@ export const statusTones: Record<
   accepted: 'default',
   in_progress: 'default',
   completed: 'success',
-  cancelled: 'outline',
+  canceled: 'outline',
   rejected: 'destructive',
   expired: 'destructive',
 };
@@ -33,7 +33,7 @@ export const responseStatusLabels: Record<string, string> = {
 };
 
 export const urgencyDescriptions: Record<string, string> = {
-  normal: 'Обычная — исполнители увидят заявку в общей ленте',
+  standard: 'Обычная — исполнители увидят заявку в общей ленте',
   urgent: 'Срочная — заявка выше в ленте и подсвечена',
   critical: 'Критическая — максимальный приоритет и надбавка',
 };
@@ -55,7 +55,9 @@ export const subscriptionStatusLabels: Record<string, string> = {
   active: 'Активна',
   expired: 'Истекла',
   none: 'Не оформлена',
-  cancelled: 'Отменена',
+  canceled: 'Отменена',
+  pending: 'Ожидает оплаты',
+  past_due: 'Просрочена',
 };
 
 export const disputeStatusLabels: Record<string, string> = {
@@ -66,17 +68,18 @@ export const disputeStatusLabels: Record<string, string> = {
 };
 
 export const partnerCategoryLabels: Record<string, string> = {
-  fuel_cards: 'Топливные карты',
-  fuel_stations: 'Заправки',
+  fuel_card: 'Топливные карты',
+  gas_station: 'Заправки',
   insurance: 'Страхование',
   parts: 'Запчасти',
   auto_goods: 'Автотовары',
-  car_service: 'Автосервис',
-  roadside_service: 'Помощь на дороге',
+  auto_service: 'Автосервисы и службы',
 };
 
 export const bannerPlacementLabels: Record<string, string> = {
   home: 'Главная — баннер',
+  requests: 'Лента заявок',
+  partners: 'Партнёры',
   affiliate: 'Партнёрские ссылки',
 };
 
@@ -86,9 +89,15 @@ export const serviceTypeFallbackLabels: Record<string, string> = {
 };
 
 export const urgencyFallbackLabels: Record<string, string> = {
-  normal: 'Обычная',
+  standard: 'Обычная',
   urgent: 'Срочная',
   critical: 'Критическая',
+};
+
+export const urgencyPaymentStatusLabels: Record<string, string> = {
+  none: 'Надбавка не требуется',
+  pending: 'Ожидает оплаты',
+  paid: 'Оплачена',
 };
 
 export const documentKindLabels: Record<string, string> = {
@@ -107,7 +116,7 @@ export const requestStatusOptions = [
   'accepted',
   'in_progress',
   'completed',
-  'cancelled',
+  'canceled',
   'rejected',
   'expired',
 ] as const;

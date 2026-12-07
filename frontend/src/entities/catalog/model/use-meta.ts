@@ -14,9 +14,9 @@ export function useMeta() {
 
 export function resolveOptionLabel(
   options: PublicMetaOption[] | undefined,
-  code: string,
+  value: string,
   fallback: Record<string, string>,
 ): string {
-  const option = options?.find((item) => item.code === code);
-  return option?.label ?? fallback[code] ?? code;
+  const option = options?.find((item) => item.value === value);
+  return option?.label ?? fallback[value] ?? value;
 }

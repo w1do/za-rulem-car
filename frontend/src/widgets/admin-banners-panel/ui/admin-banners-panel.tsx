@@ -1,15 +1,16 @@
 import { Image, RefreshCw } from 'lucide-react';
 
 import { useAdminBanners } from '@/entities/admin/model/use-admin-banners';
+import { useSaveBanner } from '@/features/admin-banners/model/use-save-banner';
 import { BannerFormDialog } from '@/features/admin-banners/ui/banner-form-dialog';
 import { bannerPlacementLabels } from '@/shared/config/labels';
 import { formatDate } from '@/shared/lib/format';
-import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { Switch } from '@/shared/ui/switch';
 import {
   Table,
   TableBody,
@@ -21,6 +22,7 @@ import {
 
 export function AdminBannersPanel() {
   const query = useAdminBanners();
+  const saveMutation = useSaveBanner();
   const banners = query.data?.items ?? [];
 
   if (query.isPending) {
@@ -103,16 +105,29 @@ export function AdminBannersPanel() {
                     {bannerPlacementLabels[banner.placement] ?? banner.placement}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {banner.starts_at || banner.ends_at
-                      ? `${banner.starts_at ? formatDate(banner.starts_at) : '—'} — ${
-                          banner.ends_at ? formatDate(banner.ends_at) : 'бессрочно'
+                    {banner.valid_from || banner.valid_to
+                      ? `${banner.valid_from ? formatDate(banner.valid_from) : '—'} — ${
+                          banner.valid_to ? formatDate(banner.valid_to) : 'бессрочно'
                         }`
                       : 'Бессрочно'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={banner.is_active ? 'success' : 'outline'}>
-                      {banner.is_active ? 'Активен' : 'Скрыт'}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={banner.is_active}
+                        disabled={saveMutation.isPending}
+                        aria-label={banner.is_active ? 'Скрыть баннер' : 'Включить баннер'}
+                        onCheckedChange={(checked) =>
+                          saveMutation.mutate({
+                            bannerId: banner.id,
+                            payload: { is_active: checked },
+                          })
+                        }
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        {banner.is_active ? 'Активен' : 'Скрыт'}
+                      </span>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end">

@@ -18,7 +18,7 @@ type RequestCardProps = {
 };
 
 function hasHiddenContacts(request: RequestCardProps['request']): request is ExecutorRequestItem {
-  return 'is_masked' in request;
+  return 'contact_name' in request;
 }
 
 export function RequestCard({ request, actions, className }: RequestCardProps) {

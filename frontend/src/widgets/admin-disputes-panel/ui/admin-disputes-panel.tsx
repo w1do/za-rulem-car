@@ -78,7 +78,7 @@ export function AdminDisputesPanel() {
               <TableRow>
                 <TableHead>Спор</TableHead>
                 <TableHead>Заявка</TableHead>
-                <TableHead>Пользователь</TableHead>
+                <TableHead>Открыл</TableHead>
                 <TableHead>Причина</TableHead>
                 <TableHead>Статус</TableHead>
                 <TableHead>Создан</TableHead>
@@ -94,7 +94,7 @@ export function AdminDisputesPanel() {
                     #{dispute.request_id}
                   </TableCell>
                   <TableCell className="max-w-[180px] truncate text-xs text-muted-foreground">
-                    {dispute.user_email ?? (dispute.user_id ? `ID ${dispute.user_id}` : '—')}
+                    ID {dispute.opened_by_user_id}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">
                     {disputeReasonLabels[dispute.reason] ?? dispute.reason}
@@ -109,9 +109,9 @@ export function AdminDisputesPanel() {
                   </TableCell>
                   <TableCell
                     className="max-w-[220px] truncate text-xs text-muted-foreground"
-                    title={dispute.resolution_comment ?? dispute.comment ?? undefined}
+                    title={dispute.resolution ?? undefined}
                   >
-                    {dispute.resolution_comment ?? dispute.comment ?? '—'}
+                    {dispute.resolution ?? '—'}
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end">

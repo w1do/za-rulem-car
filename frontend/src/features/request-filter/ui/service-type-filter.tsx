@@ -32,12 +32,12 @@ export function ServiceTypeFilter({
       </button>
       {options.map((option) => (
         <button
-          key={option.code}
+          key={option.value}
           type="button"
-          onClick={() => onChange(option.code)}
+          onClick={() => onChange(option.value)}
           className={cn(
             'whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all duration-200',
-            value === option.code
+            value === option.value
               ? 'border-primary/50 bg-primary/15 text-primary'
               : 'border-border bg-surface/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
           )}

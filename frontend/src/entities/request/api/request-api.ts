@@ -4,9 +4,10 @@ import type {
   CreateRequestPayload,
   ExecutorRequestsQuery,
   ExecutorRequestsResponse,
-  MyRequestResponse,
+  MyRequest,
   MyRequestsResponse,
   PaymentRedirect,
+  PublicRequestItem,
   PublicRequestsQuery,
   PublicRequestsResponse,
 } from '@/shared/api/types/requests';
@@ -22,8 +23,8 @@ export function fetchPublicRequests(query: PublicRequestsQuery): Promise<PublicR
   });
 }
 
-export function createPublicRequest(payload: CreateRequestPayload): Promise<MyRequestResponse> {
-  return apiRequest<MyRequestResponse>(apiRoutes.publicRequests, {
+export function createPublicRequest(payload: CreateRequestPayload): Promise<PublicRequestItem> {
+  return apiRequest<PublicRequestItem>(apiRoutes.publicRequests, {
     method: 'POST',
     body: payload,
   });
@@ -31,6 +32,10 @@ export function createPublicRequest(payload: CreateRequestPayload): Promise<MyRe
 
 export function fetchMyRequests(): Promise<MyRequestsResponse> {
   return apiRequest<MyRequestsResponse>(apiRoutes.myRequests);
+}
+
+export function fetchMyRequest(requestId: number): Promise<MyRequest> {
+  return apiRequest<MyRequest>(apiRoutes.myRequest(requestId));
 }
 
 export function cancelMyRequest(requestId: number): Promise<void> {

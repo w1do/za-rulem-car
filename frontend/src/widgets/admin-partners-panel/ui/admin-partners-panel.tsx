@@ -1,16 +1,17 @@
 import { Building2, RefreshCw } from 'lucide-react';
 
 import { useAdminPartners } from '@/entities/admin/model/use-admin-partners';
+import { useSavePartner } from '@/features/admin-partners/model/use-save-partner';
 import { PartnerFormDialog } from '@/features/admin-partners/ui/partner-form-dialog';
 import { partnerCategoryLabels } from '@/shared/config/labels';
 import { formatCoordinates } from '@/shared/lib/geo';
-import { formatDate } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { Switch } from '@/shared/ui/switch';
 import {
   Table,
   TableBody,
@@ -22,6 +23,7 @@ import {
 
 export function AdminPartnersPanel() {
   const query = useAdminPartners();
+  const saveMutation = useSavePartner();
   const partners = query.data?.items ?? [];
 
   if (query.isPending) {
@@ -67,7 +69,7 @@ export function AdminPartnersPanel() {
         <EmptyState
           icon={Building2}
           title="Партнёров пока нет"
-          description="Добавьте первую полную карточку: категорию, адрес, координаты, ссылки и период показа."
+          description="Добавьте первую полную карточку: категорию, адрес, координаты и партнёрские ссылки."
         />
       ) : (
         <Card className="overflow-hidden p-2">
@@ -77,7 +79,6 @@ export function AdminPartnersPanel() {
                 <TableHead>Партнёр</TableHead>
                 <TableHead>Категория</TableHead>
                 <TableHead>Адрес и координаты</TableHead>
-                <TableHead>Период</TableHead>
                 <TableHead>Ссылки</TableHead>
                 <TableHead>Статус</TableHead>
                 <TableHead className="text-right">Действия</TableHead>
@@ -112,22 +113,33 @@ export function AdminPartnersPanel() {
                       {formatCoordinates(partner.lat, partner.lon)}
                     </p>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {partner.starts_at || partner.ends_at
-                      ? `${partner.starts_at ? formatDate(partner.starts_at) : '—'} — ${
-                          partner.ends_at ? formatDate(partner.ends_at) : 'бессрочно'
-                        }`
-                      : 'Бессрочно'}
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">{partner.links.length}</Badge>
+                      {partner.links.some((link) => link.clicks !== undefined) ? (
+                        <span className="whitespace-nowrap text-xs text-muted-foreground">
+                          {partner.links.reduce((sum, link) => sum + (link.clicks ?? 0), 0)} перех.
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{partner.links?.length ?? 0}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {partner.is_ad ? <Badge variant="warning">Реклама</Badge> : null}
-                      <Badge variant={partner.is_active ? 'success' : 'outline'}>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={partner.is_active}
+                        disabled={saveMutation.isPending}
+                        aria-label={partner.is_active ? 'Скрыть партнёра' : 'Включить партнёра'}
+                        onCheckedChange={(checked) =>
+                          saveMutation.mutate({
+                            partnerId: partner.id,
+                            payload: { is_active: checked },
+                          })
+                        }
+                      />
+                      <span className="whitespace-nowrap text-xs text-muted-foreground">
                         {partner.is_active ? 'Активен' : 'Скрыт'}
-                      </Badge>
+                      </span>
+                      {partner.is_ad ? <Badge variant="warning">Реклама</Badge> : null}
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">

@@ -5,34 +5,51 @@ import type {
   Paginated,
   PaginationParams,
 } from '@/shared/api/types/common';
-import type { MyRequest } from '@/shared/api/types/requests';
+import type { BannerPlacement } from '@/shared/api/types/catalog';
 import type { UserRole } from '@/shared/api/types/auth';
 
-export interface DashboardMetrics {
-  requests_created: number;
-  requests_active: number;
-  requests_hot: number;
-  responses_created: number;
-  payments_count: number;
-  payments_amount_minor: MoneyMinor;
-  subscriptions_active: number;
-  disputes_open: number;
-  users_total: number;
+export interface AdminDashboardRequests {
+  total: number;
+  new: number;
+  overdue: number;
+  hot: number;
 }
 
-export interface DashboardPoint {
+export interface AdminDashboardResponses {
+  total: number;
+  accepted: number;
+}
+
+export interface AdminDashboardSubscriptions {
+  active: number;
+  new: number;
+  payments_minor: MoneyMinor;
+}
+
+export interface AdminDashboardPartners {
+  clicks: number;
+  impressions: number;
+}
+
+export interface AdminDashboardPoint {
   date: string;
   requests: number;
   responses: number;
-  payments: number;
-  revenue_minor: MoneyMinor;
+  payments_minor: MoneyMinor;
+}
+
+export interface AdminDashboardPeriod {
+  from: string;
+  to: string;
 }
 
 export interface AdminDashboard {
-  from: string;
-  to: string;
-  metrics: DashboardMetrics;
-  series: DashboardPoint[];
+  period: AdminDashboardPeriod;
+  requests: AdminDashboardRequests;
+  responses: AdminDashboardResponses;
+  subscriptions: AdminDashboardSubscriptions;
+  partners: AdminDashboardPartners;
+  series: AdminDashboardPoint[];
 }
 
 export interface AdminDashboardQuery {
@@ -40,10 +57,25 @@ export interface AdminDashboardQuery {
   to: string;
 }
 
-export interface AdminRequest extends MyRequest {
-  author_email?: string;
-  user_email?: string;
-  is_hot?: boolean;
+export interface AdminRequest {
+  id: EntityId;
+  service_type: string;
+  lat: number;
+  lon: number;
+  contact_name: string;
+  contact_phone: string;
+  contact_email: string | null;
+  comment: string | null;
+  urgency: string;
+  urgency_amount_minor: MoneyMinor;
+  status: string;
+  moderation_status: string;
+  moderation_reason: string | null;
+  published_at: IsoDateTime | null;
+  responses_count: number;
+  client_user_id: EntityId | null;
+  client_email: string | null;
+  created_at: IsoDateTime;
 }
 
 export interface AdminRequestsQuery extends PaginationParams {
@@ -69,11 +101,10 @@ export interface AdminUser {
   id: EntityId;
   email: string;
   roles: UserRole[];
-  is_verified: boolean;
-  created_at?: IsoDateTime;
-  requests_count?: number;
-  subscription_status?: string | null;
-  executor_verified?: boolean;
+  created_at: IsoDateTime;
+  requests_count: number;
+  subscription_status: string | null;
+  executor_verified: boolean | null;
 }
 
 export interface AdminUsersQuery {
@@ -93,27 +124,35 @@ export interface VerifyExecutorPayload {
   reason?: string;
 }
 
+export interface ExecutorVerificationResult {
+  user_id: EntityId;
+  verification_status: string;
+  reason: string | null;
+  verified_at: IsoDateTime | null;
+}
+
 export interface AdminPlan {
   id: EntityId;
   code: string;
   name: string;
+  description: string | null;
   price_minor: MoneyMinor;
   interval: string;
-  description?: string | null;
-  features?: string[];
+  features: string[];
   is_active: boolean;
-  created_at?: IsoDateTime;
 }
 
 export interface AdminPlanPayload {
   code: string;
   name: string;
+  description?: string;
   price_minor: MoneyMinor;
   interval: string;
-  description?: string;
-  features?: string[];
-  is_active?: boolean;
+  features: string[];
+  is_active: boolean;
 }
+
+export type AdminPlanUpdate = Partial<Omit<AdminPlanPayload, 'code'>>;
 
 export interface AdminPlansResponse {
   items: AdminPlan[];
@@ -126,31 +165,40 @@ export interface ManualSubscriptionPayload {
   months: number;
 }
 
-export interface PartnerLink {
-  id?: EntityId;
-  title: string;
-  url: string;
+export interface ManualSubscriptionResult {
+  user_id: EntityId;
+  plan_code: string;
+  status: string;
+  started_at: IsoDateTime;
+  expires_at: IsoDateTime;
 }
+
+export interface PartnerLink {
+  title: string;
+  target_url: string;
+  clicks?: number;
+}
+
+export type PartnerLinkPayload = Pick<PartnerLink, 'title' | 'target_url'>;
 
 export interface AdminPartner {
   id: EntityId;
+  slug: string;
   name: string;
   category: string;
+  description: string | null;
   address: string;
   lat: number;
   lon: number;
-  description?: string | null;
-  logo_url?: string | null;
-  links?: PartnerLink[];
-  starts_at?: IsoDateTime | null;
-  ends_at?: IsoDateTime | null;
-  is_ad?: boolean;
-  is_active?: boolean;
-  status?: string;
-  created_at?: IsoDateTime;
+  logo_url: string | null;
+  links: PartnerLink[];
+  is_ad: boolean;
+  is_active: boolean;
+  moderation_status: string;
 }
 
 export interface AdminPartnerPayload {
+  slug: string;
   name: string;
   category: string;
   address: string;
@@ -158,12 +206,12 @@ export interface AdminPartnerPayload {
   lon: number;
   description?: string;
   logo_url?: string;
-  links?: PartnerLink[];
-  starts_at?: string;
-  ends_at?: string;
+  links?: PartnerLinkPayload[];
   is_ad?: boolean;
   is_active?: boolean;
 }
+
+export type AdminPartnerUpdate = Partial<Omit<AdminPartnerPayload, 'slug'>>;
 
 export interface AdminPartnersResponse {
   items: AdminPartner[];
@@ -173,50 +221,47 @@ export interface AdminPartnersResponse {
 export interface AdminBanner {
   id: EntityId;
   title: string;
-  image_url?: string | null;
-  target_url?: string | null;
-  placement: string;
-  starts_at?: IsoDateTime | null;
-  ends_at?: IsoDateTime | null;
+  image_url: string;
+  target_url: string;
+  placement: BannerPlacement;
+  valid_from: IsoDateTime | null;
+  valid_to: IsoDateTime | null;
   is_active: boolean;
-  is_ad?: boolean;
-  created_at?: IsoDateTime;
 }
 
 export interface AdminBannerPayload {
   title: string;
-  image_url?: string;
-  target_url?: string;
-  placement: string;
-  starts_at?: string;
-  ends_at?: string;
+  image_url: string;
+  target_url: string;
+  placement: BannerPlacement;
+  valid_from?: string;
+  valid_to?: string;
   is_active?: boolean;
 }
+
+export type AdminBannerUpdate = Partial<AdminBannerPayload>;
 
 export interface AdminBannersResponse {
   items: AdminBanner[];
   total?: number;
 }
 
-export type UrgencyRuleKind = 'percent' | 'fixed';
+export interface UrgencyAmounts {
+  standard: MoneyMinor;
+  urgent: MoneyMinor;
+  critical: MoneyMinor;
+}
 
 export interface AdminUrgencyRule {
   id: EntityId;
   version: number;
-  urgency_level: string;
-  kind: UrgencyRuleKind;
-  value: number;
-  is_active: boolean;
-  note?: string | null;
-  created_at: IsoDateTime;
+  amounts: UrgencyAmounts;
+  valid_from: IsoDateTime;
+  valid_to: IsoDateTime | null;
 }
 
 export interface AdminUrgencyRulePayload {
-  urgency_level: string;
-  kind: UrgencyRuleKind;
-  value: number;
-  is_active?: boolean;
-  note?: string;
+  amounts: UrgencyAmounts;
 }
 
 export interface AdminUrgencyRulesResponse {
@@ -227,14 +272,12 @@ export interface AdminUrgencyRulesResponse {
 export interface AdminDispute {
   id: EntityId;
   request_id: EntityId;
-  user_id?: EntityId;
-  user_email?: string;
+  opened_by_user_id: EntityId;
   reason: string;
   comment?: string | null;
   status: string;
-  resolution_comment?: string | null;
+  resolution: string | null;
   created_at: IsoDateTime;
-  updated_at?: IsoDateTime;
 }
 
 export interface AdminDisputesResponse {
@@ -244,5 +287,5 @@ export interface AdminDisputesResponse {
 
 export interface UpdateDisputePayload {
   status: string;
-  comment?: string;
+  resolution: string;
 }

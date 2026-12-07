@@ -1,13 +1,17 @@
-import type { EntityId, IsoDateTime, MoneyMinor } from '@/shared/api/types/common';
+import type { EntityId, MoneyMinor } from '@/shared/api/types/common';
 
 export interface PublicMetaOption {
-  code: string;
+  value: string;
   label: string;
+}
+
+export interface PublicUrgencyOption extends PublicMetaOption {
+  amount_minor: MoneyMinor;
 }
 
 export interface PublicMeta {
   service_types: PublicMetaOption[];
-  urgency_levels: PublicMetaOption[];
+  urgency_levels: PublicUrgencyOption[];
   cities: PublicMetaOption[];
 }
 
@@ -31,20 +35,19 @@ export interface NearbyPartnersResponse {
   total?: number;
 }
 
+export type BannerPlacement = 'home' | 'requests' | 'partners' | 'affiliate';
+
 export interface PublicBanner {
   id: EntityId;
   title: string;
   image_url?: string | null;
-  target_url?: string | null;
-  placement: string;
-  starts_at?: IsoDateTime;
-  ends_at?: IsoDateTime;
-  is_ad?: boolean;
+  target_url: string;
+  is_ad: boolean;
   link_id?: EntityId;
 }
 
 export interface PublicBannersQuery {
-  placement: string;
+  placement: BannerPlacement;
 }
 
 export interface PublicBannersResponse {
@@ -56,7 +59,6 @@ export interface BillingPlan {
   name: string;
   price_minor: MoneyMinor;
   interval: string;
-  description?: string | null;
   features?: string[];
   is_active?: boolean;
 }

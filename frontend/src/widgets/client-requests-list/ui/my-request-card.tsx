@@ -8,7 +8,7 @@ import { RequestStatusBadge, UrgencyBadge } from '@/entities/request/ui/request-
 import { CancelRequestButton } from '@/features/client-actions/ui/cancel-request-button';
 import { DisputeDialog } from '@/features/client-actions/ui/dispute-dialog';
 import { PayUrgencyButton } from '@/features/client-actions/ui/pay-urgency-button';
-import { serviceTypeFallbackLabels } from '@/shared/config/labels';
+import { serviceTypeFallbackLabels, urgencyPaymentStatusLabels } from '@/shared/config/labels';
 import { routes } from '@/shared/config/routes';
 import { formatCoordinates } from '@/shared/lib/geo';
 import { formatMoney, formatShortDateTime, pluralizeRu } from '@/shared/lib/format';
@@ -83,15 +83,13 @@ export function MyRequestCard({ request }: { request: MyRequest }) {
         </div>
       ) : null}
 
-      {request.urgency_price_minor !== undefined && request.urgency_price_minor > 0 ? (
+      {request.urgency_amount_minor > 0 ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <CreditCard className="size-3.5" />
-          Срочность: {formatMoney(request.urgency_price_minor)}
-          {needsUrgencyPayment(request) ? (
-            <Badge variant="warning">Ожидает оплаты</Badge>
-          ) : (
-            <Badge variant="success">Оплачена</Badge>
-          )}
+          Срочность: {formatMoney(request.urgency_amount_minor)}
+          <Badge variant={request.payment_status === 'paid' ? 'success' : 'warning'}>
+            {urgencyPaymentStatusLabels[request.payment_status]}
+          </Badge>
         </div>
       ) : null}
 
@@ -106,7 +104,7 @@ export function MyRequestCard({ request }: { request: MyRequest }) {
           </Link>
         </Button>
         {needsUrgencyPayment(request) ? (
-          <PayUrgencyButton requestId={request.id} priceMinor={request.urgency_price_minor} />
+          <PayUrgencyButton requestId={request.id} priceMinor={request.urgency_amount_minor} />
         ) : null}
         {cancellableStatuses.includes(request.status) ? (
           <CancelRequestButton requestId={request.id} />
@@ -116,7 +114,7 @@ export function MyRequestCard({ request }: { request: MyRequest }) {
         ) : null}
         <span className="ml-auto hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
           <Clock className="size-3.5" />
-          {formatShortDateTime(request.updated_at ?? request.created_at)}
+          {formatShortDateTime(request.created_at)}
         </span>
       </div>
     </Card>

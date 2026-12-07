@@ -28,7 +28,7 @@ export function ResponseCard({ response, actions }: ResponseCardProps) {
             <UserRound className="size-4" />
           </span>
           <div>
-            <p className="text-sm font-medium">{response.executor_name}</p>
+            <p className="text-sm font-medium">{response.executor_company_name}</p>
             <p className="text-xs text-muted-foreground">{formatDateTime(response.created_at)}</p>
           </div>
         </div>

@@ -3,17 +3,18 @@ import { Link } from 'react-router-dom';
 
 import { resolveOptionLabel, useMeta } from '@/entities/catalog/model/use-meta';
 import { needsUrgencyPayment } from '@/entities/request/lib/urgency-payment';
+import { useMyRequest } from '@/entities/request/model/use-my-request';
 import { useRequestResponses } from '@/entities/response/model/use-request-responses';
 import { ResponseCard } from '@/entities/response/ui/response-card';
-import { useMyRequests } from '@/entities/request/model/use-my-requests';
 import { serviceTypeIcon } from '@/entities/request/lib/service-type-icon';
 import { RequestStatusBadge, UrgencyBadge } from '@/entities/request/ui/request-badges';
 import { AcceptResponseDialog } from '@/features/client-actions/ui/accept-response-dialog';
 import { CancelRequestButton } from '@/features/client-actions/ui/cancel-request-button';
 import { DisputeDialog } from '@/features/client-actions/ui/dispute-dialog';
 import { PayUrgencyButton } from '@/features/client-actions/ui/pay-urgency-button';
-import { serviceTypeFallbackLabels } from '@/shared/config/labels';
+import { serviceTypeFallbackLabels, urgencyPaymentStatusLabels } from '@/shared/config/labels';
 import { routes } from '@/shared/config/routes';
+import { getErrorStatus } from '@/shared/lib/errors';
 import { formatCoordinates } from '@/shared/lib/geo';
 import { formatDateTime, formatMoney } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/badge';
@@ -29,13 +30,13 @@ const cancellableStatuses = ['new', 'pending_payment', 'has_responses'];
 const disputeStatuses = ['accepted', 'in_progress', 'completed'];
 
 export function ClientRequestDetail({ requestId }: { requestId: number }) {
-  const requestsQuery = useMyRequests();
+  const requestQuery = useMyRequest(requestId);
   const responsesQuery = useRequestResponses(requestId, Number.isFinite(requestId));
   const { data: meta } = useMeta();
 
-  const request = requestsQuery.data?.items.find((item) => item.id === requestId);
+  const request = requestQuery.data;
 
-  if (requestsQuery.isPending) {
+  if (requestQuery.isPending) {
     return (
       <div className="space-y-3">
         <Skeleton className="h-8 w-40" />
@@ -45,12 +46,13 @@ export function ClientRequestDetail({ requestId }: { requestId: number }) {
     );
   }
 
-  if (requestsQuery.isError) {
+  const requestErrorStatus = getErrorStatus(requestQuery.error);
+  if (requestQuery.isError && requestErrorStatus !== 404) {
     return (
       <ErrorState
-        error={requestsQuery.error}
+        error={requestQuery.error}
         title="Не удалось загрузить заявку"
-        onRetry={() => void requestsQuery.refetch()}
+        onRetry={() => void requestQuery.refetch()}
       />
     );
   }
@@ -125,15 +127,15 @@ export function ClientRequestDetail({ requestId }: { requestId: number }) {
                 <p className="text-xs text-muted-foreground">{request.contact_email}</p>
               ) : null}
             </div>
-            {request.urgency_price_minor !== undefined && request.urgency_price_minor > 0 ? (
+            {request.urgency_amount_minor > 0 ? (
               <div>
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Надбавка за срочность
                 </p>
                 <p className="mt-1 flex items-center gap-2">
-                  {formatMoney(request.urgency_price_minor)}
+                  {formatMoney(request.urgency_amount_minor)}
                   <Badge variant={request.payment_status === 'paid' ? 'success' : 'warning'}>
-                    {request.payment_status === 'paid' ? 'Оплачена' : 'Не оплачена'}
+                    {urgencyPaymentStatusLabels[request.payment_status]}
                   </Badge>
                 </p>
               </div>
@@ -161,7 +163,7 @@ export function ClientRequestDetail({ requestId }: { requestId: number }) {
 
           <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
             {needsUrgencyPayment(request) ? (
-              <PayUrgencyButton requestId={request.id} priceMinor={request.urgency_price_minor} />
+              <PayUrgencyButton requestId={request.id} priceMinor={request.urgency_amount_minor} />
             ) : null}
             {cancellableStatuses.includes(request.status) ? (
               <CancelRequestButton requestId={request.id} />

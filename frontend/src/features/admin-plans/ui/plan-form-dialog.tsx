@@ -55,21 +55,35 @@ export function PlanFormDialog({ plan }: PlanFormDialogProps) {
     if (Object.keys(nextErrors).length > 0 || priceMinor === null) {
       return false;
     }
-    await mutation.mutateAsync({
-      planId: plan?.id,
-      payload: {
-        code: code.trim(),
-        name: name.trim(),
-        price_minor: priceMinor,
-        interval,
-        description: description.trim() || undefined,
-        features: features
-          .split('\n')
-          .map((line) => line.trim())
-          .filter((line) => line !== ''),
-        is_active: isActive,
-      },
-    });
+    const featuresList = features
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '');
+    await mutation.mutateAsync(
+      isEditing
+        ? {
+            planId: plan.id,
+            payload: {
+              name: name.trim(),
+              description: description.trim() || undefined,
+              price_minor: priceMinor,
+              interval,
+              features: featuresList,
+              is_active: isActive,
+            },
+          }
+        : {
+            payload: {
+              code: code.trim(),
+              name: name.trim(),
+              description: description.trim() || undefined,
+              price_minor: priceMinor,
+              interval,
+              features: featuresList,
+              is_active: isActive,
+            },
+          },
+    );
     toast({ variant: 'success', title: isEditing ? 'Тариф обновлён' : 'Тариф создан' });
     return true;
   };

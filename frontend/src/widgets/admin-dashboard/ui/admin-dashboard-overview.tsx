@@ -1,4 +1,13 @@
-import { Banknote, CalendarDays, ClipboardList, CreditCard, Flame, MessageSquareWarning, RefreshCw, Users } from 'lucide-react';
+import {
+  Banknote,
+  CalendarDays,
+  ClipboardList,
+  CreditCard,
+  Flame,
+  MessageSquare,
+  MousePointerClick,
+  RefreshCw,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -41,6 +50,10 @@ function formatChartDate(value: string): string {
   return Number.isNaN(date.getTime()) ? value : chartDateFormatter.format(date);
 }
 
+function formatCompactMoney(minor: number): string {
+  return `${formatNumber(Math.round(minor / 100))} ₽`;
+}
+
 export function AdminDashboardOverview() {
   const [from, setFrom] = useState(() => daysAgo(29));
   const [to, setTo] = useState(() => toIsoDate(new Date()));
@@ -75,8 +88,7 @@ export function AdminDashboardOverview() {
     );
   }
 
-  const { metrics } = query.data;
-  const series = query.data.series ?? [];
+  const { period, requests, responses, subscriptions, partners, series } = query.data;
 
   return (
     <div className="space-y-5">
@@ -131,7 +143,9 @@ export function AdminDashboardOverview() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{formatDateRange(from, to)}</span>
+          <span className="text-xs text-muted-foreground">
+            {formatDateRange(period.from, period.to)}
+          </span>
           <Button
             variant="ghost"
             size="sm"
@@ -148,43 +162,43 @@ export function AdminDashboardOverview() {
         <MetricCard
           icon={ClipboardList}
           label="Заявки за период"
-          value={formatNumber(metrics.requests_created)}
-          hint={`Активных сейчас: ${formatNumber(metrics.requests_active)}`}
+          value={formatNumber(requests.total)}
+          hint={`Новых: ${formatNumber(requests.new)}`}
         />
         <MetricCard
-          icon={MessageSquareWarning}
-          tone="warning"
-          label="Горячие заявки"
-          value={formatNumber(metrics.requests_hot)}
-          hint="Срочные и без откликов дольше порога"
+          icon={MessageSquare}
+          tone="primary"
+          label="Отклики исполнителей"
+          value={formatNumber(responses.total)}
+          hint={`Принято: ${formatNumber(responses.accepted)}`}
         />
         <MetricCard
           icon={Flame}
-          tone="success"
-          label="Отклики исполнителей"
-          value={formatNumber(metrics.responses_created)}
-          hint="За выбранный период"
+          tone="warning"
+          label="Горячие заявки"
+          value={formatNumber(requests.hot)}
+          hint={`Без отклика дольше порога: ${formatNumber(requests.overdue)}`}
         />
         <MetricCard
           icon={CreditCard}
-          tone="primary"
-          label="Платежи"
-          value={formatMoney(metrics.payments_amount_minor)}
-          hint={`${formatNumber(metrics.payments_count)} операций`}
+          tone="success"
+          label="Платежи за период"
+          value={formatMoney(subscriptions.payments_minor)}
+          hint={`Подписок действует: ${formatNumber(subscriptions.active)}`}
         />
         <MetricCard
           icon={Banknote}
-          tone="success"
-          label="Активные подписки"
-          value={formatNumber(metrics.subscriptions_active)}
-          hint="Оплаченные и действующие"
+          tone="primary"
+          label="Новые подписки"
+          value={formatNumber(subscriptions.new)}
+          hint="Оформлено за выбранный период"
         />
         <MetricCard
-          icon={Users}
+          icon={MousePointerClick}
           tone="muted"
-          label="Пользователи"
-          value={formatNumber(metrics.users_total)}
-          hint={`Открытых споров: ${formatNumber(metrics.disputes_open)}`}
+          label="Партнёрские переходы"
+          value={formatNumber(partners.clicks)}
+          hint={`Показов рекламы: ${formatNumber(partners.impressions)}`}
         />
       </div>
 
@@ -218,14 +232,35 @@ export function AdminDashboardOverview() {
                   minTickGap={24}
                 />
                 <YAxis
+                  yAxisId="counts"
                   allowDecimals={false}
                   tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   width={48}
                 />
+                <YAxis
+                  yAxisId="money"
+                  orientation="right"
+                  tickFormatter={formatCompactMoney}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={64}
+                />
                 <Tooltip
                   labelFormatter={(value) => formatDate(String(value))}
+                  formatter={(value, name) => {
+                    const numeric = typeof value === 'string' ? Number(value) : value;
+                    return [
+                      typeof numeric === 'number' && name === 'Платежи'
+                        ? formatMoney(numeric)
+                        : typeof numeric === 'number'
+                          ? formatNumber(numeric)
+                          : String(value),
+                      name,
+                    ];
+                  }}
                   contentStyle={{
                     background: 'hsl(var(--popover))',
                     border: '1px solid hsl(var(--border))',
@@ -236,29 +271,32 @@ export function AdminDashboardOverview() {
                 />
                 <Legend
                   wrapperStyle={{ fontSize: 12, color: 'hsl(var(--muted-foreground))' }}
-                  formatter={(value) =>
-                    value === 'requests' ? 'Заявки' : value === 'responses' ? 'Отклики' : 'Платежи'
-                  }
                 />
                 <Line
+                  yAxisId="counts"
                   type="monotone"
                   dataKey="requests"
+                  name="Заявки"
                   stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   dot={false}
                   activeDot={{ r: 4 }}
                 />
                 <Line
+                  yAxisId="counts"
                   type="monotone"
                   dataKey="responses"
+                  name="Отклики"
                   stroke="hsl(var(--foreground) / 0.6)"
                   strokeWidth={2}
                   dot={false}
                   activeDot={{ r: 4 }}
                 />
                 <Line
+                  yAxisId="money"
                   type="monotone"
-                  dataKey="payments"
+                  dataKey="payments_minor"
+                  name="Платежи"
                   stroke="hsl(var(--success))"
                   strokeWidth={2}
                   dot={false}

@@ -1,24 +1,31 @@
 import type { EntityId, IsoDateTime } from '@/shared/api/types/common';
 
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
-export type SubscriptionStatus = 'active' | 'expired' | 'none' | 'cancelled';
+export type SubscriptionStatus = 'active' | 'expired' | 'none' | 'canceled' | 'pending' | 'past_due';
 
 export interface ExecutorProfile {
-  id?: EntityId;
-  user_id?: EntityId;
+  user_id: EntityId;
   company_name: string;
-  description?: string | null;
-  phone?: string | null;
-  is_verified: boolean;
-  verification_status?: VerificationStatus;
-  created_at?: IsoDateTime;
-  updated_at?: IsoDateTime;
+  description: string | null;
+  service_types: string[];
+  base_lat: number;
+  base_lon: number;
+  radius_km: number;
+  phone: string | null;
+  verification_status: VerificationStatus;
+  verification_reason: string | null;
+  verified_at: IsoDateTime | null;
+  documents_count: number;
 }
 
 export interface ExecutorProfilePayload {
   company_name: string;
   description?: string;
-  phone: string;
+  service_types: string[];
+  base_lat: number;
+  base_lon: number;
+  radius_km: number;
+  phone?: string;
 }
 
 export interface VerificationDocument {

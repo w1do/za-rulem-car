@@ -14,7 +14,6 @@ import {
 } from '@/shared/config/labels';
 import { formatDateTime } from '@/shared/lib/format';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
-import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -119,7 +118,7 @@ export function AdminRequestsTable() {
             <SelectContent>
               <SelectItem value="all">Все услуги</SelectItem>
               {serviceOptions.map((option) => (
-                <SelectItem key={option.code} value={option.code}>
+                <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>
               ))}
@@ -258,16 +257,8 @@ export function AdminRequestsTable() {
             </TableHeader>
             <TableBody>
               {requests.map((request) => (
-                <TableRow
-                  key={request.id}
-                  className={cn(request.is_hot && 'bg-warning/[0.05]')}
-                >
-                  <TableCell className="whitespace-nowrap font-medium">
-                    <span className="inline-flex items-center gap-1">
-                      {request.is_hot ? <Flame className="size-3.5 text-warning" /> : null}
-                      #{request.id}
-                    </span>
-                  </TableCell>
+                <TableRow key={request.id}>
+                  <TableCell className="whitespace-nowrap font-medium">#{request.id}</TableCell>
                   <TableCell className="whitespace-nowrap">
                     {resolveOptionLabel(meta?.service_types, request.service_type, serviceTypeFallbackLabels)}
                   </TableCell>
@@ -286,10 +277,7 @@ export function AdminRequestsTable() {
                     {formatDateTime(request.created_at)}
                   </TableCell>
                   <TableCell className="hidden max-w-[180px] truncate text-xs text-muted-foreground lg:table-cell">
-                    {request.author_email ??
-                      request.user_email ??
-                      request.contact_phone ??
-                      '—'}
+                    {request.client_email ?? request.contact_phone}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <div className="flex justify-end gap-1.5">
