@@ -62,3 +62,19 @@ async def list_for_user(session: AsyncSession, user_id: int) -> list[Subscriptio
         .unique()
         .all()
     )
+
+
+async def latest_by_user_ids(
+    session: AsyncSession, user_ids: list[int]
+) -> dict[int, Subscription]:
+    if not user_ids:
+        return {}
+    rows = await session.scalars(
+        select(Subscription)
+        .where(Subscription.user_id.in_(user_ids))
+        .order_by(Subscription.user_id, Subscription.created_at.desc())
+    )
+    latest: dict[int, Subscription] = {}
+    for subscription in rows.unique().all():
+        latest.setdefault(subscription.user_id, subscription)
+    return latest

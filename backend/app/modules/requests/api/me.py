@@ -42,6 +42,23 @@ async def list_my_requests(session: SessionDep, user: CurrentUser) -> ClientRequ
     )
 
 
+@router.get(
+    "/requests/{request_id}",
+    response_model=ClientRequestItem,
+    summary="Заявка клиента",
+    description=(
+        "Полная карточка заявки текущего клиента: контакт, снимок надбавки и статус оплаты. "
+        "Заявка другого клиента отвечает 404."
+    ),
+    responses=error_responses(401, 404),
+)
+async def get_my_request(
+    request_id: RequestId, session: SessionDep, user: CurrentUser
+) -> ClientRequestItem:
+    request = await requests_service.get_owned(session, user, request_id)
+    return ClientRequestItem.from_request(request)
+
+
 @router.post(
     "/requests/{request_id}/cancel",
     response_model=ClientRequestItem,
@@ -114,7 +131,9 @@ async def urgency_checkout(
     payment = await payments_service.start_urgency_checkout(
         session, settings, user, request_id, gateway
     )
-    return UrgencyCheckoutResponse(payment_id=payment.id, payment_url=payment.redirect_url or "")
+    return UrgencyCheckoutResponse(
+        payment_id=str(payment.id), payment_url=payment.redirect_url or ""
+    )
 
 
 @router.post(

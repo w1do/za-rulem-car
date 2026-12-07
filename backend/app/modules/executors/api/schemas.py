@@ -17,10 +17,31 @@ class ExecutorProfileInput(BaseModel):
     description: str | None = Field(
         default=None, max_length=2000, description="Чем занимаетесь и какой парк"
     )
+    phone: str | None = Field(
+        default=None, min_length=5, max_length=32, description="Телефон для связи с клиентом"
+    )
     service_types: list[ServiceType] = Field(min_length=1, description="Услуги, которые выполняете")
     base_lat: float = Field(ge=-90, le=90, description="Широта базы экипажа")
     base_lon: float = Field(ge=-180, le=180, description="Долгота базы экипажа")
     radius_km: int = Field(ge=1, le=500, description="Радиус выезда в километрах")
+
+
+class ExecutorProfilePatch(BaseModel):
+    company_name: str | None = Field(
+        default=None, min_length=2, max_length=255, description="Название компании или ИП"
+    )
+    description: str | None = Field(
+        default=None, max_length=2000, description="Чем занимаетесь и какой парк"
+    )
+    phone: str | None = Field(
+        default=None, min_length=5, max_length=32, description="Телефон для связи с клиентом"
+    )
+    service_types: list[ServiceType] | None = Field(
+        default=None, min_length=1, description="Услуги, которые выполняете"
+    )
+    base_lat: float | None = Field(default=None, ge=-90, le=90, description="Широта базы")
+    base_lon: float | None = Field(default=None, ge=-180, le=180, description="Долгота базы")
+    radius_km: int | None = Field(default=None, ge=1, le=500, description="Радиус выезда, км")
 
 
 class VerificationPayload(BaseModel):

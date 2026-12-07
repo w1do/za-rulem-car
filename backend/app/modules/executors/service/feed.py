@@ -24,9 +24,13 @@ async def list_requests(
     *,
     bbox: requests_service.BBox | None,
     service_type: ServiceType | None,
-) -> tuple[list[ServiceRequest], int]:
+) -> tuple[list[ServiceRequest], int, dict[int, Response]]:
     await _gate(session, user)
-    return await requests_service.list_for_executor(session, bbox, service_type)
+    items, total = await requests_service.list_for_executor(session, bbox, service_type)
+    my_responses = await responses_repo.by_executor_for_requests(
+        session, user.id, [item.id for item in items]
+    )
+    return items, total, my_responses
 
 
 async def respond(

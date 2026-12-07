@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,3 +50,27 @@ async def count_active(session: AsyncSession, request_id: int) -> int:
         .where(Response.status.in_([ResponseStatus.pending, ResponseStatus.accepted]))
     )
     return int(total or 0)
+
+
+async def by_executor_for_requests(
+    session: AsyncSession, executor_user_id: int, request_ids: list[int]
+) -> dict[int, Response]:
+    if not request_ids:
+        return {}
+    rows = await session.scalars(
+        select(Response)
+        .where(Response.executor_user_id == executor_user_id)
+        .where(Response.request_id.in_(request_ids))
+    )
+    return {response.request_id: response for response in rows.unique().all()}
+
+
+async def daily_counts_between(
+    session: AsyncSession, start: datetime, end: datetime
+) -> dict[str, int]:
+    rows = await session.execute(
+        select(func.date(Response.created_at), func.count())
+        .where(Response.created_at >= start, Response.created_at <= end)
+        .group_by(func.date(Response.created_at))
+    )
+    return {str(day): int(count) for day, count in rows}

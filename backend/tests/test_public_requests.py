@@ -27,6 +27,9 @@ async def test_public_feed_masks_coordinates(client: AsyncClient) -> None:
     item = feed.json()["items"][0]
     assert item["lat"] == 55.76
     assert item["lon"] == 37.62
+    assert item["is_masked"] is True
+    assert item["my_response_id"] is None
+    assert item["my_response_price_minor"] is None
 
 
 async def test_request_outside_service_area_rejected(client: AsyncClient) -> None:
@@ -107,6 +110,29 @@ async def test_anonymous_request_linked_by_email_after_login(
     headers = await login(client, mailer, "client@example.com")
     mine = await client.get("/me/requests", headers=headers)
     assert mine.json()["total"] == 1
+
+
+async def test_client_request_card_matches_list_item(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    headers = await login(client, mailer, "client@example.com")
+    created = await create_request(client, headers=headers)
+
+    listed = (await client.get("/me/requests", headers=headers)).json()["items"][0]
+    card = await client.get(f"/me/requests/{created['id']}", headers=headers)
+    assert card.status_code == 200
+    assert card.json() == listed
+    assert card.json()["is_masked"] is False
+    assert card.json()["payment_status"] == "none"
+
+
+async def test_foreign_request_card_is_not_found(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    created = await create_request(client, contact_email="owner@example.com")
+    stranger = await login(client, mailer, "stranger@example.com")
+    card = await client.get(f"/me/requests/{created['id']}", headers=stranger)
+    assert card.status_code == 404
 
 
 async def test_unknown_request_returns_not_found(client: AsyncClient) -> None:

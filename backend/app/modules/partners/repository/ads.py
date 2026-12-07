@@ -91,3 +91,14 @@ async def impressions_between(session: AsyncSession, start: datetime, end: datet
         .where(AdImpression.created_at >= start, AdImpression.created_at <= end)
     )
     return int(total or 0)
+
+
+async def clicks_by_link(session: AsyncSession, link_ids: list[int]) -> dict[int, int]:
+    if not link_ids:
+        return {}
+    rows = await session.execute(
+        select(LinkClick.link_id, func.count())
+        .where(LinkClick.link_id.in_(link_ids))
+        .group_by(LinkClick.link_id)
+    )
+    return {int(link_id): int(count) for link_id, count in rows}

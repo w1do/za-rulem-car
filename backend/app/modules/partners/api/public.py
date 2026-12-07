@@ -74,7 +74,8 @@ async def list_banners(
     settings: SettingsDep,
     ip: ClientIp,
     placement: BannerPlacement = Query(
-        default=BannerPlacement.home, description="Где показывать: home, requests или partners"
+        default=BannerPlacement.home,
+        description="Где показывать: home, requests, partners или affiliate",
     ),
 ) -> BannerList:
     banners = await ads_service.serve_banners(session, settings, placement, ip)
@@ -91,7 +92,8 @@ async def list_banners(
 async def get_partner(slug: PartnerSlug, session: SessionDep) -> PartnerView:
     partner = await partners_service.get_public(session, slug)
     links = partners_service.active_links(partner, partners_service.utcnow())
-    return PartnerView.from_partner(partner, links)
+    clicks = await partners_service.click_counts(session, links)
+    return PartnerView.from_partner(partner, links, clicks)
 
 
 @router.get(

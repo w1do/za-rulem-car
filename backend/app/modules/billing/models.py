@@ -21,6 +21,7 @@ class Plan(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(sa.String(64), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    description: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     price_minor: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     currency: Mapped[str] = mapped_column(
         sa.String(3), nullable=False, default=CURRENCY, server_default=CURRENCY

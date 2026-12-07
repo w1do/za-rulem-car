@@ -37,7 +37,7 @@ class CheckoutRequest(BaseModel):
 
 
 class CheckoutResponse(BaseModel):
-    payment_id: int = Field(description="Идентификатор платежа в нашей системе")
+    payment_id: str = Field(description="Идентификатор платежа в нашей системе")
     payment_url: str = Field(
         description="Ссылка на страницу оплаты у платёжного шлюза; пустая строка, "
         "если провайдер подтверждает платёж вручную"

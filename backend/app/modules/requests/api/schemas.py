@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -20,6 +21,12 @@ from app.modules.requests.models import Dispute, Response, ServiceRequest
 
 COMMENT_MAX_LENGTH = 2000
 
+PAYMENT_STATUS_BY_URGENCY: dict[UrgencyPaymentStatus, Literal["none", "pending", "paid"]] = {
+    UrgencyPaymentStatus.not_required: "none",
+    UrgencyPaymentStatus.pending: "pending",
+    UrgencyPaymentStatus.paid: "paid",
+}
+
 
 class PublicRequestItem(BaseModel):
     id: int = Field(description="Идентификатор заявки")
@@ -30,6 +37,9 @@ class PublicRequestItem(BaseModel):
     status: RequestStatus = Field(description="Статус заявки")
     created_at: datetime = Field(description="Момент создания заявки")
     responses_count: int = Field(description="Сколько откликов уже получено")
+    is_masked: bool = Field(description="Контакт скрыт, координаты округлены")
+    my_response_id: int | None = Field(description="Мой отклик на заявку, если уже есть")
+    my_response_price_minor: int | None = Field(description="Цена в моём отклике в копейках")
 
     @classmethod
     def from_request(cls, request: ServiceRequest) -> "PublicRequestItem":
@@ -42,6 +52,9 @@ class PublicRequestItem(BaseModel):
             status=request.status,
             created_at=request.created_at,
             responses_count=request.responses_count,
+            is_masked=True,
+            my_response_id=None,
+            my_response_price_minor=None,
         )
 
 
@@ -78,6 +91,9 @@ class ClientRequestItem(PublicRequestItem):
     urgency_payment_status: UrgencyPaymentStatus = Field(
         description="Статус оплаты надбавки: not_required, pending или paid"
     )
+    payment_status: Literal["none", "pending", "paid"] = Field(
+        description="Статус оплаты заявки: none, pending или paid"
+    )
     moderation_status: ModerationStatus = Field(description="Решение модератора по заявке")
     moderation_reason: str | None = Field(description="Причина отклонения модератором")
     urgency_rule_version: int | None = Field(description="Версия применённого правила надбавки")
@@ -93,12 +109,16 @@ class ClientRequestItem(PublicRequestItem):
             status=request.status,
             created_at=request.created_at,
             responses_count=request.responses_count,
+            is_masked=False,
+            my_response_id=None,
+            my_response_price_minor=None,
             contact_name=request.contact_name,
             contact_phone=request.contact_phone,
             contact_email=request.contact_email,
             comment=request.comment,
             urgency_amount_minor=request.urgency_amount_minor,
             urgency_payment_status=request.urgency_payment_status,
+            payment_status=PAYMENT_STATUS_BY_URGENCY[request.urgency_payment_status],
             moderation_status=request.moderation_status,
             moderation_reason=request.moderation_reason,
             urgency_rule_version=request.urgency_rule_version,
@@ -117,7 +137,9 @@ class ExecutorRequestItem(PublicRequestItem):
     comment: str | None = Field(description="Комментарий клиента")
 
     @classmethod
-    def from_request(cls, request: ServiceRequest) -> "ExecutorRequestItem":
+    def from_request(
+        cls, request: ServiceRequest, my_response: Response | None = None
+    ) -> "ExecutorRequestItem":
         return cls(
             id=request.id,
             service_type=request.service_type,
@@ -127,6 +149,9 @@ class ExecutorRequestItem(PublicRequestItem):
             status=request.status,
             created_at=request.created_at,
             responses_count=request.responses_count,
+            is_masked=False,
+            my_response_id=my_response.id if my_response is not None else None,
+            my_response_price_minor=my_response.price_minor if my_response is not None else None,
             contact_name=request.contact_name,
             contact_phone=request.contact_phone,
             contact_email=request.contact_email,
@@ -178,7 +203,7 @@ class ResponseCreatePayload(BaseModel):
 
 
 class UrgencyCheckoutResponse(BaseModel):
-    payment_id: int = Field(description="Идентификатор платежа в нашей системе")
+    payment_id: str = Field(description="Идентификатор платежа в нашей системе")
     payment_url: str = Field(description="Ссылка на страницу оплаты надбавки")
 
 
@@ -223,7 +248,7 @@ class UrgencyOption(MetaOption):
 class PublicMeta(BaseModel):
     service_types: list[MetaOption] = Field(description="Типы услуг маркетплейса")
     urgency_levels: list[UrgencyOption] = Field(description="Уровни срочности с надбавкой")
-    cities: list[str] = Field(description="Города пилота для подсказок в форме")
+    cities: list[MetaOption] = Field(description="Города пилота для подсказок в форме")
 
 
 def build_meta(cities: list[str], amounts: dict[str, int]) -> PublicMeta:
@@ -240,5 +265,5 @@ def build_meta(cities: list[str], amounts: dict[str, int]) -> PublicMeta:
             )
             for value, label in URGENCY_LABELS.items()
         ],
-        cities=cities,
+        cities=[MetaOption(value=city, label=city) for city in cities],
     )

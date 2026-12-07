@@ -61,6 +61,12 @@ async def list_admin(
     )
 
 
+async def requests_count_by_client(
+    session: AsyncSession, user_ids: list[int]
+) -> dict[int, int]:
+    return await requests_repo.count_by_client_ids(session, user_ids)
+
+
 async def update(
     session: AsyncSession, actor: User, request_id: int, patch: AdminRequestPatch, ip: str | None
 ) -> ServiceRequest:

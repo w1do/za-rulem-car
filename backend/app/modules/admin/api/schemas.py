@@ -1,3 +1,4 @@
+from datetime import date as calendar_date
 from datetime import datetime
 from typing import Literal
 
@@ -39,11 +40,27 @@ class DashboardPartners(BaseModel):
     impressions: int = Field(description="Показов рекламных блоков за период")
 
 
+class DashboardPeriod(BaseModel):
+    period_from: calendar_date = Field(alias="from", description="Начало периода")
+    to: calendar_date = Field(description="Конец периода")
+
+
+class DashboardSeriesPoint(BaseModel):
+    date: calendar_date = Field(description="День периода")
+    requests: int = Field(description="Заявок создано за день")
+    responses: int = Field(description="Откликов оставлено за день")
+    payments_minor: int = Field(description="Сумма успешных платежей за день в копейках")
+
+
 class DashboardView(BaseModel):
+    period: DashboardPeriod = Field(description="Границы периода выборки")
     requests: DashboardRequests = Field(description="Показатели заявок")
     responses: DashboardResponses = Field(description="Показатели откликов")
     subscriptions: DashboardSubscriptions = Field(description="Показатели подписок и платежей")
     partners: DashboardPartners = Field(description="Показатели партнёрского контура")
+    series: list[DashboardSeriesPoint] = Field(
+        description="Показатели по дням периода без пропусков"
+    )
 
 
 class AdminRequestItem(BaseModel):
@@ -116,9 +133,21 @@ class AdminUserItem(BaseModel):
     is_active: bool = Field(description="Аккаунт не заблокирован")
     is_verified: bool = Field(description="Почта подтверждена")
     created_at: datetime = Field(description="Дата регистрации")
+    executor_verified: bool | None = Field(
+        description="Верификация исполнителя; null — профиля нет"
+    )
+    subscription_status: str | None = Field(description="Статус подписки; null — подписок не было")
+    requests_count: int = Field(description="Сколько заявок создал клиент")
 
     @classmethod
-    def from_user(cls, user: User) -> "AdminUserItem":
+    def from_user(
+        cls,
+        user: User,
+        *,
+        executor_verified: bool | None,
+        subscription_status: str | None,
+        requests_count: int,
+    ) -> "AdminUserItem":
         return cls(
             id=user.id,
             email=user.email,
@@ -126,6 +155,9 @@ class AdminUserItem(BaseModel):
             is_active=user.is_active,
             is_verified=user.email_verified_at is not None,
             created_at=user.created_at,
+            executor_verified=executor_verified,
+            subscription_status=subscription_status,
+            requests_count=requests_count,
         )
 
 
@@ -142,6 +174,7 @@ class AdminPlanItem(BaseModel):
     id: int = Field(description="Идентификатор тарифа")
     code: str = Field(description="Код тарифа")
     name: str = Field(description="Название")
+    description: str | None = Field(description="Описание тарифа для каталога")
     price_minor: int = Field(description="Цена в копейках")
     currency: str = Field(description="Валюта")
     interval: PlanInterval = Field(description="Период списания")
@@ -154,6 +187,7 @@ class AdminPlanItem(BaseModel):
             id=plan.id,
             code=plan.code,
             name=plan.name,
+            description=plan.description,
             price_minor=plan.price_minor,
             currency=plan.currency,
             interval=plan.interval,
@@ -174,6 +208,9 @@ class AdminPlanCreate(BaseModel):
         description="Код тарифа: латиница в нижнем регистре, цифры, дефис",
     )
     name: str = Field(min_length=2, max_length=128, description="Название тарифа")
+    description: str | None = Field(
+        default=None, max_length=2000, description="Описание тарифа для каталога"
+    )
     price_minor: int = Field(ge=0, description="Цена в копейках")
     interval: PlanInterval = Field(default=PlanInterval.month, description="Период списания")
     features: list[str] = Field(default_factory=list, description="Что входит в тариф")
@@ -181,8 +218,8 @@ class AdminPlanCreate(BaseModel):
 
 
 class AdminPlanUpdate(BaseModel):
-    code: str = Field(description="Код обновляемого тарифа")
     name: str | None = Field(default=None, min_length=2, max_length=128, description="Название")
+    description: str | None = Field(default=None, max_length=2000, description="Описание тарифа")
     price_minor: int | None = Field(default=None, ge=0, description="Цена в копейках")
     interval: PlanInterval | None = Field(default=None, description="Период списания")
     features: list[str] | None = Field(default=None, description="Состав тарифа")
@@ -281,7 +318,6 @@ class AdminPartnerCreate(BaseModel):
 
 
 class AdminPartnerUpdate(BaseModel):
-    id: int = Field(description="Идентификатор обновляемого партнёра")
     name: str | None = Field(default=None, min_length=2, max_length=255, description="Название")
     category: PartnerCategory | None = Field(default=None, description="Категория")
     description: str | None = Field(default=None, max_length=4000, description="Описание")
@@ -340,7 +376,6 @@ class AdminBannerCreate(BaseModel):
 
 
 class AdminBannerUpdate(BaseModel):
-    id: int = Field(description="Идентификатор обновляемого баннера")
     placement: BannerPlacement | None = Field(default=None, description="Размещение")
     title: str | None = Field(default=None, min_length=1, max_length=255, description="Заголовок")
     image_url: str | None = Field(
@@ -376,10 +411,6 @@ class UrgencyRuleItem(BaseModel):
 
 class UrgencyRuleList(BaseModel):
     items: list[UrgencyRuleItem] = Field(description="Версии правила, новые сверху")
-
-
-class UrgencyRulePatch(BaseModel):
-    id: int = Field(description="Идентификатор закрываемой версии правила")
 
 
 class UrgencyRuleCreate(BaseModel):

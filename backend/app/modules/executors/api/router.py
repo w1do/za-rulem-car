@@ -9,13 +9,14 @@ from app.common.errors import error_responses
 from app.modules.billing.service import subscriptions as subscriptions_service
 from app.modules.executors.api.schemas import (
     ExecutorProfileInput,
+    ExecutorProfilePatch,
     ExecutorProfileView,
     ExecutorSubscriptionView,
     VerificationPayload,
 )
 from app.modules.executors.service import feed as feed_service
 from app.modules.executors.service import profiles as profiles_service
-from app.modules.executors.service.profiles import ProfileInput, VerificationInput
+from app.modules.executors.service.profiles import ProfileInput, ProfilePatch, VerificationInput
 from app.modules.requests.api.schemas import (
     ExecutorRequestItem,
     ExecutorRequestList,
@@ -54,7 +55,43 @@ async def create_profile(
         ProfileInput(
             company_name=payload.company_name,
             description=payload.description,
+            phone=payload.phone,
             service_types=list(payload.service_types),
+            base_lat=payload.base_lat,
+            base_lon=payload.base_lon,
+            radius_km=payload.radius_km,
+        ),
+    )
+    return ExecutorProfileView.from_profile(profile)
+
+
+@router.patch(
+    "/profile",
+    response_model=ExecutorProfileView,
+    summary="Изменить профиль исполнителя",
+    description=(
+        "Меняет название, описание, телефон, услуги, базу и радиус выезда. "
+        "Профиль по-прежнему создаётся через POST, верификация при правке не сбрасывается."
+    ),
+    responses=error_responses(401, 404, 422),
+)
+async def update_profile(
+    payload: ExecutorProfilePatch,
+    session: SessionDep,
+    settings: SettingsDep,
+    user: CurrentUser,
+) -> ExecutorProfileView:
+    profile = await profiles_service.update_profile(
+        session,
+        user,
+        settings,
+        ProfilePatch(
+            company_name=payload.company_name,
+            description=payload.description,
+            phone=payload.phone,
+            service_types=(
+                list(payload.service_types) if payload.service_types is not None else None
+            ),
             base_lat=payload.base_lat,
             base_lon=payload.base_lon,
             radius_km=payload.radius_km,
@@ -133,14 +170,17 @@ async def list_executor_requests(
     ),
     service_type: ServiceType | None = Query(default=None, description="Тип услуги"),
 ) -> ExecutorRequestList:
-    items, total = await feed_service.list_requests(
+    items, total, my_responses = await feed_service.list_requests(
         session,
         user,
         bbox=requests_service.parse_bbox(bbox),
         service_type=service_type,
     )
     return ExecutorRequestList(
-        items=[ExecutorRequestItem.from_request(item) for item in items], total=total
+        items=[
+            ExecutorRequestItem.from_request(item, my_responses.get(item.id)) for item in items
+        ],
+        total=total,
     )
 
 

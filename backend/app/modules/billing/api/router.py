@@ -63,7 +63,7 @@ async def checkout_subscription(
         gateway,
         settings.w1do_return_url,
     )
-    return CheckoutResponse(payment_id=payment.id, payment_url=payment.redirect_url or "")
+    return CheckoutResponse(payment_id=str(payment.id), payment_url=payment.redirect_url or "")
 
 
 @router.post(

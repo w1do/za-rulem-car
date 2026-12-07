@@ -21,10 +21,11 @@ class PartnerLinkView(BaseModel):
     id: int = Field(description="Идентификатор ссылки для /public/go/{link_id}")
     title: str = Field(description="Текст ссылки")
     target_url: str = Field(description="Куда ведёт ссылка")
+    clicks: int = Field(description="Сколько переходов по ссылке учтено")
 
     @classmethod
-    def from_link(cls, link: PartnerLink) -> "PartnerLinkView":
-        return cls(id=link.id, title=link.title, target_url=link.target_url)
+    def from_link(cls, link: PartnerLink, clicks: int) -> "PartnerLinkView":
+        return cls(id=link.id, title=link.title, target_url=link.target_url, clicks=clicks)
 
 
 class PartnerView(BaseModel):
@@ -43,7 +44,9 @@ class PartnerView(BaseModel):
     links: list[PartnerLinkView] = Field(description="Партнёрские ссылки с учётом переходов")
 
     @classmethod
-    def from_partner(cls, partner: Partner, links: list[PartnerLink]) -> "PartnerView":
+    def from_partner(
+        cls, partner: Partner, links: list[PartnerLink], clicks: dict[int, int]
+    ) -> "PartnerView":
         return cls(
             id=partner.id,
             slug=partner.slug,
@@ -57,7 +60,7 @@ class PartnerView(BaseModel):
             website_url=partner.website_url,
             logo_url=partner.logo_url,
             is_ad=partner.is_ad,
-            links=[PartnerLinkView.from_link(link) for link in links],
+            links=[PartnerLinkView.from_link(link, clicks.get(link.id, 0)) for link in links],
         )
 
 

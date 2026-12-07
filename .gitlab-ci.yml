@@ -33,6 +33,28 @@ check:
     - uv run mypy app
     - uv run pytest -m "not integration" -q
 
+check:frontend:
+  stage: check
+  image: node:22-bookworm-slim
+  timeout: 8m
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/frontend/.npm"
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/.npm/
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - cd frontend
+    - npm ci
+    - npx tsc --noEmit
+    - npm run lint
+    - npm run build
+
 build:
   stage: build
   image: docker:27

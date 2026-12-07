@@ -17,10 +17,6 @@ async def get_active(session: AsyncSession, now: datetime) -> UrgencyRule | None
     )
 
 
-async def get_by_id(session: AsyncSession, rule_id: int) -> UrgencyRule | None:
-    return await session.get(UrgencyRule, rule_id)
-
-
 async def get_latest_version(session: AsyncSession) -> int:
     value = await session.scalar(
         select(UrgencyRule.version).order_by(UrgencyRule.version.desc()).limit(1)

@@ -28,6 +28,18 @@ class ProfileInput:
     base_lat: float
     base_lon: float
     radius_km: int
+    phone: str | None
+
+
+@dataclass(frozen=True)
+class ProfilePatch:
+    company_name: str | None
+    description: str | None
+    service_types: list[ServiceType] | None
+    base_lat: float | None
+    base_lon: float | None
+    radius_km: int | None
+    phone: str | None
 
 
 @dataclass(frozen=True)
@@ -40,12 +52,15 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-async def create_profile(
-    session: AsyncSession, user: User, settings: Settings, payload: ProfileInput
-) -> ExecutorProfile:
-    if await profiles_repo.get(session, user.id) is not None:
-        raise ConflictError("Профиль исполнителя уже создан")
-    if not MIN_RADIUS_KM <= payload.radius_km <= MAX_RADIUS_KM:
+def _validate_profile(
+    settings: Settings,
+    *,
+    radius_km: int,
+    base_lat: float,
+    base_lon: float,
+    service_types: list[ServiceType],
+) -> None:
+    if not MIN_RADIUS_KM <= radius_km <= MAX_RADIUS_KM:
         raise ValidationFailedError(
             details=[
                 {
@@ -55,8 +70,8 @@ async def create_profile(
             ]
         )
     if not inside_area(
-        payload.base_lat,
-        payload.base_lon,
+        base_lat,
+        base_lon,
         min_lat=settings.service_area_min_lat,
         max_lat=settings.service_area_max_lat,
         min_lon=settings.service_area_min_lon,
@@ -65,10 +80,24 @@ async def create_profile(
         raise ValidationFailedError(
             details=[{"field": "base_lat", "message": "База вне зоны обслуживания"}]
         )
-    if not payload.service_types:
+    if not service_types:
         raise ValidationFailedError(
             details=[{"field": "service_types", "message": "Выберите хотя бы одну услугу"}]
         )
+
+
+async def create_profile(
+    session: AsyncSession, user: User, settings: Settings, payload: ProfileInput
+) -> ExecutorProfile:
+    if await profiles_repo.get(session, user.id) is not None:
+        raise ConflictError("Профиль исполнителя уже создан")
+    _validate_profile(
+        settings,
+        radius_km=payload.radius_km,
+        base_lat=payload.base_lat,
+        base_lon=payload.base_lon,
+        service_types=payload.service_types,
+    )
 
     profile = ExecutorProfile(
         user_id=user.id,
@@ -78,10 +107,42 @@ async def create_profile(
         base_lat=payload.base_lat,
         base_lon=payload.base_lon,
         radius_km=payload.radius_km,
+        phone=payload.phone,
         verification_status=VerificationStatus.none,
     )
     await profiles_repo.add(session, profile)
     await users_service.ensure_role(session, user.id, Role.executor)
+    return profile
+
+
+async def update_profile(
+    session: AsyncSession, user: User, settings: Settings, patch: ProfilePatch
+) -> ExecutorProfile:
+    profile = await get_profile(session, user)
+    radius_km = patch.radius_km if patch.radius_km is not None else profile.radius_km
+    base_lat = patch.base_lat if patch.base_lat is not None else profile.base_lat
+    base_lon = patch.base_lon if patch.base_lon is not None else profile.base_lon
+    service_types = (
+        patch.service_types if patch.service_types is not None else profile.service_type_values
+    )
+    _validate_profile(
+        settings,
+        radius_km=radius_km,
+        base_lat=base_lat,
+        base_lon=base_lon,
+        service_types=service_types,
+    )
+    profile.radius_km = radius_km
+    profile.base_lat = base_lat
+    profile.base_lon = base_lon
+    profile.service_types = [item.value for item in service_types]
+    if patch.company_name is not None:
+        profile.company_name = patch.company_name
+    if patch.description is not None:
+        profile.description = patch.description
+    if patch.phone is not None:
+        profile.phone = patch.phone
+    await session.flush()
     return profile
 
 
@@ -90,6 +151,12 @@ async def get_profile(session: AsyncSession, user: User) -> ExecutorProfile:
     if profile is None:
         raise NotFoundError("Профиль исполнителя не создан")
     return profile
+
+
+async def verification_statuses(
+    session: AsyncSession, user_ids: list[int]
+) -> dict[int, VerificationStatus]:
+    return await profiles_repo.verification_by_user_ids(session, user_ids)
 
 
 async def submit_verification(

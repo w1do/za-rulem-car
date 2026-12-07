@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
@@ -32,8 +32,10 @@ from app.modules.admin.api.schemas import (
     AdminUserList,
     AdminUserUpdate,
     DashboardPartners,
+    DashboardPeriod,
     DashboardRequests,
     DashboardResponses,
+    DashboardSeriesPoint,
     DashboardSubscriptions,
     DashboardView,
     ExecutorVerificationResult,
@@ -43,7 +45,6 @@ from app.modules.admin.api.schemas import (
     UrgencyRuleCreate,
     UrgencyRuleItem,
     UrgencyRuleList,
-    UrgencyRulePatch,
     VerifyExecutorPayload,
 )
 from app.modules.billing.service import plans as plans_service
@@ -51,8 +52,10 @@ from app.modules.billing.service import stats as billing_stats
 from app.modules.billing.service import subscriptions as subscriptions_service
 from app.modules.billing.service import urgency as urgency_service
 from app.modules.billing.service.plans import PlanInput, PlanPatch
+from app.modules.executors.enums import VerificationStatus
 from app.modules.executors.service import profiles as profiles_service
 from app.modules.identity.enums import Role
+from app.modules.identity.models import User
 from app.modules.identity.service import users as users_service
 from app.modules.partners.enums import ModerationStatus, PartnerCategory
 from app.modules.partners.service import ads as ads_service
@@ -69,6 +72,9 @@ RequestId = Annotated[int, Path(description="Идентификатор заяв
 UserId = Annotated[int, Path(description="Идентификатор пользователя")]
 DisputeId = Annotated[int, Path(description="Идентификатор спора")]
 ExecutorUserId = Annotated[int, Path(description="Идентификатор пользователя-исполнителя")]
+PlanId = Annotated[int, Path(description="Идентификатор тарифа")]
+PartnerId = Annotated[int, Path(description="Идентификатор партнёра")]
+BannerId = Annotated[int, Path(description="Идентификатор баннера")]
 
 router = APIRouter(prefix="/admin", tags=["Админка"])
 
@@ -89,26 +95,28 @@ async def dashboard(
     session: SessionDep,
     _: AdminUser,
     settings: SettingsDep,
-    period_from: datetime | None = Query(
-        default=None, alias="from", description="Начало периода, ISO 8601"
+    period_from: date | None = Query(
+        default=None, alias="from", description="Начало периода, YYYY-MM-DD"
     ),
-    period_to: datetime | None = Query(
-        default=None, alias="to", description="Конец периода, ISO 8601"
+    period_to: date | None = Query(
+        default=None, alias="to", description="Конец периода, YYYY-MM-DD"
     ),
 ) -> DashboardView:
-    now = datetime.now(UTC)
-    start = period_from or now - timedelta(days=DEFAULT_DASHBOARD_DAYS)
-    end = period_to or now
-    if start > end:
+    end_date = period_to or datetime.now(UTC).date()
+    start_date = period_from or end_date - timedelta(days=DEFAULT_DASHBOARD_DAYS - 1)
+    if start_date > end_date:
         raise ValidationFailedError(
             details=[{"field": "from", "message": "Начало периода позже конца"}]
         )
+    start = datetime.combine(start_date, time.min, tzinfo=UTC)
+    end = datetime.combine(end_date, time.max, tzinfo=UTC)
     requests = await requests_stats.stats(
         session, start, end, requests_admin.deadline_from(settings)
     )
     subscriptions = await billing_stats.stats(session, start, end)
     ads = await ads_service.stats(session, start, end)
     return DashboardView(
+        period=DashboardPeriod.model_validate({"from": start_date, "to": end_date}),
         requests=DashboardRequests(
             total=requests.total,
             new=requests.new,
@@ -124,6 +132,7 @@ async def dashboard(
             payments_minor=subscriptions.payments_minor,
         ),
         partners=DashboardPartners(clicks=ads.clicks, impressions=ads.impressions),
+        series=await _dashboard_series(session, start, end, start_date, end_date),
     )
 
 
@@ -259,7 +268,7 @@ async def list_users(
 ) -> AdminUserList:
     items, total = await users_service.search(session, q, role, params)
     return AdminUserList(
-        items=[AdminUserItem.from_user(item) for item in items],
+        items=await _admin_user_items(session, items),
         total=total,
         page=params.page,
         per_page=params.per_page,
@@ -283,7 +292,7 @@ async def update_user(
     user = await users_service.update_by_admin(
         session, admin, user_id, is_active=payload.is_active, roles=payload.roles, ip=ip
     )
-    return AdminUserItem.from_user(user)
+    return (await _admin_user_items(session, [user]))[0]
 
 
 @router.get(
@@ -318,6 +327,7 @@ async def create_plan(
         PlanInput(
             code=payload.code,
             name=payload.name,
+            description=payload.description,
             price_minor=payload.price_minor,
             interval=payload.interval,
             features=payload.features,
@@ -329,16 +339,17 @@ async def create_plan(
 
 
 @router.patch(
-    "/plans",
+    "/plans/{plan_id}",
     response_model=AdminPlanItem,
     summary="Изменить тариф",
     description=(
-        "Меняет цену, период, состав или доступность тарифа: код тарифа передаётся в теле. "
+        "Меняет описание, цену, период, состав или доступность тарифа. "
         "Уже оформленные подписки продолжают действовать."
     ),
     responses=error_responses(401, 403, 404, 422),
 )
 async def update_plan(
+    plan_id: PlanId,
     payload: AdminPlanUpdate,
     session: SessionDep,
     admin: AdminUser,
@@ -347,9 +358,10 @@ async def update_plan(
     plan = await plans_service.update(
         session,
         admin,
-        payload.code,
+        plan_id,
         PlanPatch(
             name=payload.name,
+            description=payload.description,
             price_minor=payload.price_minor,
             interval=payload.interval,
             features=payload.features,
@@ -436,16 +448,17 @@ async def create_partner(
 
 
 @router.patch(
-    "/partners",
+    "/partners/{partner_id}",
     response_model=AdminPartnerItem,
     summary="Изменить партнёра",
     description=(
-        "Обновляет карточку партнёра, статус модерации и набор партнёрских ссылок: "
-        "идентификатор передаётся в теле. Переданный links полностью заменяет прежние ссылки."
+        "Обновляет карточку партнёра, статус модерации и набор партнёрских ссылок. "
+        "Переданный links полностью заменяет прежние ссылки, is_active снимает карточку с сайта."
     ),
     responses=error_responses(401, 403, 404, 422),
 )
 async def update_partner(
+    partner_id: PartnerId,
     payload: AdminPartnerUpdate,
     session: SessionDep,
     admin: AdminUser,
@@ -456,7 +469,7 @@ async def update_partner(
         session,
         admin,
         settings,
-        payload.id,
+        partner_id,
         PartnerPatch(
             name=payload.name,
             category=payload.category,
@@ -528,13 +541,14 @@ async def create_banner(
 
 
 @router.patch(
-    "/banners",
+    "/banners/{banner_id}",
     response_model=AdminBannerItem,
     summary="Изменить баннер",
-    description="Меняет содержимое, период показа или активность баннера: id в теле запроса.",
+    description="Меняет содержимое, период показа или активность баннера.",
     responses=error_responses(401, 403, 404, 422),
 )
 async def update_banner(
+    banner_id: BannerId,
     payload: AdminBannerUpdate,
     session: SessionDep,
     admin: AdminUser,
@@ -543,7 +557,7 @@ async def update_banner(
     banner = await ads_service.update_banner(
         session,
         admin,
-        payload.id,
+        banner_id,
         BannerPatch(
             placement=payload.placement,
             title=payload.title,
@@ -590,23 +604,6 @@ async def create_urgency_rule(
     rule = await urgency_service.create_rule(
         session, admin, {level.value: amount for level, amount in payload.amounts.items()}, ip
     )
-    return UrgencyRuleItem.from_rule(rule)
-
-
-@router.patch(
-    "/urgency-rules",
-    response_model=UrgencyRuleItem,
-    summary="Закрыть версию правила",
-    description=(
-        "Досрочно закрывает версию правила: valid_to = сейчас, is_active = false. "
-        "Идентификатор версии передаётся в теле."
-    ),
-    responses=error_responses(401, 403, 404),
-)
-async def deactivate_urgency_rule(
-    payload: UrgencyRulePatch, session: SessionDep, admin: AdminUser, ip: ClientIp
-) -> UrgencyRuleItem:
-    rule = await urgency_service.deactivate_rule(session, admin, payload.id, ip)
     return UrgencyRuleItem.from_rule(rule)
 
 
@@ -710,3 +707,48 @@ def _link_input(item: AdminPartnerLinkInput) -> LinkInput:
         valid_from=item.valid_from,
         valid_to=item.valid_to,
     )
+
+
+async def _admin_user_items(session: SessionDep, users: list[User]) -> list[AdminUserItem]:
+    user_ids = [user.id for user in users]
+    verifications = await profiles_service.verification_statuses(session, user_ids)
+    subscriptions = await subscriptions_service.statuses_by_ids(session, user_ids)
+    requests_counts = await requests_admin.requests_count_by_client(session, user_ids)
+    items: list[AdminUserItem] = []
+    for user in users:
+        status = verifications.get(user.id)
+        items.append(
+            AdminUserItem.from_user(
+                user,
+                executor_verified=None if status is None else status == VerificationStatus.approved,
+                subscription_status=subscriptions.get(user.id),
+                requests_count=requests_counts.get(user.id, 0),
+            )
+        )
+    return items
+
+
+async def _dashboard_series(
+    session: SessionDep,
+    start: datetime,
+    end: datetime,
+    start_date: date,
+    end_date: date,
+) -> list[DashboardSeriesPoint]:
+    requests_by_day = await requests_stats.daily_requests(session, start, end)
+    responses_by_day = await requests_stats.daily_responses(session, start, end)
+    payments_by_day = await billing_stats.daily_payments_minor(session, start, end)
+    points: list[DashboardSeriesPoint] = []
+    day = start_date
+    while day <= end_date:
+        key = day.isoformat()
+        points.append(
+            DashboardSeriesPoint(
+                date=day,
+                requests=requests_by_day.get(key, 0),
+                responses=responses_by_day.get(key, 0),
+                payments_minor=payments_by_day.get(key, 0),
+            )
+        )
+        day += timedelta(days=1)
+    return points

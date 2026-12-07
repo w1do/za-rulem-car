@@ -46,10 +46,22 @@ backend/
 cp .env.example .env          # секреты и адрес платёжного шлюза
 docker compose up -d db       # PostgreSQL 16 + PostGIS
 docker compose run --rm api alembic upgrade head
-docker compose up -d api
+docker compose up -d api web
 curl http://localhost:8000/healthz
+open http://localhost:8080
 open http://localhost:8000/api/docs
 ```
+
+## Фронтенд-сервис
+
+`frontend/Dockerfile` собирает SPA в два этапа: `node:22` выполняет `npm ci && npm run build`,
+готовый `dist` копируется в `nginx:1.27-alpine`. `frontend/nginx.conf` раздаёт статику с
+fallback на `index.html` для маршрутов React Router и проксирует `/api/` на сервис `api`,
+поэтому браузер обращается к API same-origin без CORS.
+
+Сервис `web` в `docker-compose.yml` публикует порт `8080`, ждёт здоровый `api` и сам имеет
+healthcheck на `/healthz`. Зависимость от `api` держит порядок запуска: сначала база, затем
+API, затем фронтенд.
 
 ## Локально без Docker
 
@@ -74,10 +86,10 @@ uv run uvicorn app.main:app --reload --port 8000
 | --- | --- |
 | Аутентификация | `POST /auth/magic-link`, `POST /auth/consume`, `POST /auth/logout`, `GET /auth/me` |
 | Публичное | `GET /public/meta`, `GET/POST /public/requests`, `GET /public/requests/{id}`, `GET /public/partners/nearby`, `GET /public/partners/{slug}`, `GET /public/banners`, `GET /public/go/{link_id}` |
-| Клиент | `GET /me/requests`, `POST /me/requests/{id}/cancel`, `GET /me/requests/{id}/responses`, `POST /me/responses/{id}/accept`, `POST /me/requests/{id}/urgency/checkout`, `POST /me/requests/{id}/disputes` |
-| Исполнитель | `POST/GET /executor/profile`, `POST /executor/verification`, `GET /executor/subscription`, `GET /executor/requests`, `POST /executor/requests/{id}/responses`, `DELETE /executor/responses/{id}` |
+| Клиент | `GET /me/requests`, `GET /me/requests/{id}`, `POST /me/requests/{id}/cancel`, `GET /me/requests/{id}/responses`, `POST /me/responses/{id}/accept`, `POST /me/requests/{id}/urgency/checkout`, `POST /me/requests/{id}/disputes` |
+| Исполнитель | `POST/PATCH/GET /executor/profile`, `POST /executor/verification`, `GET /executor/subscription`, `GET /executor/requests`, `POST /executor/requests/{id}/responses`, `DELETE /executor/responses/{id}` |
 | Биллинг | `GET /billing/plans`, `POST /billing/subscriptions/checkout`, `POST /billing/webhooks/w1do` |
-| Админка | `GET /admin/dashboard`, `GET/PATCH /admin/requests`, `POST /admin/requests/{id}/moderate`, `GET/PATCH /admin/users`, `GET/POST/PATCH /admin/plans`, `/admin/partners`, `/admin/banners`, `/admin/urgency-rules`, `GET/PATCH /admin/disputes`, `POST /admin/executors/{id}/verify`, `POST /admin/subscriptions/manual` |
+| Админка | `GET /admin/dashboard`, `GET /admin/requests`, `PATCH /admin/requests/{id}`, `POST /admin/requests/{id}/moderate`, `GET /admin/users`, `PATCH /admin/users/{id}`, `GET/POST /admin/plans`, `PATCH /admin/plans/{id}`, `GET/POST /admin/partners`, `PATCH /admin/partners/{id}`, `GET/POST /admin/banners`, `PATCH /admin/banners/{id}`, `GET/POST /admin/urgency-rules`, `GET /admin/disputes`, `PATCH /admin/disputes/{id}`, `POST /admin/executors/{id}/verify`, `POST /admin/subscriptions/manual` |
 
 Ошибки — единый конверт `{"error": {"code", "message", "details"}}` с кодами
 `unauthorized`, `forbidden`, `subscription_required`, `not_found`, `validation_failed`,
@@ -131,9 +143,15 @@ uv run pytest -m integration -q
 
 `.gitlab-ci.yml` — три стадии:
 
-1. `check` — ruff, mypy, pytest (кэш uv по `backend/uv.lock`), любой бранч;
+1. `check` — две параллельные джобы: бэкенд (`ruff`, `mypy`, `pytest`, кэш uv по
+   `backend/uv.lock`) на любом бранче и фронтенд (`npm ci`, `tsc --noEmit`, `eslint`, `vite build`,
+   кэш npm по `frontend/package-lock.json`) на merge request и `main`;
 2. `build` — docker-образ `api` с тегами `:$CI_COMMIT_SHORT_SHA` и `:main` в GitLab Registry,
    только `main`;
 3. `deploy` — `curl` на webhook Dokploy (`DOKPLOY_WEBHOOK_URL`), только `main`.
+
+Обе части проверяются до сборки: пайплайн валит merge request и push в `main`, если ломается
+контракт на любой стороне. Лимит пайплайна — 10 минут, оба check-джоба ограничены 8 минутами
+и идут параллельно.
 
 Обязательные CI-переменные: `CI_REGISTRY_*` (даются GitLab), `DOKPLOY_WEBHOOK_URL`.

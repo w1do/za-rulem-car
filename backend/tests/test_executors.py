@@ -181,6 +181,76 @@ async def test_executor_profile_is_unique(client: AsyncClient, mailer: FakeMaile
     assert fetched.json()["documents_count"] == 1
 
 
+async def test_executor_feed_exposes_my_response(
+    client: AsyncClient, mailer: FakeMailer, settings: Settings
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    await create_plan(client, admin_headers)
+    request = await create_request(client)
+    headers, _ = await make_executor(client, mailer, admin_headers)
+    await activate_subscription(client, settings, headers)
+    created = await client.post(
+        f"/executor/requests/{request['id']}/responses",
+        json={"message": "Привезу за 40 минут", "price_minor": 150000},
+        headers=headers,
+    )
+
+    feed = await client.get("/executor/requests", headers=headers)
+    item = feed.json()["items"][0]
+    assert item["is_masked"] is False
+    assert item["my_response_id"] == created.json()["id"]
+    assert item["my_response_price_minor"] == 150000
+
+
+async def test_patch_executor_profile_updates_fields(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    headers, _ = await make_executor(client, mailer, admin_headers)
+
+    patched = await client.patch(
+        "/executor/profile",
+        json={
+            "company_name": "Топливо 24 Плюс",
+            "description": "Круглосуточная доставка",
+            "phone": "+7 999 111-22-33",
+            "service_types": ["tech_help"],
+            "radius_km": 120,
+        },
+        headers=headers,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["company_name"] == "Топливо 24 Плюс"
+    assert patched.json()["description"] == "Круглосуточная доставка"
+    assert patched.json()["phone"] == "+7 999 111-22-33"
+    assert patched.json()["service_types"] == ["tech_help"]
+    assert patched.json()["radius_km"] == 120
+    assert patched.json()["verification_status"] == "approved"
+
+    repeated = await client.post(
+        "/executor/profile",
+        json={
+            "company_name": "Другая компания",
+            "service_types": ["tech_help"],
+            "base_lat": 55.75,
+            "base_lon": 37.61,
+            "radius_km": 10,
+        },
+        headers=headers,
+    )
+    assert repeated.status_code == 409
+
+
+async def test_patch_executor_profile_without_profile_is_not_found(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    headers = await login(client, mailer, "executor@example.com")
+    response = await client.patch(
+        "/executor/profile", json={"company_name": "Новая"}, headers=headers
+    )
+    assert response.status_code == 404
+
+
 async def test_subscription_status_is_independent_of_verification(
     client: AsyncClient, mailer: FakeMailer
 ) -> None:

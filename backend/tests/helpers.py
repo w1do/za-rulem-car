@@ -165,7 +165,7 @@ async def activate_subscription(
     assert checkout.status_code == 201, checkout.text
     payment = checkout.json()
     webhook = await send_payment_webhook(
-        client, settings, payment_id=payment["payment_id"], event_id=f"evt-{plan_code}"
+        client, settings, payment_id=int(payment["payment_id"]), event_id=f"evt-{plan_code}"
     )
     assert webhook.status_code == 200, webhook.text
     return payment
@@ -175,7 +175,7 @@ async def send_payment_webhook(
     client: AsyncClient,
     settings: Settings,
     *,
-    payment_id: int,
+    payment_id: int | str,
     status: str = "succeeded",
     event_id: str = "evt-1",
     provider_payment_id: str = "prov-1",

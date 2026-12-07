@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.enums import UrgencyLevel
-from app.common.errors import NotFoundError, ValidationFailedError
+from app.common.errors import ValidationFailedError
 from app.common.money import MAX_AMOUNT_MINOR
 from app.modules.billing.models import UrgencyRule
 from app.modules.billing.repository import urgency as urgency_repo
@@ -75,26 +75,4 @@ async def create_rule(
         payload={"version": rule.version, "amounts": normalized},
         ip=ip,
     )
-    return rule
-
-
-async def deactivate_rule(
-    session: AsyncSession, actor: User, rule_id: int, ip: str | None
-) -> UrgencyRule:
-    rule = await urgency_repo.get_by_id(session, rule_id)
-    if rule is None:
-        raise NotFoundError("Правило надбавки не найдено")
-    if rule.is_active:
-        rule.is_active = False
-        rule.valid_to = utcnow()
-        await session.flush()
-        await audit_service.record(
-            session,
-            actor=actor,
-            action="urgency_rule.deactivate",
-            entity_type="urgency_rule",
-            entity_id=rule.id,
-            payload={"version": rule.version},
-            ip=ip,
-        )
     return rule

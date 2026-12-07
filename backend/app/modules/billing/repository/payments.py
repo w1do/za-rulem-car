@@ -1,4 +1,6 @@
-from sqlalchemy import select
+from datetime import datetime
+
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.enums import PaymentPurpose, PaymentStatus
@@ -50,3 +52,15 @@ async def add(session: AsyncSession, payment: Payment) -> Payment:
     session.add(payment)
     await session.flush()
     return payment
+
+
+async def daily_sums_between(
+    session: AsyncSession, start: datetime, end: datetime
+) -> dict[str, int]:
+    rows = await session.execute(
+        select(func.date(Payment.paid_at), func.coalesce(func.sum(Payment.amount_minor), 0))
+        .where(Payment.status == PaymentStatus.succeeded)
+        .where(Payment.paid_at >= start, Payment.paid_at <= end)
+        .group_by(func.date(Payment.paid_at))
+    )
+    return {str(day): int(total or 0) for day, total in rows if day is not None}

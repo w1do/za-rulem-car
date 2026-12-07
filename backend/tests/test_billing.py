@@ -41,6 +41,7 @@ async def test_checkout_returns_payment_url(
     assert response.status_code == 201
     body = response.json()
     assert body["payment_url"].startswith("https://pay.example/")
+    assert isinstance(body["payment_id"], str)
     assert gateway.subscription_checkouts[0]["plan_code"] == "start"
     assert gateway.subscription_checkouts[0]["key"] == "order-1"
 
@@ -76,7 +77,7 @@ async def test_webhook_activates_subscription(
     assert status.json()["plan_code"] == "start"
     assert status.json()["status"] == "active"
     assert status.json()["expires_at"] is not None
-    assert payment["payment_id"] > 0
+    assert int(payment["payment_id"]) > 0
 
 
 async def test_repeat_webhook_does_not_reactivate(
@@ -174,7 +175,7 @@ async def test_unknown_plan_returns_not_found(client: AsyncClient, mailer: FakeM
 async def test_plans_catalog_lists_active_plans(client: AsyncClient, mailer: FakeMailer) -> None:
     admin_headers = await login(client, mailer, "admin@example.com")
     await create_plan(client, admin_headers, code="start", price_minor=199000)
-    await create_plan(client, admin_headers, code="pro", name="Профи", price_minor=399000)
+    pro = await create_plan(client, admin_headers, code="pro", name="Профи", price_minor=399000)
 
     catalog = await client.get("/billing/plans")
     assert catalog.status_code == 200
@@ -184,7 +185,7 @@ async def test_plans_catalog_lists_active_plans(client: AsyncClient, mailer: Fak
     assert items[0]["currency"] == "RUB"
 
     archived = await client.patch(
-        "/admin/plans", json={"code": "pro", "is_active": False}, headers=admin_headers
+        f"/admin/plans/{pro['id']}", json={"is_active": False}, headers=admin_headers
     )
     assert archived.status_code == 200
     assert [item["code"] for item in (await client.get("/billing/plans")).json()["items"]] == [

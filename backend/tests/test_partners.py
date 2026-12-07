@@ -36,8 +36,8 @@ async def test_draft_partner_hidden_until_moderation(
     assert (await client.get("/public/partners/fuel-card-plus")).status_code == 404
 
     approved = await client.patch(
-        "/admin/partners",
-        json={"id": created["id"], "moderation_status": "approved"},
+        f"/admin/partners/{created['id']}",
+        json={"moderation_status": "approved"},
         headers=headers,
     )
     assert approved.status_code == 200
@@ -130,6 +130,8 @@ async def test_link_click_counted_once_per_day(client: AsyncClient, mailer: Fake
 
     dashboard = await client.get("/admin/dashboard", headers=headers)
     assert dashboard.json()["partners"]["clicks"] == 1
+    card = await client.get("/public/partners/fuel-card-plus")
+    assert card.json()["links"][0]["clicks"] == 1
 
 
 async def test_inactive_link_returns_not_found(client: AsyncClient, mailer: FakeMailer) -> None:
@@ -137,8 +139,8 @@ async def test_inactive_link_returns_not_found(client: AsyncClient, mailer: Fake
     created = await _partner(client, headers, moderation_status="approved")
     link_id = created["links"][0]["id"]
     await client.patch(
-        "/admin/partners",
-        json={"id": created["id"], "links": []},
+        f"/admin/partners/{created['id']}",
+        json={"links": []},
         headers=headers,
     )
 
@@ -166,3 +168,37 @@ async def test_banner_impressions_counted_once_per_day(
 
     dashboard = await client.get("/admin/dashboard", headers=headers)
     assert dashboard.json()["partners"]["impressions"] == 1
+
+
+async def test_partner_patch_by_path_id_deactivates_card(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    headers = await login(client, mailer, "admin@example.com")
+    created = await _partner(client, headers, moderation_status="approved")
+    assert (await client.get("/public/partners/fuel-card-plus")).status_code == 200
+
+    deactivated = await client.patch(
+        f"/admin/partners/{created['id']}", json={"is_active": False}, headers=headers
+    )
+    assert deactivated.status_code == 200
+    assert deactivated.json()["is_active"] is False
+    assert (await client.get("/public/partners/fuel-card-plus")).status_code == 404
+
+
+async def test_affiliate_banner_is_served(client: AsyncClient, mailer: FakeMailer) -> None:
+    headers = await login(client, mailer, "admin@example.com")
+    created = await client.post(
+        "/admin/banners",
+        json={
+            "placement": "affiliate",
+            "title": "Партнёрская ссылка",
+            "image_url": "https://cdn.example/affiliate.png",
+            "target_url": "https://partner.example/affiliate",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+
+    served = await client.get("/public/banners", params={"placement": "affiliate"})
+    assert served.status_code == 200
+    assert [item["id"] for item in served.json()["items"]] == [created.json()["id"]]

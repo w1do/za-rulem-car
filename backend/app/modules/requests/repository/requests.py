@@ -165,3 +165,27 @@ async def list_admin(
         statement = statement.where(hot_condition(deadline))
     statement = statement.order_by(_sort_expression(sort), ServiceRequest.id.desc())
     return await fetch_page(session, statement, params)
+
+
+async def daily_counts_between(
+    session: AsyncSession, start: datetime, end: datetime
+) -> dict[str, int]:
+    rows = await session.execute(
+        select(func.date(ServiceRequest.created_at), func.count())
+        .where(ServiceRequest.created_at >= start, ServiceRequest.created_at <= end)
+        .group_by(func.date(ServiceRequest.created_at))
+    )
+    return {str(day): int(count) for day, count in rows}
+
+
+async def count_by_client_ids(
+    session: AsyncSession, user_ids: list[int]
+) -> dict[int, int]:
+    if not user_ids:
+        return {}
+    rows = await session.execute(
+        select(ServiceRequest.client_user_id, func.count())
+        .where(ServiceRequest.client_user_id.in_(user_ids))
+        .group_by(ServiceRequest.client_user_id)
+    )
+    return {int(client_id): int(count) for client_id, count in rows if client_id is not None}

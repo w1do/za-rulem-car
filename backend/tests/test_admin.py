@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from httpx import AsyncClient
 
 from app.common.settings import Settings
@@ -45,6 +47,40 @@ async def test_dashboard_counts_requests_responses_and_payments(
     assert body["subscriptions"]["active"] == 1
     assert body["subscriptions"]["payments_minor"] == 199000
     assert body["partners"] == {"clicks": 0, "impressions": 0}
+    assert body["period"]["to"] == datetime.now(UTC).date().isoformat()
+    assert body["series"][-1]["payments_minor"] == 199000
+
+
+async def test_dashboard_returns_daily_series(
+    client: AsyncClient, mailer: FakeMailer, settings: Settings
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    await create_plan(client, admin_headers)
+    client_headers = await login(client, mailer, "client@example.com")
+    await create_request(client, headers=client_headers)
+    executor_headers, _ = await make_executor(client, mailer, admin_headers)
+    await activate_subscription(client, settings, executor_headers)
+
+    today = datetime.now(UTC).date()
+    start = today - timedelta(days=2)
+    response = await client.get(
+        "/admin/dashboard",
+        params={"from": start.isoformat(), "to": today.isoformat()},
+        headers=admin_headers,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["period"] == {"from": start.isoformat(), "to": today.isoformat()}
+    days = [point["date"] for point in body["series"]]
+    assert days == [(start + timedelta(days=offset)).isoformat() for offset in range(3)]
+    assert body["series"][0] == {
+        "date": start.isoformat(),
+        "requests": 0,
+        "responses": 0,
+        "payments_minor": 0,
+    }
+    assert body["series"][-1]["requests"] == 1
+    assert body["series"][-1]["payments_minor"] == 199000
 
 
 async def test_hot_filter_returns_urgent_requests(client: AsyncClient, mailer: FakeMailer) -> None:
@@ -135,6 +171,32 @@ async def test_admin_users_search_and_patch(client: AsyncClient, mailer: FakeMai
     assert [item["email"] for item in by_role.json()["items"]] == ["admin@example.com"]
 
 
+async def test_admin_users_expose_executor_state_and_requests_count(
+    client: AsyncClient, mailer: FakeMailer, settings: Settings
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    await create_plan(client, admin_headers)
+    client_headers = await login(client, mailer, "client@example.com")
+    await create_request(client, headers=client_headers)
+    executor_headers, _ = await make_executor(client, mailer, admin_headers)
+    await activate_subscription(client, settings, executor_headers)
+
+    executor = await client.get(
+        "/admin/users", params={"q": "executor"}, headers=admin_headers
+    )
+    executor_item = executor.json()["items"][0]
+    assert executor_item["executor_verified"] is True
+    assert executor_item["subscription_status"] == "active"
+    assert executor_item["requests_count"] == 0
+
+    client_item = (
+        await client.get("/admin/users", params={"q": "client"}, headers=admin_headers)
+    ).json()["items"][0]
+    assert client_item["executor_verified"] is None
+    assert client_item["subscription_status"] is None
+    assert client_item["requests_count"] == 1
+
+
 async def test_manual_subscription_activation(client: AsyncClient, mailer: FakeMailer) -> None:
     admin_headers = await login(client, mailer, "admin@example.com")
     await create_plan(client, admin_headers, code="pro", name="Профи", price_minor=399000)
@@ -181,7 +243,30 @@ async def test_dispute_flow_visible_in_admin(client: AsyncClient, mailer: FakeMa
     )
     assert updated.status_code == 200
     assert updated.json()["status"] == "resolved"
+    assert updated.json()["resolution"] == "Возврат надбавки"
+    assert "resolution_comment" not in updated.json()
     assert updated.json()["events"][-1]["action"] == "status:resolved"
+
+
+async def test_patch_plan_by_path_id(client: AsyncClient, mailer: FakeMailer) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    created = await create_plan(client, admin_headers)
+
+    patched = await client.patch(
+        f"/admin/plans/{created['id']}",
+        json={"name": "Старт плюс", "price_minor": 249000, "description": "Доступ на месяц"},
+        headers=admin_headers,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["id"] == created["id"]
+    assert patched.json()["name"] == "Старт плюс"
+    assert patched.json()["price_minor"] == 249000
+    assert patched.json()["description"] == "Доступ на месяц"
+
+    missing = await client.patch(
+        "/admin/plans/999", json={"price_minor": 1000}, headers=admin_headers
+    )
+    assert missing.status_code == 404
 
 
 async def test_executor_verification_rejection_blocks_feed(

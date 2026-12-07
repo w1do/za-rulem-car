@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.requests.enums import RequestStatus, ResponseStatus
 from app.modules.requests.models import Response, ServiceRequest
 from app.modules.requests.repository import requests as requests_repo
+from app.modules.requests.repository import responses as responses_repo
 
 
 @dataclass(frozen=True)
@@ -53,3 +54,15 @@ async def stats(
         responses_total=int(responses_total or 0),
         responses_accepted=int(responses_accepted or 0),
     )
+
+
+async def daily_requests(
+    session: AsyncSession, period_start: datetime, period_end: datetime
+) -> dict[str, int]:
+    return await requests_repo.daily_counts_between(session, period_start, period_end)
+
+
+async def daily_responses(
+    session: AsyncSession, period_start: datetime, period_end: datetime
+) -> dict[str, int]:
+    return await responses_repo.daily_counts_between(session, period_start, period_end)

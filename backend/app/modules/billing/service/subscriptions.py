@@ -54,6 +54,21 @@ async def status_for_user(session: AsyncSession, user_id: int) -> SubscriptionSt
     return SubscriptionStatusView(plan_code=None, status="none", expires_at=None)
 
 
+async def statuses_by_ids(session: AsyncSession, user_ids: list[int]) -> dict[int, str]:
+    latest = await subscriptions_repo.latest_by_user_ids(session, user_ids)
+    now = utcnow()
+    statuses: dict[int, str] = {}
+    for user_id, subscription in latest.items():
+        ends_at = subscription.current_period_ends_at
+        if ends_at.tzinfo is None:
+            ends_at = ends_at.replace(tzinfo=now.tzinfo)
+        expired = subscription.status == SubscriptionStatus.active and ends_at <= now
+        statuses[user_id] = (
+            SubscriptionStatus.expired.value if expired else subscription.status.value
+        )
+    return statuses
+
+
 async def active_subscription(session: AsyncSession, user_id: int) -> Subscription | None:
     return await subscriptions_repo.get_active(session, user_id, utcnow())
 

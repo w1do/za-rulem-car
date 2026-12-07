@@ -180,6 +180,10 @@ def active_links(partner: Partner, now: datetime) -> list[PartnerLink]:
     ]
 
 
+async def click_counts(session: AsyncSession, links: list[PartnerLink]) -> dict[int, int]:
+    return await ads_repo.clicks_by_link(session, [link.id for link in links])
+
+
 async def list_admin(
     session: AsyncSession,
     *,

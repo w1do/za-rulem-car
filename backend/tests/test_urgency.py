@@ -24,6 +24,7 @@ async def test_standard_request_is_published_without_payment(
     item = mine.json()["items"][0]
     assert item["urgency_amount_minor"] == 0
     assert item["urgency_payment_status"] == "not_required"
+    assert item["payment_status"] == "none"
     assert item["status"] == "new"
     assert (await client.get("/public/requests")).json()["total"] == 1
     assert created["status"] == "new"
@@ -44,6 +45,7 @@ async def test_urgent_request_waits_for_surcharge_payment(
     item = mine.json()["items"][0]
     assert item["urgency_amount_minor"] == 50000
     assert item["urgency_payment_status"] == "pending"
+    assert item["payment_status"] == "pending"
     assert item["urgency_rule_version"] == created_rule["version"]
 
 
@@ -76,6 +78,7 @@ async def test_urgency_payment_webhook_publishes_request(
     item = mine.json()["items"][0]
     assert item["status"] == "new"
     assert item["urgency_payment_status"] == "paid"
+    assert item["payment_status"] == "paid"
     assert item["urgency"] == "urgent"
 
 
@@ -114,3 +117,17 @@ async def test_urgency_checkout_without_surcharge_conflicts(
         f"/me/requests/{created['id']}/urgency/checkout", headers=client_headers
     )
     assert response.status_code == 409
+
+
+async def test_urgency_rule_patch_route_is_removed(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    admin_headers = await login(client, mailer, "admin@example.com")
+    created_rule = await _rule(client, admin_headers, urgent=50000)
+    response = await client.patch(
+        "/admin/urgency-rules", json={"id": created_rule["id"]}, headers=admin_headers
+    )
+    assert response.status_code == 405
+    assert (await client.get("/admin/urgency-rules", headers=admin_headers)).json()["items"][0][
+        "is_active"
+    ] is True

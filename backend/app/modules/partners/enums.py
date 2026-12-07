@@ -20,6 +20,7 @@ class BannerPlacement(StrEnum):
     home = "home"
     requests = "requests"
     partners = "partners"
+    affiliate = "affiliate"
 
 
 PARTNER_CATEGORY_LABELS: dict[PartnerCategory, str] = {

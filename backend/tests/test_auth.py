@@ -85,3 +85,4 @@ async def test_public_meta_lists_dictionaries(client: AsyncClient, mailer: FakeM
     levels = {item["value"]: item["amount_minor"] for item in body["urgency_levels"]}
     assert levels == {"standard": 0, "urgent": 50000, "critical": 150000}
     assert body["cities"]
+    assert set(body["cities"][0]) == {"value", "label"}
