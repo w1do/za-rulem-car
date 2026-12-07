@@ -101,6 +101,8 @@ export interface AdminUser {
   id: EntityId;
   email: string;
   roles: UserRole[];
+  is_active: boolean;
+  is_verified: boolean | null;
   created_at: IsoDateTime;
   requests_count: number;
   subscription_status: string | null;
@@ -137,6 +139,7 @@ export interface AdminPlan {
   name: string;
   description: string | null;
   price_minor: MoneyMinor;
+  currency: string;
   interval: string;
   features: string[];
   is_active: boolean;

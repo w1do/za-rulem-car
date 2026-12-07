@@ -11,6 +11,9 @@ export interface PublicRequestItem {
   status: string;
   created_at: IsoDateTime;
   responses_count: number;
+  is_masked: boolean;
+  my_response_id: number | null;
+  my_response_price_minor: number | null;
 }
 
 export interface PublicRequestsQuery {

@@ -43,7 +43,7 @@ export interface PublicBanner {
   image_url?: string | null;
   target_url: string;
   is_ad: boolean;
-  link_id?: EntityId;
+  link_id?: EntityId | null;
 }
 
 export interface PublicBannersQuery {
