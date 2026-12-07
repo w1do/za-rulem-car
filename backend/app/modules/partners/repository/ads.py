@@ -102,3 +102,22 @@ async def clicks_by_link(session: AsyncSession, link_ids: list[int]) -> dict[int
         .group_by(LinkClick.link_id)
     )
     return {int(link_id): int(count) for link_id, count in rows}
+
+
+async def link_ids_by_target_url(
+    session: AsyncSession, target_urls: list[str], now: datetime
+) -> dict[str, int]:
+    if not target_urls:
+        return {}
+    rows = await session.scalars(
+        select(PartnerLink)
+        .where(PartnerLink.target_url.in_(target_urls))
+        .where(PartnerLink.is_active.is_(True))
+        .where((PartnerLink.valid_from.is_(None)) | (PartnerLink.valid_from <= now))
+        .where((PartnerLink.valid_to.is_(None)) | (PartnerLink.valid_to > now))
+        .order_by(PartnerLink.id)
+    )
+    mapping: dict[str, int] = {}
+    for link in rows.unique().all():
+        mapping.setdefault(link.target_url, link.id)
+    return mapping

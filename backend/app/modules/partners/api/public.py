@@ -78,8 +78,10 @@ async def list_banners(
         description="Где показывать: home, requests, partners или affiliate",
     ),
 ) -> BannerList:
-    banners = await ads_service.serve_banners(session, settings, placement, ip)
-    return BannerList(items=[BannerItem.from_banner(banner) for banner in banners])
+    banners, link_ids = await ads_service.serve_banners(session, settings, placement, ip)
+    return BannerList(
+        items=[BannerItem.from_banner(banner, link_ids.get(banner.id)) for banner in banners]
+    )
 
 
 @router.get(

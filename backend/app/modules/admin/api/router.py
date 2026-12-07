@@ -396,8 +396,11 @@ async def list_partners(
         moderation_status=moderation_status,
         params=params,
     )
+    clicks = await partners_service.click_counts(
+        session, [link for partner in items for link in partner.links]
+    )
     return AdminPartnerList(
-        items=[AdminPartnerItem.from_partner(item) for item in items],
+        items=[AdminPartnerItem.from_partner(item, clicks) for item in items],
         total=total,
         page=params.page,
         per_page=params.per_page,
@@ -444,7 +447,8 @@ async def create_partner(
         ),
         ip,
     )
-    return AdminPartnerItem.from_partner(partner)
+    clicks = await partners_service.click_counts(session, partner.links)
+    return AdminPartnerItem.from_partner(partner, clicks)
 
 
 @router.patch(
@@ -489,7 +493,8 @@ async def update_partner(
         ),
         ip,
     )
-    return AdminPartnerItem.from_partner(partner)
+    clicks = await partners_service.click_counts(session, partner.links)
+    return AdminPartnerItem.from_partner(partner, clicks)
 
 
 @router.get(

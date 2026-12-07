@@ -69,15 +69,19 @@ class BannerItem(BaseModel):
     image_url: str = Field(description="Картинка баннера")
     target_url: str = Field(description="Куда ведёт баннер")
     title: str = Field(description="Заголовок баннера")
+    link_id: int | None = Field(
+        description="Партнёрская ссылка баннера для перехода через /public/go"
+    )
     is_ad: bool = Field(default=True, description="Рекламный блок, обязательная пометка")
 
     @classmethod
-    def from_banner(cls, banner: Banner) -> "BannerItem":
+    def from_banner(cls, banner: Banner, link_id: int | None) -> "BannerItem":
         return cls(
             id=banner.id,
             image_url=banner.image_url,
             target_url=banner.target_url,
             title=banner.title,
+            link_id=link_id,
         )
 
 

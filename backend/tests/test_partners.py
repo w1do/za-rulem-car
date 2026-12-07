@@ -185,15 +185,19 @@ async def test_partner_patch_by_path_id_deactivates_card(
     assert (await client.get("/public/partners/fuel-card-plus")).status_code == 404
 
 
-async def test_affiliate_banner_is_served(client: AsyncClient, mailer: FakeMailer) -> None:
+async def test_affiliate_banner_exposes_partner_link_id(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
     headers = await login(client, mailer, "admin@example.com")
+    partner = await _partner(client, headers, moderation_status="approved")
+    link_id = partner["links"][0]["id"]
     created = await client.post(
         "/admin/banners",
         json={
             "placement": "affiliate",
             "title": "Партнёрская ссылка",
             "image_url": "https://cdn.example/affiliate.png",
-            "target_url": "https://partner.example/affiliate",
+            "target_url": "https://partner.example/cards",
         },
         headers=headers,
     )
@@ -202,3 +206,43 @@ async def test_affiliate_banner_is_served(client: AsyncClient, mailer: FakeMaile
     served = await client.get("/public/banners", params={"placement": "affiliate"})
     assert served.status_code == 200
     assert [item["id"] for item in served.json()["items"]] == [created.json()["id"]]
+    assert served.json()["items"][0]["link_id"] == link_id
+
+    plain = await client.post(
+        "/admin/banners",
+        json={
+            "placement": "home",
+            "title": "Обычная акция",
+            "image_url": "https://cdn.example/home.png",
+            "target_url": "https://partner.example/promo",
+        },
+        headers=headers,
+    )
+    assert plain.status_code == 201
+    home = await client.get("/public/banners", params={"placement": "home"})
+    assert home.json()["items"][0]["link_id"] is None
+
+
+async def test_admin_partner_links_expose_clicks(
+    client: AsyncClient, mailer: FakeMailer
+) -> None:
+    headers = await login(client, mailer, "admin@example.com")
+    created = await _partner(client, headers, moderation_status="approved")
+    link_id = created["links"][0]["id"]
+    assert created["links"][0]["clicks"] == 0
+
+    clicked = await client.get(f"/public/go/{link_id}", follow_redirects=False)
+    assert clicked.status_code == 302
+
+    listed = await client.get(
+        "/admin/partners", params={"q": "fuel-card-plus"}, headers=headers
+    )
+    assert listed.json()["items"][0]["links"][0]["clicks"] == 1
+
+    patched = await client.patch(
+        f"/admin/partners/{created['id']}",
+        json={"name": "Топливная карта Плюс"},
+        headers=headers,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["links"][0]["clicks"] == 1

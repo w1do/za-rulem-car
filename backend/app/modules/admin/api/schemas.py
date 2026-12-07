@@ -238,16 +238,18 @@ class AdminPartnerLinkItem(BaseModel):
     id: int = Field(description="Идентификатор ссылки")
     title: str = Field(description="Текст ссылки")
     target_url: str = Field(description="Целевой адрес")
+    clicks: int = Field(description="Сколько переходов по ссылке учтено")
     is_active: bool = Field(description="Ссылка активна")
     valid_from: datetime | None = Field(description="Начало показа")
     valid_to: datetime | None = Field(description="Конец показа")
 
     @classmethod
-    def from_link(cls, link: PartnerLink) -> "AdminPartnerLinkItem":
+    def from_link(cls, link: PartnerLink, clicks: int) -> "AdminPartnerLinkItem":
         return cls(
             id=link.id,
             title=link.title,
             target_url=link.target_url,
+            clicks=clicks,
             is_active=link.is_active,
             valid_from=link.valid_from,
             valid_to=link.valid_to,
@@ -272,7 +274,7 @@ class AdminPartnerItem(BaseModel):
     links: list[AdminPartnerLinkItem] = Field(description="Партнёрские ссылки")
 
     @classmethod
-    def from_partner(cls, partner: Partner) -> "AdminPartnerItem":
+    def from_partner(cls, partner: Partner, clicks: dict[int, int]) -> "AdminPartnerItem":
         return cls(
             id=partner.id,
             slug=partner.slug,
@@ -288,7 +290,10 @@ class AdminPartnerItem(BaseModel):
             is_ad=partner.is_ad,
             is_active=partner.is_active,
             moderation_status=partner.moderation_status,
-            links=[AdminPartnerLinkItem.from_link(link) for link in partner.links],
+            links=[
+                AdminPartnerLinkItem.from_link(link, clicks.get(link.id, 0))
+                for link in partner.links
+            ],
         )
 
 

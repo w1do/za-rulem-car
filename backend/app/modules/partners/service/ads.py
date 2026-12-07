@@ -48,14 +48,25 @@ def utcnow() -> datetime:
 
 async def serve_banners(
     session: AsyncSession, settings: Settings, placement: BannerPlacement, ip: str | None
-) -> list[Banner]:
+) -> tuple[list[Banner], dict[int, int]]:
     banners = await ads_repo.list_banners(session, placement, utcnow())
     if ip:
         day: date = utcnow().date()
         ip_hash = hash_value(ip, settings.ip_hash_salt)
         for banner in banners:
             await ads_repo.register_impression(session, f"banner:{banner.id}", ip_hash, day)
-    return banners
+    return banners, await banner_link_ids(session, banners)
+
+
+async def banner_link_ids(session: AsyncSession, banners: list[Banner]) -> dict[int, int]:
+    links = await ads_repo.link_ids_by_target_url(
+        session, [banner.target_url for banner in banners], utcnow()
+    )
+    return {
+        banner.id: links[banner.target_url]
+        for banner in banners
+        if banner.target_url in links
+    }
 
 
 async def register_click(
