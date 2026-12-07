@@ -1,5 +1,7 @@
 import asyncio
+import base64
 from datetime import UTC, datetime, timedelta
+from html import escape
 from typing import Any
 
 from sqlalchemy import select
@@ -29,10 +31,52 @@ CLIENT_EMAIL = "client@demo.za-rulem.org"
 
 Counters = dict[str, int]
 
+SVG_DATA_PREFIX = "data:image/svg+xml;base64,"
+
 
 def _track(created: Counters, existing: Counters, key: str, is_new: bool) -> None:
     bucket = created if is_new else existing
     bucket[key] = bucket.get(key, 0) + 1
+
+
+def _count(bucket: Counters, key: str, flagged: bool) -> None:
+    if flagged:
+        bucket[key] = bucket.get(key, 0) + 1
+
+
+def _svg_data_uri(svg: str) -> str:
+    return SVG_DATA_PREFIX + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+
+def _logo_data_uri(monogram: str, label: str) -> str:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+        '<rect width="128" height="128" rx="24" fill="#1c1917"/>'
+        '<circle cx="64" cy="56" r="30" fill="none" stroke="#f97316" stroke-width="5"/>'
+        '<text x="64" y="70" text-anchor="middle" font-family="Arial, sans-serif" '
+        f'font-size="32" font-weight="700" fill="#f97316">{escape(monogram)}</text>'
+        '<text x="64" y="112" text-anchor="middle" font-family="Arial, sans-serif" '
+        f'font-size="13" letter-spacing="1.5" fill="#fafaf9">{escape(label)}</text>'
+        "</svg>"
+    )
+    return _svg_data_uri(svg)
+
+
+def _banner_data_uri(headline: str, note: str) -> str:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">'
+        '<rect width="1200" height="300" fill="#1c1917"/>'
+        '<rect x="0" y="0" width="14" height="300" fill="#f97316"/>'
+        '<circle cx="1070" cy="150" r="104" fill="none" stroke="#f97316" stroke-width="10" '
+        'opacity="0.4"/>'
+        '<circle cx="1070" cy="150" r="64" fill="#f97316" opacity="0.12"/>'
+        '<text x="72" y="142" font-family="Arial, sans-serif" font-size="52" font-weight="700" '
+        f'fill="#f97316">{escape(headline)}</text>'
+        '<text x="72" y="206" font-family="Arial, sans-serif" font-size="28" '
+        f'fill="#fafaf9">{escape(note)}</text>'
+        "</svg>"
+    )
+    return _svg_data_uri(svg)
 
 
 async def _ensure_user(session: AsyncSession, email: str, roles: list[Role]) -> tuple[User, bool]:
@@ -61,10 +105,14 @@ async def _ensure_partner(
     logo_url: str,
     is_ad: bool,
     links: list[tuple[str, str]],
-) -> tuple[Partner, bool]:
+) -> tuple[Partner, bool, bool]:
     partner = await session.scalar(select(Partner).where(Partner.slug == slug))
     if partner is not None:
-        return partner, False
+        if partner.logo_url == logo_url:
+            return partner, False, False
+        partner.logo_url = logo_url
+        await session.flush()
+        return partner, False, True
     partner = Partner(
         slug=slug,
         name=name,
@@ -83,7 +131,7 @@ async def _ensure_partner(
     )
     session.add(partner)
     await session.flush()
-    return partner, True
+    return partner, True, False
 
 
 async def _ensure_banner(
@@ -95,12 +143,16 @@ async def _ensure_banner(
     target_url: str,
     valid_from: datetime,
     valid_to: datetime,
-) -> tuple[Banner, bool]:
+) -> tuple[Banner, bool, bool]:
     banner = await session.scalar(
         select(Banner).where(Banner.placement == placement).where(Banner.title == title)
     )
     if banner is not None:
-        return banner, False
+        if banner.image_url == image_url:
+            return banner, False, False
+        banner.image_url = image_url
+        await session.flush()
+        return banner, False, True
     banner = Banner(
         placement=placement,
         title=title,
@@ -112,7 +164,7 @@ async def _ensure_banner(
     )
     session.add(banner)
     await session.flush()
-    return banner, True
+    return banner, True, False
 
 
 async def _ensure_plan(session: AsyncSession) -> Plan:
@@ -289,9 +341,10 @@ async def _ensure_dispute(
     return dispute, True
 
 
-async def seed(session: AsyncSession) -> tuple[Counters, Counters]:
+async def seed(session: AsyncSession) -> tuple[Counters, Counters, Counters]:
     created: Counters = {}
     existing: Counters = {}
+    updated: Counters = {}
     now = datetime.now(UTC)
 
     executor, is_new = await _ensure_user(
@@ -320,7 +373,7 @@ async def seed(session: AsyncSession) -> tuple[Counters, Counters]:
             "lon": 37.5400,
             "phone": "+7 495 100-20-30",
             "website_url": "https://zalivay.example",
-            "logo_url": "https://cdn.za-rulem.org/demo/zalivay-logo.png",
+            "logo_url": _logo_data_uri("З", "ЗАЛИВАЙ"),
             "is_ad": True,
             "links": [
                 ("Оформить карту «Заливай»", "https://zalivay.example/cards"),
@@ -337,7 +390,7 @@ async def seed(session: AsyncSession) -> tuple[Counters, Counters]:
             "lon": 37.6000,
             "phone": "+7 495 200-30-40",
             "website_url": "https://garage24.example",
-            "logo_url": "https://cdn.za-rulem.org/demo/garage24-logo.png",
+            "logo_url": _logo_data_uri("Г", "ГАРАЖ 24"),
             "is_ad": True,
             "links": [("Записаться на диагностику", "https://garage24.example/booking")],
         },
@@ -351,37 +404,43 @@ async def seed(session: AsyncSession) -> tuple[Counters, Counters]:
             "lon": 37.5300,
             "phone": "+7 495 300-40-50",
             "website_url": "https://doroga.example",
-            "logo_url": "https://cdn.za-rulem.org/demo/doroga-logo.png",
+            "logo_url": _logo_data_uri("Д", "ДОРОГА"),
             "is_ad": False,
             "links": [("Рассчитать ОСАГО", "https://doroga.example/osago")],
         },
     ]
     for partner_data in partners:
-        _, is_new = await _ensure_partner(session, **partner_data)
+        _, is_new, is_updated = await _ensure_partner(session, **partner_data)
         _track(created, existing, "partners", is_new)
+        _count(updated, "partners", is_updated)
 
     banners = [
         {
             "placement": BannerPlacement.home,
             "title": "Скидка 7% на топливные карты «Заливай»",
-            "image_url": "https://cdn.za-rulem.org/demo/banner-fuel-cards.png",
+            "image_url": _banner_data_uri(
+                "Топливные карты «Заливай»", "скидка 7% на АЗС для автопарков"
+            ),
             "target_url": "https://zalivay.example/cards",
         },
         {
             "placement": BannerPlacement.affiliate,
             "title": "Оформить карту «Заливай»",
-            "image_url": "https://cdn.za-rulem.org/demo/banner-affiliate.png",
+            "image_url": _banner_data_uri(
+                "Оформить карту «Заливай»", "партнёрская программа для водителей"
+            ),
             "target_url": "https://zalivay.example/cards",
         },
     ]
     for banner_data in banners:
-        _, is_new = await _ensure_banner(
+        _, is_new, is_updated = await _ensure_banner(
             session,
             **banner_data,
             valid_from=now - timedelta(days=1),
             valid_to=now + timedelta(days=30),
         )
         _track(created, existing, "banners", is_new)
+        _count(updated, "banners", is_updated)
 
     _, is_new = await _ensure_request(
         session,
@@ -522,7 +581,7 @@ async def seed(session: AsyncSession) -> tuple[Counters, Counters]:
     )
     _track(created, existing, "disputes", is_new)
 
-    return created, existing
+    return created, existing, updated
 
 
 def _format(counters: Counters) -> str:
@@ -537,11 +596,12 @@ async def main() -> None:
     session_factory = create_session_factory(engine)
     try:
         async with session_factory() as session:
-            created, existing = await seed(session)
+            created, existing, updated = await seed(session)
             await session.commit()
     finally:
         await engine.dispose()
     print(f"seed: создано — {_format(created)}")
+    print(f"seed: обновлено — {_format(updated)}")
     print(f"seed: уже было — {_format(existing)}")
 
 
