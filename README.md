@@ -74,9 +74,11 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-Вход — по одноразовой ссылке на почту. В dev-окружении ссылку из письма не прочитать из логов
-(секреты не логируются): токен лежит в базе только хешем, поэтому для локальных сценариев
-используйте тесты или подключите свой почтовый транспорт в `app/common/mail.py`.
+Вход — по одноразовой ссылке на почту. Консольный mailer собирает письмо со ссылкой
+`${MAGIC_LINK_BASE_URL}/auth/callback?token=...`; при `APP_ENV=dev` письмо печатается в лог,
+в остальных окружениях логируются только факт отправки и адрес получателя — токен в логи
+не попадает никогда. В базе токен лежит только хешем; для реальной доставки подключите свой
+почтовый транспорт в `app/common/mail.py`.
 
 ## Основные эндпоинты
 
@@ -143,9 +145,10 @@ uv run pytest -m integration -q
 
 `.gitlab-ci.yml` — три стадии:
 
-1. `check` — две параллельные джобы: бэкенд (`ruff`, `mypy`, `pytest`, кэш uv по
-   `backend/uv.lock`) на любом бранче и фронтенд (`npm ci`, `tsc --noEmit`, `eslint`, `vite build`,
-   кэш npm по `frontend/package-lock.json`) на merge request и `main`;
+1. `check` — две параллельные джобы: бэкенд (`uv sync --frozen --extra dev`, затем `ruff`,
+   `mypy`, `pytest`, кэш uv по `backend/uv.lock`) на любом бранче и фронтенд (`npm ci`,
+   `tsc --noEmit`, `eslint`, `vite build`, кэш npm по `frontend/package-lock.json`)
+   на merge request и `main`;
 2. `build` — docker-образ `api` с тегами `:$CI_COMMIT_SHORT_SHA` и `:main` в GitLab Registry,
    только `main`;
 3. `deploy` — `curl` на webhook Dokploy (`DOKPLOY_WEBHOOK_URL`), только `main`.
