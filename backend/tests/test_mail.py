@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+from fastapi import FastAPI
 
 from app.common.mail import Mailer
 from app.common.settings import Settings
@@ -33,3 +34,15 @@ async def test_production_mailer_does_not_log_token(
     assert "client@example.com" in caplog.text
     assert "secret-token" not in caplog.text
     assert "auth/callback" not in caplog.text
+
+
+async def test_dev_mail_link_reaches_app_log(
+    app: FastAPI, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert logging.getLogger("app.mail").isEnabledFor(logging.INFO)
+
+    mailer = Mailer(app.state.settings)
+    with caplog.at_level(logging.INFO):
+        await mailer.send_magic_link("client@example.com", "secret-token", 15)
+
+    assert "http://localhost:5173/auth/callback?token=secret-token" in caplog.text

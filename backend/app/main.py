@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.common.db import create_engine, create_session_factory
 from app.common.errors import register_error_handlers
+from app.common.logging import configure_logging
 from app.common.mail import Mailer
 from app.common.settings import Settings, get_settings
 from app.modules.admin.api.router import router as admin_router
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        configure_logging(resolved.log_level)
         engine: AsyncEngine = create_engine(resolved)
         application.state.engine = engine
         application.state.session_factory = create_session_factory(engine)

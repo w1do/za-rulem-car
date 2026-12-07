@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     app_name: str = "za-rulem marketplace API"
     app_version: str = "0.1.0"
+    log_level: str = "INFO"
     api_prefix: str = "/api/v1"
     web_origin: str = "http://localhost:5173"
 
