@@ -1,0 +1,25 @@
+---
+export interface Props {
+  class?: string;
+	wide?: boolean;
+}
+
+const { class: className, wide = false } = Astro.props;
+---
+
+<div class:list={['container', { 'container--wide': wide }, className]}>
+  <slot />
+</div>
+
+<style>
+  .container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-padding);
+  }
+
+  .container--wide {
+    max-width: none;
+  }
+</style>

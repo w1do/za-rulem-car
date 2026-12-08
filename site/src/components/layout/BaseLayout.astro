@@ -1,0 +1,69 @@
+---
+import '@/styles/global.css';
+import Seo from '@/components/Seo.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import { getCmsClient } from '@/lib/cms';
+import { loadMenuContent } from '@/lib/cms/content';
+import type { MenuContent } from '@/lib/cms/content';
+import { buildFooterMenu, buildMegaMenu } from '@/lib/navigation';
+import type { JsonLdObject } from '@/lib/seo';
+import { SITE_NAME } from '@/lib/seo';
+
+export interface Props {
+  title: string;
+  description?: string | null;
+  /** `null` — без canonical (404); не передан — адрес текущего маршрута. */
+  canonical?: string | null | undefined;
+  image?: string | null;
+  robots?: string | null;
+  jsonLd?: readonly JsonLdObject[];
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = null,
+  canonical,
+  image = null,
+  robots = null,
+  jsonLd = [],
+  noindex = false,
+} = Astro.props;
+
+const emptyMenu: MenuContent = { services: [], fuelTypes: [], fuelCards: [], cities: [] };
+let menuContent: MenuContent = emptyMenu;
+try {
+  menuContent = await loadMenuContent(getCmsClient());
+} catch (error) {
+  console.warn('[site] меню без данных CMS:', error instanceof Error ? error.message : error);
+}
+
+const menu = buildMegaMenu(menuContent);
+const footerMenu = buildFooterMenu(menuContent);
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo
+      title={title}
+      description={description}
+      canonical={canonical}
+      image={image}
+      robots={robots}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">К содержимому</a>
+    <Header siteName={SITE_NAME} groups={menu} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer siteName={SITE_NAME} groups={footerMenu} />
+  </body>
+</html>

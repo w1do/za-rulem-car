@@ -1,0 +1,101 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import PostBody from '@/components/pages/PostBody.astro';
+import Prose from '@/components/pages/Prose.astro';
+import { isTrassyPost, trassyCategoryIds } from '@/lib/blog';
+import { loadTrassyPageData } from '@/lib/cms/load';
+import { readBoolean, readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import { formatDate } from '@/lib/format';
+import { renderMarkdown } from '@/lib/markdown';
+import { roadFuelPageMeta } from '@/lib/page-seo';
+import { roadCode, roadLabel } from '@/lib/roads';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import { absoluteUrl, articleJsonLd } from '@/lib/seo';
+
+const env = getSiteEnv();
+const slug = Astro.params['road'] ?? '';
+const data = await loadTrassyPageData(slug);
+const road = data.roads.find((entry) => entry.slug === slug) ?? null;
+const trassyIds = trassyCategoryIds(data.categories);
+const post = data.post !== null && isTrassyPost(data.post, trassyIds) ? data.post : null;
+
+if (road === null && post === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const meta = roadFuelPageMeta(road, post);
+const canonical = routes.blogRoad(slug);
+const noindex =
+  (post !== null && !post.is_index) || (road !== null && readBoolean(road.values.seo_noindex) === true);
+const label = road === null ? meta.h1 : roadLabel(road);
+const published = post === null ? null : formatDate(post.published_at);
+const roadBody = road === null ? null : renderMarkdown(readText(road.values.fuel_body));
+const jsonLd: JsonLdObject[] =
+  post === null
+    ? []
+    : [
+        post.seo?.json_ld ??
+          articleJsonLd({
+            headline: meta.h1,
+            url: absoluteUrl(canonical, env.siteUrl),
+            description: meta.description,
+            datePublished: post.published_at,
+          }),
+      ];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Блог', path: routes.blog() },
+  { name: road === null ? meta.h1 : roadCode(road), path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  robots={readText(post?.seo?.robots)}
+  noindex={noindex}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+>
+  {
+    published !== null ? (
+      <p class="published">
+        <time datetime={post?.published_at ?? undefined}>{published}</time>
+      </p>
+    ) : null
+  }
+  {
+    post !== null ? (
+      <PostBody post={post} extraMarkdown={road === null ? null : readText(road.values.fuel_body)} />
+    ) : (
+      <Prose html={roadBody} />
+    )
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        {
+          href: routes.route(slug),
+          label: `Помощь на дороге ${label}`,
+          note: 'Техпомощь и доставка топлива',
+        },
+        { href: routes.blog(), label: 'Блог', note: null },
+        { href: routes.routeHub(), label: 'Все трассы', note: null },
+      ]}
+    />
+  </Block>
+</PageLayout>
+
+<style>
+  .published {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+</style>

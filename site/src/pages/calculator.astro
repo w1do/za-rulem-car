@@ -1,0 +1,27 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import CalculatorContent from '@/components/pages/CalculatorContent.astro';
+import { CALCULATOR_FAQ } from '@/components/pages/legacyFaq';
+import { calculatorPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+const meta = calculatorPageMeta();
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Калькулятор доставки топлива', path: routes.calculator() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.calculator()}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(CALCULATOR_FAQ)]}
+>
+  <CalculatorContent />
+</PageLayout>

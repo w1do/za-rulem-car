@@ -1,0 +1,84 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Prose from '@/components/pages/Prose.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadFaqEntryData } from '@/lib/cms/load';
+import { readSlugList, readText } from '@/lib/cms/values';
+import type { LinkItem } from '@/lib/links';
+import { renderMarkdown } from '@/lib/markdown';
+import { faqPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+const slug = Astro.params['slug'] ?? '';
+const data = await loadFaqEntryData();
+const entry = data.faq.find((item) => item.slug === slug);
+
+if (entry === undefined) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const meta = faqPageMeta(entry);
+const canonical = routes.voprosyEntry(slug);
+const answer = renderMarkdown(readText(entry.values.answer) ?? readText(entry.values.answer_short));
+const shortAnswer = readText(entry.values.answer_short);
+const jsonLd: JsonLdObject[] =
+  shortAnswer === null ? [] : [faqPageJsonLd([{ question: meta.h1, answer: shortAnswer }] satisfies FaqItem[])];
+
+const cityItems: LinkItem[] = [];
+for (const citySlug of readSlugList(entry.values.cities)) {
+  const city = findCityByPublicSlug(data.cities, citySlug);
+  if (city === null) continue;
+  cityItems.push({ href: routes.city(citySlug), label: cityLabel(city), note: null });
+}
+const serviceNames: string[] = [];
+for (const serviceSlug of readSlugList(entry.values.services)) {
+  const service = data.services.find((item) => item.slug === serviceSlug);
+  if (service === undefined) continue;
+  serviceNames.push(readText(service.values.name) ?? service.title);
+}
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Вопросы и ответы', path: routes.voprosy() },
+  { name: meta.h1, path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={shortAnswer}
+>
+  <Prose html={answer} />
+  {
+    serviceNames.length > 0 ? (
+      <Block title="Услуги по теме">
+        <p>{serviceNames.join(', ')}</p>
+      </Block>
+    ) : null
+  }
+  {
+    cityItems.length > 0 ? (
+      <Block title="Города">
+        <LinkGrid items={cityItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        { href: routes.voprosy(), label: 'Все вопросы и ответы', note: null },
+        { href: routes.cenyNaBenzin(), label: 'Цены на бензин', note: null },
+      ]}
+    />
+  </Block>
+</PageLayout>

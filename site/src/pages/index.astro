@@ -1,0 +1,136 @@
+---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import BaseLayout from '@/components/layout/BaseLayout.astro';
+import Button from '@/components/ui/Button.astro';
+import Section from '@/components/ui/Section.astro';
+import { getHomeSectionComponent } from '@/components/home/registry';
+import { getCmsClient } from '@/lib/cms';
+import { emptySiteContent, loadSiteContent } from '@/lib/cms/content';
+import type { HomeSectionEntry } from '@/lib/cms/collections';
+import type { SiteContent } from '@/lib/cms/content';
+import { readText } from '@/lib/cms/values';
+import { DEFAULT_CITY_SLUG } from '@/lib/cities';
+import { getSiteEnv } from '@/lib/env';
+import { routes } from '@/lib/routes';
+import { faqPageJsonLd, organizationJsonLd, SITE_NAME, websiteJsonLd } from '@/lib/seo';
+import type { FaqItem, JsonLdObject } from '@/lib/seo';
+
+const env = getSiteEnv();
+
+let content: SiteContent = emptySiteContent();
+try {
+  content = await loadSiteContent(getCmsClient());
+} catch (error) {
+  console.warn('[site] главная без данных CMS:', error instanceof Error ? error.message : error);
+}
+
+const sections: { section: HomeSectionEntry; Component: AstroComponentFactory }[] = [];
+for (const section of content.homeSections) {
+  const kind = section.values.kind;
+  if (kind === undefined || kind === null) {
+    console.warn(`[site] секция «${section.slug}» без kind — пропуск`);
+    continue;
+  }
+  const Component = getHomeSectionComponent(kind);
+  if (Component === null) {
+    console.warn(`[site] неизвестный тип секции главной: ${kind}`);
+    continue;
+  }
+  sections.push({ section, Component });
+}
+
+const faqItems: FaqItem[] = [];
+for (const entry of content.faq) {
+  const answer = readText(entry.values.answer_short);
+  if (answer === null) continue;
+  faqItems.push({ question: readText(entry.values.question) ?? entry.title, answer });
+}
+
+const jsonLd: JsonLdObject[] = [organizationJsonLd(env.siteUrl), websiteJsonLd(env.siteUrl)];
+if (faqItems.length > 0) jsonLd.push(faqPageJsonLd(faqItems));
+
+const title = `${SITE_NAME} — помощь водителям на дороге`;
+const description =
+  'Техпомощь на дороге, доставка топлива, цены на бензин и трассы: справочник по городам, партнёры и ответы на частые вопросы.';
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  {
+    sections.length > 0 ? (
+      sections.map(({ section, Component }) => <Component section={section} content={content} />)
+    ) : (
+      <>
+        <section class="hero">
+          <div class="hero__inner">
+            <div class="hero__text">
+              <h1>Помощь водителям: техпомощь и доставка топлива</h1>
+              <p class="hero__subtitle">
+                Выберите город, чтобы увидеть услуги, цены на топливо и доступных исполнителей.
+              </p>
+              <div class="hero__actions">
+                <Button href={routes.goroda()}>Выбрать город</Button>
+                <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="secondary">Услуги и цены</Button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <Section title="Разделы сайта">
+          <ul class="hubs">
+            <li><a href={routes.cenyNaBenzin()}>Цены на бензин</a></li>
+            <li><a href={routes.toplivnyeKarty()}>Топливные карты</a></li>
+            <li><a href={routes.routeHub()}>Трассы</a></li>
+            <li><a href={routes.blog()}>Блог</a></li>
+            <li><a href={routes.voprosy()}>Вопросы и ответы</a></li>
+            <li><a href={routes.partners()}>Партнёры</a></li>
+          </ul>
+        </Section>
+      </>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .hero {
+    background: var(--color-surface);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .hero__inner {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-8) var(--container-padding);
+  }
+
+  .hero__text {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 70ch;
+  }
+
+  .hero__subtitle {
+    color: var(--color-muted);
+    font-size: clamp(16px, 1.4vw, 19px);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .hubs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .hubs a {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+  }
+</style>

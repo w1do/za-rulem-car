@@ -1,0 +1,236 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCityHubData } from '@/lib/cms/load';
+import type { LinkItem } from '@/lib/links';
+import { inCity, ofCity } from '@/lib/legacy/city-cases';
+import { queueCityPageMeta } from '@/lib/legacy/page-meta';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+const publicSlug = Astro.params['city'] ?? '';
+const data = await loadCityHubData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = queueCityPageMeta(city);
+const canonical = routes.cityQueues(publicSlug);
+/** «Занять очередь» живёт на `/ {city}/queue`; canonical того адреса — `/queue`. */
+const bookingUrl = routes.queueCity(publicSlug);
+const pricesUrl = routes.cityFuelPrices(publicSlug);
+const chatUrl = routes.chatCity(publicSlug);
+
+const related: LinkItem[] = [
+  {
+    href: pricesUrl,
+    label: `Цены на бензин ${inCity(name)} и карта АЗС`,
+    note: null,
+  },
+  {
+    href: bookingUrl,
+    label: 'Водители, которые займут очередь на заправке',
+    note: null,
+  },
+  {
+    href: chatUrl,
+    label: `Чат водителей ${ofCity(name)}: спросить обстановку прямо сейчас`,
+    note: null,
+  },
+];
+
+/**
+ * FAQ страницы очередей. На живом сайте вместо ссылок стоит литерал
+ * `[object Promise]` — здесь сквозные ссылки на очередь и цены.
+ */
+const faqItems: readonly FaqItem[] = [
+  {
+    question: `Как узнать, где нет очереди на АЗС ${inCity(name)}?`,
+    answer:
+      'Откройте группу «Без очереди» — в ней собраны заправки, по которым последний отчёт показал отсутствие очереди. В карточке есть адрес, цены и время обновления данных.',
+  },
+  {
+    question: 'Насколько свежие данные об очередях?',
+    answer:
+      'Статусы приходят из реестра АЗС вместе с ценами и обновляются в течение дня. Данные старше суток я не показываю, а точное время последнего обновления указано в карточке заправки.',
+  },
+  {
+    question: 'Что делать, если очередь есть на всех ближайших заправках?',
+    answer: `Можно попросить водителя занять очередь заранее на странице «Занять очередь на АЗС» или уточнить обстановку у водителей в чате города.`,
+  },
+  {
+    question: `Где посмотреть цены на бензин ${inCity(name)}?`,
+    answer: `Сводка средних цен по сетям АЗС — на странице «Цены на бензин ${inCity(name)}». Там же показана карта заправок и динамика цен.`,
+  },
+];
+
+const jsonLd: JsonLdObject[] = [faqPageJsonLd(faqItems)];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Цены на бензин', path: pricesUrl },
+  { name: 'Очереди на АЗС', path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={`Я собираю статусы очередей с заправок ${ofCity(name)} вместе с ценами на топливо и раскладываю АЗС по загруженности. Заправки без свежих данных и закрытые станции в подборку не попадают: лучше показать меньше, чем ввести в заблуждение.`}
+>
+  <Block title={`Обстановка на заправках — где сейчас заправиться без очереди ${inCity(name)}`}>
+    <p>
+      Я разложил заправки города по загруженности: данные приходят из отчётов АЗС и обновляются в
+      течение дня.
+    </p>
+    <div class="empty">
+      <strong>{`Сейчас у меня нет свежих данных об очередях на АЗС ${inCity(name)}.`}</strong>
+      <p>Я не показываю статусы, в которых не уверен.</p>
+    </div>
+    <p class="actions">
+      <a href={pricesUrl}>Открыть карту АЗС</a>
+      <a href={chatUrl}>Спросить водителей в чате</a>
+    </p>
+  </Block>
+
+  <Block title="Что ещё поможет заправиться быстрее">
+    <LinkGrid items={related} />
+  </Block>
+
+  <Block title={`Частые вопросы об очередях на АЗС ${inCity(name)}`}>
+    <p>
+      Я собрал понятные ответы о выезде, услугах и порядке работы, чтобы вы заранее знали, чего
+      ждать от моей помощи на дороге.
+    </p>
+    <ul class="chips">
+      <li>Круглосуточная помощь на дороге, 24/7</li>
+      <li>Понятные условия и работа без навязанных услуг</li>
+    </ul>
+    <p><a class="cta" href={routes.contacts()}>Задать вопрос</a></p>
+    <ul class="faq">
+      {
+        faqItems.map((item, index) =>
+          index === 2 ? (
+            <li>
+              <details class="faq__item">
+                <summary class="faq__question">{item.question}</summary>
+                <p class="faq__answer">
+                  Можно попросить водителя занять очередь заранее на странице{' '}
+                  <a href={bookingUrl}>«Занять очередь на АЗС»</a> или уточнить обстановку у
+                  водителей в <a href={chatUrl}>чате города</a>.
+                </p>
+              </details>
+            </li>
+          ) : index === 3 ? (
+            <li>
+              <details class="faq__item">
+                <summary class="faq__question">{item.question}</summary>
+                <p class="faq__answer">
+                  Сводка средних цен по сетям АЗС — на странице{' '}
+                  <a href={pricesUrl}>{`«Цены на бензин ${inCity(name)}»`}</a>. Там же показана
+                  карта заправок и динамика цен.
+                </p>
+              </details>
+            </li>
+          ) : (
+            <li>
+              <details class="faq__item">
+                <summary class="faq__question">{item.question}</summary>
+                <p class="faq__answer">{item.answer}</p>
+              </details>
+            </li>
+          ),
+        )
+      }
+    </ul>
+  </Block>
+
+  <Block title="Связаться со мной — нужна техпомощь на дороге?">
+    <p>
+      Я принимаю заявки на выезд {inCity(name)} и области круглосуточно. Оставьте заявку — уточню
+      ситуацию и назову цену заранее.
+    </p>
+    <ul class="chips">
+      <li>Выезжаю на место поломки</li>
+      <li>Работаю круглосуточно, 24/7</li>
+    </ul>
+    <p><a class="cta" href={routes.contacts()}>Оставить заявку</a></p>
+  </Block>
+</PageLayout>
+
+<style>
+  .empty {
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+  }
+
+  .empty p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    padding: 0;
+  }
+
+  .chips li {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: 14px;
+  }
+
+  .faq {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .faq__item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .faq__question {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .faq__answer {
+    margin-block-start: var(--space-2);
+    color: var(--color-muted);
+  }
+
+  .cta {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: #fff;
+    text-decoration: none;
+  }
+</style>

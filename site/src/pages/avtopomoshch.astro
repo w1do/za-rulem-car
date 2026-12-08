@@ -1,0 +1,156 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
+import { AVTOPOMOSHCH_FAQ } from '@/components/pages/legacyFaq';
+import Card from '@/components/ui/Card.astro';
+import ImagePlaceholder from '@/components/ui/ImagePlaceholder.astro';
+import { avtopomoshchPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+/** Тексты и тарифы — с живого za-rulem.org дословно. */
+const reasons = [
+  {
+    title: 'Сел аккумулятор',
+    text: 'Утром машина не завелась, а вам на работу — мастер прикурит или привезёт новый АКБ на место.',
+  },
+  {
+    title: 'Закончилось топливо',
+    text: 'До заправки не дотянули или топлива нет на АЗС — закажите подвоз канистры прямо к машине.',
+  },
+  {
+    title: 'Авто встало на дороге',
+    text: 'ГРМ, генератор, патрубки: выездной мастер поставит диагноз и сделает мелкий ремонт на месте.',
+  },
+  {
+    title: 'Пробили колесо',
+    text: 'Нет запаски, домкрата или сил менять в дороге — мобильный шиномонтаж приедет к вам.',
+  },
+  {
+    title: 'Машина замёрзла',
+    text: 'Сильный мороз и авто не запускается — тепловая пушка и отогрев вернут её к жизни.',
+  },
+  {
+    title: 'Застряли в грязи или снегу',
+    text: 'Засели на даче, в колее или во дворе — вытащат лебёдкой без повреждений кузова.',
+  },
+  {
+    title: 'Ключи внутри салона',
+    text: 'Захлопнули дверь с ключами или ребёнком внутри — аккуратное вскрытие без взлома.',
+  },
+  {
+    title: 'Нужно дотащить до сервиса',
+    text: 'Ремонт на месте невозможен — буксировка довезёт машину до СТО или гаража.',
+  },
+];
+
+const services = [
+  { title: 'Буксировка / дотащить', text: 'Дотащим до сервиса, гаража или стоянки.', price: 'от 4 550 ₽ срочно — 6 300 ₽' },
+  {
+    title: 'Прикурить / заменить АКБ',
+    text: 'Запуск от бустера или подбор и замена аккумулятора.',
+    price: 'от 3 900 ₽ срочно — 5 400 ₽',
+  },
+  {
+    title: 'Замена ГРМ / мелкий ремонт',
+    text: 'Выездной ремонт: ГРМ, ремни, датчики, проводка.',
+    price: 'от 6 500 ₽ срочно — 9 000 ₽',
+  },
+  { title: 'Подвоз топлива', text: 'Привезём бензин, дизель или газ прямо на трассу.', price: 'от 3 250 ₽ срочно — 4 500 ₽' },
+  { title: 'Отогрев авто / запуск', text: 'Отогреем двигатель и топливную систему в мороз.', price: 'от 5 200 ₽ срочно — 7 200 ₽' },
+  { title: 'Вытащить лебёдкой', text: 'Достанем из грязи, снега или кювета.', price: 'от 5 850 ₽ срочно — 8 100 ₽' },
+  { title: 'Замена колеса', text: 'Выездной шиномонтаж и установка запаски.', price: 'от 3 250 ₽ срочно — 4 500 ₽' },
+  { title: 'Вскрытие авто', text: 'Аккуратно откроем машину без повреждений.', price: 'от 3 900 ₽ срочно — 5 400 ₽' },
+];
+
+const urgency = [
+  { title: 'Срочно · +80%', text: 'Нужна помощь прямо сейчас — заявка светится и пульсирует чаще всех.' },
+  { title: 'Может подождать · +65%', text: 'Готов подождать немного — метка пульсирует умеренно.' },
+  { title: 'Не к спеху · +30%', text: 'Время терпит — метка пульсирует еле заметно.' },
+];
+
+const meta = avtopomoshchPageMeta();
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Автопомощь на карте', path: routes.avtopomoshch() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.avtopomoshch()}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(AVTOPOMOSHCH_FAQ)]}
+>
+  <Block title="С чем чаще всего вызывают автопомощь">
+    <p>Сломались, разрядились или застряли? Отметьте место на карте Тюмени — ближайший мастер увидит заявку с ценой и перезвонит.</p>
+    <ul class="cards">
+      {reasons.map((item) => (
+        <li>
+          <Card title={item.title}>
+            <p>{item.text}</p>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  </Block>
+
+  <Block title="Карта вызовов">
+    <ImagePlaceholder alt="Карта вызовов автопомощи" label="Карта заявок автопомощи" />
+  </Block>
+
+  <Block title="Услуги выездной автопомощи">
+    <p>Базовый тариф каждой услуги растёт вместе со срочностью: +30%, +65% или +80%.</p>
+    <ul class="cards">
+      {services.map((item) => (
+        <li>
+          <Card title={item.title}>
+            <p>{item.text}</p>
+            <p class="price">{item.price}</p>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  </Block>
+
+  <Block title="Срочность вызова">
+    <ul class="cards">
+      {urgency.map((item) => (
+        <li>
+          <Card title={item.title}>
+            <p>{item.text}</p>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  </Block>
+
+  <Block title="Частые вопросы об автопомощи">
+    <FaqList items={AVTOPOMOSHCH_FAQ} />
+  </Block>
+
+  <Block title="Нужна техпомощь на дороге?">
+    <p>
+      Я принимаю заявки на выезд в Тюмени и области круглосуточно. Оставьте заявку — уточню ситуацию и выеду.
+    </p>
+    <p><a href={routes.contacts()}>Контакты и заявка</a></p>
+  </Block>
+</PageLayout>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .price {
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+</style>

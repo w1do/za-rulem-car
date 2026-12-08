@@ -1,0 +1,54 @@
+---
+import { getSiteEnv } from '@/lib/env';
+import { absoluteUrl, canonicalLinkUrl, sanitizeJsonLd, serializeJsonLd, SITE_NAME } from '@/lib/seo';
+import type { JsonLdObject } from '@/lib/seo';
+
+export interface Props {
+  title: string;
+  description?: string | null;
+  /** Путь страницы на сайте; `null` — canonical не выводим (404 и другие noindex-ответы). */
+  canonical?: string | null | undefined;
+  image?: string | null;
+  type?: 'website' | 'article';
+  robots?: string | null;
+  jsonLd?: readonly JsonLdObject[];
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = null,
+  canonical,
+  image = null,
+  type = 'website',
+  robots = null,
+  jsonLd = [],
+  noindex = false,
+} = Astro.props;
+
+const env = getSiteEnv();
+// Canonical строит сайт из маршрута: абсолютный, без query (utm, сортировки) и без CMS-сегментов.
+const pagePath = canonical === null ? null : (canonical ?? Astro.url.pathname);
+const canonicalUrl = canonicalLinkUrl(pagePath, env.siteUrl);
+const robotsContent = noindex || env.siteNoindex ? 'noindex,nofollow' : (robots ?? 'index,follow');
+const imageUrl = image === null ? null : absoluteUrl(image, env.siteUrl);
+const schemas = jsonLd.map((schema) => sanitizeJsonLd(schema, pagePath ?? Astro.url.pathname, env.siteUrl));
+---
+
+<title>{title}</title>
+{description !== null ? <meta name="description" content={description} /> : null}
+{canonicalUrl !== null ? <link rel="canonical" href={canonicalUrl} /> : null}
+<meta name="robots" content={robotsContent} />
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:title" content={title} />
+{description !== null ? <meta property="og:description" content={description} /> : null}
+{canonicalUrl !== null ? <meta property="og:url" content={canonicalUrl} /> : null}
+{imageUrl !== null ? <meta property="og:image" content={imageUrl} /> : null}
+
+<meta name="twitter:card" content={imageUrl === null ? 'summary' : 'summary_large_image'} />
+<meta name="twitter:title" content={title} />
+{description !== null ? <meta name="twitter:description" content={description} /> : null}
+
+{schemas.map((schema) => <script type="application/ld+json" is:inline set:html={serializeJsonLd(schema)} />)}

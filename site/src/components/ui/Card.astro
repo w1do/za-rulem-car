@@ -1,0 +1,59 @@
+---
+export interface Props {
+	href?: string | null;
+	title?: string | null;
+	class?: string;
+}
+
+const { href = null, title = null, class: className } = Astro.props;
+---
+
+<article class:list={['card', className]}>
+  {
+    href !== null ? (
+      <a class="card__body" href={href}>
+        {title !== null ? <h3 class="card__title">{title}</h3> : null}
+        <div class="card__content">
+          <slot />
+        </div>
+      </a>
+    ) : (
+      <div class="card__body">
+        {title !== null ? <h3 class="card__title">{title}</h3> : null}
+        <div class="card__content">
+          <slot />
+        </div>
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  .card__body {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    color: inherit;
+    block-size: 100%;
+    align-content: start;
+  }
+
+  .card__title {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .card__content {
+    display: grid;
+    gap: var(--space-2);
+    color: var(--color-muted);
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+import Section from '@/components/ui/Section.astro';
+import { readText } from '@/lib/cms/values';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+/**
+ * Заглушка секции: показывает только то, что заполнено в CMS.
+ * Пока данных нет (цифры, «почему мы», «как заказать»), секция не рендерится.
+ */
+const { section } = Astro.props;
+const subtitle = readText(section.values.subtitle);
+const body = readText(section.values.body);
+---
+
+{
+  subtitle !== null || body !== null ? (
+    <Section title={section.title} subtitle={subtitle}>
+      {body !== null ? <p class="stub__body">{body}</p> : null}
+    </Section>
+  ) : null
+}
+
+<style>
+  .stub__body {
+    max-width: 80ch;
+    color: var(--color-muted);
+  }
+</style>

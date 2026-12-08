@@ -1,0 +1,35 @@
+---
+import type { Post } from '@/lib/cms/types';
+import { renderMarkdown } from '@/lib/markdown';
+import Prose from './Prose.astro';
+
+export interface Props {
+  post: Post;
+  extraMarkdown?: string | null;
+}
+
+const { post, extraMarkdown = null } = Astro.props;
+const extra = renderMarkdown(extraMarkdown);
+---
+
+{
+  post.blocks.map((block) => (
+    <section class="post-block">
+      <h2>{block.title}</h2>
+      <Prose html={renderMarkdown(block.markdown)} />
+    </section>
+  ))
+}
+{post.blocks.length === 0 ? <Prose html={renderMarkdown(post.body)} /> : null}
+<Prose html={extra} />
+
+<style>
+  .post-block {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .post-block h2 {
+    margin-block-start: var(--space-4);
+  }
+</style>

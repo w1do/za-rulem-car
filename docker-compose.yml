@@ -60,5 +60,30 @@ services:
       retries: 3
       start_period: 10s
 
+  site:
+    build: ./site
+    restart: unless-stopped
+    environment:
+      CMS_BASE_URL: ${W1DO_BASE_URL}
+      CMS_API_KEY: ${W1DO_API_KEY}
+      CMS_CACHE_TTL_SECONDS: ${CMS_CACHE_TTL_SECONDS:-300}
+      LEGACY_API_ORIGIN: ${LEGACY_API_ORIGIN:-}
+      SITE_URL: ${SITE_URL:-https://za-rulem.org}
+      SITE_NOINDEX: ${SITE_NOINDEX:-false}
+      HOST: 0.0.0.0
+      PORT: "4321"
+    ports:
+      - "${SITE_HOST_PORT:-4321}:4321"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4321/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
 volumes:
   pgdata:

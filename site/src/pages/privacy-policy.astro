@@ -1,0 +1,12 @@
+---
+import InfoPage from '@/components/pages/InfoPage.astro';
+import { loadPublishedPage } from '@/lib/cms/pages';
+
+const page = await loadPublishedPage('privacy-policy');
+if (page === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+---
+
+<InfoPage page={page} />

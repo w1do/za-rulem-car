@@ -1,0 +1,48 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { uniquePublicCitySlugs } from '@/lib/cities';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCitiesData } from '@/lib/cms/load';
+import type { LinkItem } from '@/lib/links';
+import { azsPageMeta } from '@/lib/page-seo';
+import { AZS_KINDS, routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+/** Каталог городов и ссылок на рейтинги АЗС; города — из CMS, вид — из словаря. */
+const data = await loadCitiesData();
+const items: LinkItem[] = uniquePublicCitySlugs(data.cities).flatMap((slug) => {
+  const entry = findCityByPublicSlug(data.cities, slug);
+  const name = entry === null ? slug : cityLabel(entry);
+  return AZS_KINDS.map((kind) => ({
+    href: routes.cityAzsKind(slug, kind.slug),
+    label: `${kind.label} — ${name}`,
+    note: null,
+  }));
+});
+
+const meta = azsPageMeta();
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Аналитика АЗС', path: routes.azs() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.azs()}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  <Block title="Выберите город и сравните цены на АЗС">
+    <p>
+      В каталог попадают города со свежими наблюдениями минимум по АИ-92 и АИ-95. Наличие топлива на конкретной колонке
+      уточняйте перед поездкой.
+    </p>
+    {items.length > 0 ? <LinkGrid items={items} /> : null}
+  </Block>
+</PageLayout>

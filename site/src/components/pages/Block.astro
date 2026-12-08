@@ -1,0 +1,19 @@
+---
+export interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<section class="block">
+  <h2>{title}</h2>
+  <slot />
+</section>
+
+<style>
+  .block {
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

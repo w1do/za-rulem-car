@@ -1,0 +1,113 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
+import FuelDeliveryCalculator from '@/components/pages/FuelDeliveryCalculator';
+import { DRIVERS_FAQ } from '@/components/pages/legacyFaq';
+import ImagePlaceholder from '@/components/ui/ImagePlaceholder.astro';
+import { driversPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+/**
+ * Хаб «Доставка топлива». Карточки исполнителей на живом сайте — демо-данные
+ * из бандла, поэтому вместо них статичная заглушка; профили ведёт отдельный шаблон.
+ */
+const fuels = ['АИ-92', 'АИ-98', 'АИ-100', 'ДТ'];
+const speeds = ['Быстро — от 1 часа', 'Могу подождать'];
+const reasons = [
+  'Любая ситуация',
+  'Заглох на трассе',
+  'Закончился бензин',
+  'Срочная дозаправка авто',
+  'Топливо на трассу',
+  'Бензин на дачу или за город',
+];
+
+const meta = driversPageMeta();
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Доставка топлива', path: routes.drivers() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.drivers()}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(DRIVERS_FAQ)]}
+>
+  <Block title="Хотите быть в курсе всех заправок, очередей и наличия бензина?">
+    <p>
+      Вступайте в Telegram и VK группу, давайте развивать сообщество и помогать друг другу в такие непростые времена!
+    </p>
+    <p>
+      <a href="https://t.me/zarulem72" rel="noopener noreferrer" target="_blank">Telegram</a>
+      <a href="https://vk.ru/za_rulem72" rel="noopener noreferrer" target="_blank">ВКонтакте</a>
+    </p>
+  </Block>
+
+  <Block title="Чат водителей и доставщиков в Тюмени">
+    <p>Уточните наличие топлива, очереди на АЗС или договоритесь с водителями о текущей обстановке.</p>
+    <p><a href={routes.chats()}>Городские чаты водителей</a></p>
+  </Block>
+
+  <Block title="Выберите топливо">
+    <ul class="chips">
+      {fuels.map((fuel) => <li>{fuel}</li>)}
+    </ul>
+  </Block>
+
+  <Block title="Скорость доставки">
+    <ul class="chips">
+      {speeds.map((speed) => <li>{speed}</li>)}
+    </ul>
+  </Block>
+
+  <Block title="Причина вызова">
+    <ul class="chips">
+      {reasons.map((reason) => <li>{reason}</li>)}
+    </ul>
+  </Block>
+
+  <Block title="Ближайший водитель уже готов помочь">
+    <p>
+      Я заберу топливо на АЗС и привезу его прямо к автомобилю. Не нужно оставлять машину на обочине или искать канистру:
+      выберите марку, район и скорость доставки.
+    </p>
+    <ImagePlaceholder alt="Список водителей, готовых привезти топливо" label="Водители и их районы" />
+  </Block>
+
+  <FuelDeliveryCalculator client:visible />
+
+  <Block title="FAQ о доставке топлива в Тюмени">
+    <FaqList items={DRIVERS_FAQ} />
+  </Block>
+
+  <Block title="Нужна техпомощь на дороге?">
+    <p>
+      Я принимаю заявки на выезд в Тюмени и области круглосуточно. Оставьте заявку — уточню ситуацию и выеду.
+    </p>
+    <p><a href={routes.avtopomoshch()}>Автопомощь на карте</a></p>
+  </Block>
+</PageLayout>
+
+<style>
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .chips li {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 14px;
+  }
+</style>

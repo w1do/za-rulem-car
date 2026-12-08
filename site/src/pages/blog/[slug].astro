@@ -1,0 +1,73 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import PostBody from '@/components/pages/PostBody.astro';
+import { articleJsonLd, absoluteUrl } from '@/lib/seo';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import { blogPostPath, trassyCategoryIds, trassyRedirectPath } from '@/lib/blog';
+import { postTitle } from '@/lib/cms/content';
+import { loadBlogEntryData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import { formatDate } from '@/lib/format';
+import { blogPostPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+
+const env = getSiteEnv();
+const slug = Astro.params['slug'] ?? '';
+const data = await loadBlogEntryData(slug);
+const post = data.post;
+
+if (post === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const trassyIds = trassyCategoryIds(data.categories);
+const redirectPath = trassyRedirectPath(post, trassyIds);
+if (redirectPath !== null) return Astro.redirect(redirectPath, 301);
+
+const meta = blogPostPageMeta(post);
+const canonical = blogPostPath(post, trassyIds);
+const published = formatDate(post.published_at);
+const jsonLd: JsonLdObject[] = [
+  post.seo?.json_ld ??
+    articleJsonLd({
+      headline: meta.h1,
+      url: absoluteUrl(canonical, env.siteUrl),
+      description: meta.description,
+      datePublished: post.published_at,
+    }),
+];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Блог', path: routes.blog() },
+  { name: postTitle(post), path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  robots={readText(post.seo?.robots)}
+  noindex={!post.is_index}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+>
+  {
+    published !== null ? (
+      <p class="published">
+        <time datetime={post.published_at ?? undefined}>{published}</time>
+      </p>
+    ) : null
+  }
+  <PostBody post={post} />
+</PageLayout>
+
+<style>
+  .published {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+</style>

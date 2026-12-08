@@ -1,0 +1,258 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import ChatThread from '@/components/legacy/ChatThread';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCityHubData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import type { LinkItem } from '@/lib/links';
+import { inCity, ofCity } from '@/lib/legacy/city-cases';
+import { CHAT_FUEL_ENTRIES } from '@/lib/legacy/dictionaries';
+import { getLegacyChatConfig } from '@/lib/legacy/config';
+import { nearbyCities } from '@/lib/legacy/nearby';
+import { chatCityPageMeta } from '@/lib/legacy/page-meta';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
+import { automotiveBusinessJsonLd, faqPageJsonLd } from '@/lib/seo';
+
+const publicSlug = Astro.params['city'] ?? '';
+const data = await loadCityHubData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = chatCityPageMeta(city);
+const chat = getLegacyChatConfig();
+const region = readText(city.region_name);
+const cityChatUrl = routes.chatCity(publicSlug);
+const openChatUrl = `${routes.chat()}?city=${encodeURIComponent(publicSlug)}`;
+
+const fuelItems: LinkItem[] = CHAT_FUEL_ENTRIES.map((fuel) => ({
+  href: routes.chatCityFuel(publicSlug, fuel.slug),
+  label: fuel.label,
+  note: `Наличие и цены ${inCity(name)}`,
+}));
+
+const steps = [
+  {
+    title: 'Войдите в систему',
+    note: `Достаточно подтвердить номер телефона для доступа к чату ${ofCity(name)}.`,
+  },
+  {
+    title: 'Выберите канал',
+    note: 'Зайдите в канал нужного вам топлива (АИ-95, АИ-92 или ДТ).',
+  },
+  {
+    title: 'Уточните ситуацию',
+    note: 'Читайте ленту или спросите про очереди у других водителей.',
+  },
+  {
+    title: 'Заправляйтесь',
+    note: 'Езжайте на выбранную АЗС, будучи уверенным в наличии топлива.',
+  },
+];
+
+const faqItems: FaqItem[] = [
+  {
+    question: `Как узнать, на каких АЗС ${inCity(name)} есть бензин?`,
+    answer: `Я рекомендую наш чат водителей ${ofCity(name)}. В нем участники оперативно делятся информацией о наличии АИ-92, АИ-95 и ДТ на конкретных заправках города и трасс.`,
+  },
+  {
+    question: `Где посмотреть цены на топливо ${inCity(name)} сегодня?`,
+    answer: `Самые свежие данные — в чате. Водители выкладывают фото ценников с АЗС Газпромнефть, Лукойл и других сетей ${ofCity(name)}, чтобы вы могли выбрать выгодную заправку.`,
+  },
+  {
+    question: `Есть ли сейчас очереди на заправках ${inCity(name)}?`,
+    answer: `Ситуация меняется быстро. В чате водители пишут о скоплениях машин в реальном времени, помогая друг другу избегать пробок на АЗС ${ofCity(name)}.`,
+  },
+  {
+    question: `Для кого создан этот чат ${inCity(name)}?`,
+    answer: `Я создал этот чат для всех водителей ${ofCity(name)}, кому важно знать реальную обстановку на дорогах и АЗС. Это бесплатное сообщество для взаимовыручки и обмена информацией.`,
+  },
+];
+
+const locations = nearbyCities(data.cities, city);
+const jsonLd: JsonLdObject[] = [
+  automotiveBusinessJsonLd({
+    name: `За рулём — чат водителей ${ofCity(name)}`,
+    siteUrl: getSiteEnv().siteUrl,
+    city: name,
+    description: meta.description,
+  }),
+  faqPageJsonLd(faqItems),
+];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Чат водителей', path: routes.chats() },
+  { name, path: cityChatUrl },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={cityChatUrl}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  <Block title="Общение в реальном времени">
+    <h3>Чат водителей {ofCity(name)}</h3>
+    <p>
+      Спросите, где сейчас есть нужное топливо и какие очереди на АЗС. История разделена по
+      категориям и обновляется автоматически.
+    </p>
+    <ChatThread
+      client:visible
+      citySlug={publicSlug}
+      cityName={name}
+      variant="light"
+      enabled={chat.enabled}
+      messagesPath={chat.messagesPath}
+      realtimePath={chat.realtimePath}
+    />
+  </Block>
+
+  <Block title="Каналы по топливу">
+    <p>
+      В чате {ofCity(name)} информация разделена по маркам, чтобы вам было удобнее искать.
+    </p>
+    <LinkGrid items={fuelItems} />
+  </Block>
+
+  <Block title="Присоединяйтесь">
+    <h3>Войти в чат {ofCity(name)}</h3>
+    <p>
+      Я приглашаю вас в сообщество водителей {ofCity(name)}. Делитесь информацией с дорог,
+      спрашивайте совета и узнавайте про бензин первыми.
+    </p>
+    <ul class="chips">
+      <li>Все районы {ofCity(name)}</li>
+      <li>Живое общение</li>
+      <li>Бесплатно</li>
+    </ul>
+    <p><a class="cta" href={openChatUrl}>Открыть чат</a></p>
+  </Block>
+
+  <Block title="Ваши действия — четыре шага к быстрой заправке">
+    <ol class="steps">
+      {
+        steps.map((step, index) => (
+          <li>
+            <strong>{`0${String(index + 1)}. ${step.title}`}</strong>
+            <p>{step.note}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </Block>
+
+  <Block title="FAQ — вопросы о чате в городе">
+    <p>
+      Я ответил на основные вопросы, чтобы вам было проще начать пользоваться нашим сервисом
+      взаимопомощи {inCity(name)}.
+    </p>
+    <ul class="chips">
+      <li>Только реальные люди</li>
+      <li>Без рекламы и спама</li>
+      <li>Круглосуточный доступ</li>
+    </ul>
+    <p><a class="cta" href={openChatUrl}>Зайти в чат</a></p>
+    <FaqList items={faqItems} />
+  </Block>
+
+  {
+    locations.length > 0 ? (
+      <Block title="Другие локации чата">
+        <p>
+          Я развиваю сеть чатов по всему региону. Если вы планируете поездку в соседний город,
+          загляните в местный чат, чтобы спланировать заправки заранее.
+        </p>
+        <ul class="locations">
+          {locations.map((location) => (
+            <li>
+              <strong>{location.name}</strong>
+              <span>{location.region ?? ''}</span>
+              <a href={routes.chatCity(location.slug)}>Перейти в чат</a>
+            </li>
+          ))}
+        </ul>
+      </Block>
+    ) : null
+  }
+  {
+    region !== null ? (
+      <p class="region">
+        Город относится к региону: {region}.
+      </p>
+    ) : null
+  }
+</PageLayout>
+
+<style>
+  .chips,
+  .locations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    padding: 0;
+  }
+
+  .chips li {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: 14px;
+  }
+
+  .steps {
+    display: grid;
+    gap: var(--space-3);
+    padding-inline-start: var(--space-5);
+  }
+
+  .steps p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-muted);
+  }
+
+  .locations {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .locations li {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .locations span,
+  .region {
+    color: var(--color-muted);
+  }
+
+  .cta {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: #fff;
+    text-decoration: none;
+  }
+</style>

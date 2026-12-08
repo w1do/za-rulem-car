@@ -1,0 +1,67 @@
+---
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import ChatThread from '@/components/legacy/ChatThread';
+import BaseLayout from '@/components/layout/BaseLayout.astro';
+import Container from '@/components/ui/Container.astro';
+import { publicCitySlug, DEFAULT_CITY_SLUG } from '@/lib/cities';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCityHubData } from '@/lib/cms/load';
+import { getSiteEnv } from '@/lib/env';
+import { getLegacyChatConfig } from '@/lib/legacy/config';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import { breadcrumbListJsonLd } from '@/lib/seo';
+import { routes } from '@/lib/routes';
+
+const env = getSiteEnv();
+const chat = getLegacyChatConfig();
+const data = await loadCityHubData();
+
+const cities = data.cities
+  .map((city) => {
+    try {
+      return { slug: publicCitySlug(city.slug), name: cityLabel(city) };
+    } catch {
+      return null;
+    }
+  })
+  .filter((city): city is { slug: string; name: string } => city !== null);
+
+const requested = Astro.url.searchParams.get('city') ?? '';
+const defaultCity = cities.find((city) => city.slug === requested) ?? cities[0] ?? null;
+const defaultCitySlug = defaultCity?.slug ?? DEFAULT_CITY_SLUG;
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Чат водителей', path: routes.chat() },
+];
+const jsonLd: JsonLdObject[] = [breadcrumbListJsonLd(breadcrumbs, env.siteUrl)];
+---
+
+<BaseLayout
+  title="Чат водителей — где есть топливо сейчас | За рулём"
+  description="Приложение-чат водителей по городам: где сейчас есть бензин и дизель и какие очереди на АЗС. Выберите город и нужную категорию топлива."
+  canonical={routes.chat()}
+  jsonLd={jsonLd}
+>
+  <Container>
+    <Breadcrumbs items={breadcrumbs} />
+    <div class="chat-app">
+      <ChatThread
+        client:load
+        citySlug={defaultCitySlug}
+        cityName={defaultCity?.name ?? ''}
+        variant="app"
+        enabled={chat.enabled}
+        messagesPath={chat.messagesPath}
+        realtimePath={chat.realtimePath}
+        cities={cities}
+      />
+    </div>
+  </Container>
+</BaseLayout>
+
+<style>
+  .chat-app {
+    padding-block: var(--space-3) var(--space-6);
+  }
+</style>

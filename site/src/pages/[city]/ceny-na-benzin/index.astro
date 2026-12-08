@@ -1,0 +1,80 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadFuelPricesData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import { isFuelPriceBrandPageEnabled } from '@/lib/fuel';
+import type { LinkItem } from '@/lib/links';
+import { cityFuelPricesPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+const publicSlug = Astro.params['city'] ?? '';
+const data = await loadFuelPricesData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = cityFuelPricesPageMeta(city);
+const fuelItems: LinkItem[] = data.fuelTypes.map((entry) => ({
+  href: routes.fuelPrices(publicSlug, entry.slug),
+  label: readText(entry.values.name) ?? entry.title,
+  note: readText(entry.values.description),
+}));
+const brandItems: LinkItem[] = data.fuelCards
+  .filter(isFuelPriceBrandPageEnabled)
+  .map((entry) => ({
+    href: routes.fuelPrices(publicSlug, entry.slug),
+    label: readText(entry.values.name) ?? entry.title,
+    note: readText(entry.values.description),
+  }));
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name, path: routes.city(publicSlug) },
+  { name: 'Цены на бензин', path: routes.cityFuelPrices(publicSlug) },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.cityFuelPrices(publicSlug)}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  {
+    fuelItems.length > 0 ? (
+      <Block title="Марки топлива">
+        <LinkGrid items={fuelItems} />
+      </Block>
+    ) : null
+  }
+  {
+    brandItems.length > 0 ? (
+      <Block title="Бренды АЗС">
+        <LinkGrid items={brandItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        {
+          href: routes.city(publicSlug),
+          label: `Помощь на дороге в городе ${name}`,
+          note: 'Техпомощь и доставка топлива',
+        },
+        { href: routes.cenyNaBenzin(), label: 'Цены на бензин по городам', note: null },
+        { href: routes.toplivnyeKarty(), label: 'Топливные карты', note: null },
+      ]}
+    />
+  </Block>
+</PageLayout>

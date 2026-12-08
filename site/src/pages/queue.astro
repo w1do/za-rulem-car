@@ -1,0 +1,27 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import QueueContent from '@/components/pages/QueueContent.astro';
+import { QUEUE_FAQ } from '@/components/pages/legacyFaq';
+import { queuePageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+const meta = queuePageMeta();
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Очередь на АЗС', path: routes.queue() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.queue()}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(QUEUE_FAQ)]}
+>
+  <QueueContent />
+</PageLayout>

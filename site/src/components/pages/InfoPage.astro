@@ -1,0 +1,49 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Prose from '@/components/pages/Prose.astro';
+import { readText } from '@/lib/cms/values';
+import type { Page } from '@/lib/cms/types';
+import { getSiteEnv } from '@/lib/env';
+import { renderMarkdown } from '@/lib/markdown';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import { absoluteUrl, aboutPageJsonLd, canonicalPath } from '@/lib/seo';
+
+/**
+ * Информационная страница CMS, перенесённая со старого сайта: заголовок, SEO
+ * и текст берутся из записи `pages`, маршрут отдаёт её только опубликованной.
+ */
+export interface Props {
+  page: Page;
+}
+
+const { page } = Astro.props;
+const env = getSiteEnv();
+// Адрес страницы задаёт маршрут сайта: `page.path` из CMS — её собственный (`/docs/about`).
+const path = routes.cmsPage(page.slug);
+const description = readText(page.seo?.description);
+const title = readText(page.seo?.title) ?? page.title;
+const html = renderMarkdown(page.body);
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: page.title, path },
+];
+const jsonLd: JsonLdObject[] =
+  page.slug === 'about'
+    ? [aboutPageJsonLd({ name: title, url: absoluteUrl(path, env.siteUrl), ...(description === null ? {} : { description }) })]
+    : [];
+---
+
+<PageLayout
+  title={title}
+  description={description}
+  canonical={canonicalPath(path, page.seo?.canonical)}
+  robots={page.seo?.robots ?? null}
+  noindex={!page.is_index}
+  breadcrumbs={breadcrumbs}
+  h1={page.title}
+  lead={description}
+  jsonLd={jsonLd}
+>
+  <Prose html={html} />
+</PageLayout>

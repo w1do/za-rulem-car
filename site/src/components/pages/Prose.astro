@@ -1,0 +1,66 @@
+---
+export interface Props {
+  html: string | null;
+}
+
+const { html } = Astro.props;
+---
+
+{html !== null ? <div class="prose" set:html={html} /> : null}
+
+<style>
+  .prose {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 80ch;
+  }
+
+  .prose :global(h2) {
+    margin-block-start: var(--space-4);
+    font-size: clamp(22px, 2.2vw, 28px);
+  }
+
+  .prose :global(h3) {
+    margin-block-start: var(--space-3);
+    font-size: 20px;
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-5);
+  }
+
+  .prose :global(ul) {
+    list-style: disc;
+  }
+
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+
+  .prose :global(a) {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  .prose :global(blockquote) {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+    border-inline-start: 3px solid var(--color-border);
+    color: var(--color-muted);
+  }
+
+  .prose :global(table) {
+    border-collapse: collapse;
+    inline-size: 100%;
+  }
+
+  .prose :global(th),
+  .prose :global(td) {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    text-align: start;
+  }
+</style>

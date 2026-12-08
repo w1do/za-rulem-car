@@ -1,0 +1,88 @@
+---
+import Container from '@/components/ui/Container.astro';
+import { getSiteEnv } from '@/lib/env';
+import { breadcrumbListJsonLd, withoutJsonLdType } from '@/lib/seo';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+
+export interface Props {
+  title: string;
+  description?: string | null;
+  canonical?: string | null | undefined;
+  image?: string | null;
+  robots?: string | null;
+  noindex?: boolean;
+  jsonLd?: readonly JsonLdObject[];
+  breadcrumbs: readonly BreadcrumbItem[];
+  h1: string;
+  lead?: string | null;
+}
+
+const {
+  title,
+  description = null,
+  canonical,
+  image = null,
+  robots = null,
+  noindex = false,
+  jsonLd = [],
+  breadcrumbs,
+  h1,
+  lead = null,
+} = Astro.props;
+
+const env = getSiteEnv();
+// Крошки строим по маршрутам сайта: в разметке CMS свои адреса (`/cities/moscow`).
+const schemas: readonly JsonLdObject[] = [
+  ...jsonLd
+    .map((schema) => withoutJsonLdType(schema, 'BreadcrumbList'))
+    .filter((schema): schema is JsonLdObject => schema !== null),
+  breadcrumbListJsonLd(breadcrumbs, env.siteUrl),
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  image={image}
+  robots={robots}
+  noindex={noindex}
+  jsonLd={schemas}
+>
+  <Container>
+    <Breadcrumbs items={breadcrumbs} />
+    <header class="page-header">
+      <h1>{h1}</h1>
+      {lead !== null ? <p class="page-header__lead">{lead}</p> : null}
+    </header>
+    <div class="page-body">
+      <slot />
+    </div>
+  </Container>
+</BaseLayout>
+
+<style>
+  .page-header {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 80ch;
+    padding-block: var(--space-4) var(--space-6);
+  }
+
+  .page-header h1 {
+    margin: 0;
+  }
+
+  .page-header__lead {
+    color: var(--color-muted);
+    font-size: clamp(16px, 1.4vw, 19px);
+  }
+
+  .page-body {
+    display: grid;
+    gap: var(--space-6);
+    padding-block-end: var(--space-8);
+  }
+</style>

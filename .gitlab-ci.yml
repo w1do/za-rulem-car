@@ -7,6 +7,7 @@ variables:
   UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
   PYTHON_VERSION: "3.12"
   IMAGE: "$CI_REGISTRY_IMAGE/api"
+  IMAGE_SITE: "$CI_REGISTRY_IMAGE/site"
 
 default:
   interruptible: true
@@ -54,6 +55,35 @@ check:frontend:
     - npm run lint
     - npm run build
 
+check:site:
+  stage: check
+  image: node:22-bookworm-slim
+  timeout: 8m
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/site/.npm"
+  cache:
+    key:
+      files:
+        - site/package-lock.json
+    paths:
+      - site/.npm/
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - cd site
+    - npm ci
+    - npm run check
+    - npm run lint
+    - npm run test
+    - |
+      if [ -n "$CMS_API_KEY" ] && [ -n "$CMS_BASE_URL" ]; then
+        npm run check:cms
+      else
+        echo "check:cms пропущен: нет CMS_API_KEY"
+      fi
+    - npm run build
+
 build:
   stage: build
   image: docker:27
@@ -68,6 +98,9 @@ build:
     - docker build --pull -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:main" backend
     - docker push "$IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$IMAGE:main"
+    - docker build --pull -t "$IMAGE_SITE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE_SITE:main" site
+    - docker push "$IMAGE_SITE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$IMAGE_SITE:main"
 
 deploy:
   stage: deploy

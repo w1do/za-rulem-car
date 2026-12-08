@@ -1,0 +1,69 @@
+---
+import Button from '@/components/ui/Button.astro';
+import ImagePlaceholder from '@/components/ui/ImagePlaceholder.astro';
+import { DEFAULT_CITY_SLUG } from '@/lib/cities';
+import { readText } from '@/lib/cms/values';
+import { routes } from '@/lib/routes';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section } = Astro.props;
+const subtitle = readText(section.values.subtitle) ?? readText(section.values.body);
+---
+
+<section class="hero">
+  <div class="hero__inner">
+    <div class="hero__text">
+      <h1>{section.title}</h1>
+      {subtitle !== null ? <p class="hero__subtitle">{subtitle}</p> : null}
+      <div class="hero__actions">
+        <Button href={routes.goroda()}>Выбрать город</Button>
+        <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="secondary">Услуги и цены</Button>
+      </div>
+    </div>
+    <ImagePlaceholder alt="Первый экран главной" ratio="4/3" label="Место для изображения" />
+  </div>
+</section>
+
+<style>
+  .hero {
+    background: var(--color-surface);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: var(--space-6);
+    align-items: center;
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-8) var(--container-padding);
+  }
+
+  .hero__text {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .hero__subtitle {
+    max-width: 56ch;
+    color: var(--color-muted);
+    font-size: clamp(16px, 1.4vw, 19px);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  @media (max-width: 900px) {
+    .hero__inner {
+      grid-template-columns: 1fr;
+      padding-block: var(--space-6);
+    }
+  }
+</style>

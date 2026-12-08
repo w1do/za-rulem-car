@@ -1,0 +1,73 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { findCityByPublicSlug, serviceCanonicalPath, servicesInCity } from '@/lib/catalog';
+import { SERVICE_GROUPS } from '@/lib/cms/collections';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCityHubData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import type { LinkItem } from '@/lib/links';
+import { serviceGroupLabel, serviceGroupPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+const publicSlug = Astro.params['city'] ?? '';
+const rawGroup = Astro.params['group'] ?? '';
+const group = SERVICE_GROUPS.find((item) => item === rawGroup);
+const data = await loadCityHubData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null || group === undefined) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const links = servicesInCity(data.serviceCity, data.services, publicSlug, group);
+const meta = serviceGroupPageMeta(group, city, links);
+const items: LinkItem[] = links.map((link) => ({
+  href: serviceCanonicalPath(publicSlug, group, link.service.slug),
+  label: readText(link.service.values.name) ?? link.service.title,
+  note: readText(link.entry.values.intro) ?? readText(link.service.values.description),
+}));
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name, path: routes.city(publicSlug) },
+  { name: 'Услуги', path: routes.cityServices(publicSlug) },
+  { name: serviceGroupLabel(group), path: routes.cityServicesGroup(publicSlug, group) },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.cityServicesGroup(publicSlug, group)}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  {
+    items.length > 0 ? (
+      <Block title={serviceGroupLabel(group)}>
+        <LinkGrid items={items} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        {
+          href: routes.cityServices(publicSlug),
+          label: `Все услуги в городе ${name}`,
+          note: null,
+        },
+        {
+          href: routes.cityFuelPrices(publicSlug),
+          label: `Цены на бензин в городе ${name}`,
+          note: null,
+        },
+      ]}
+    />
+  </Block>
+</PageLayout>

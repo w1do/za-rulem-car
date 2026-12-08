@@ -1,0 +1,32 @@
+---
+import Card from '@/components/ui/Card.astro';
+import type { LinkItem } from '@/lib/links';
+
+export interface Props {
+  items: readonly LinkItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 ? (
+    <ul class="link-grid">
+      {items.map((item) => (
+        <li>
+          <Card title={item.label} href={item.href}>
+            {item.note !== null ? <p>{item.note}</p> : null}
+          </Card>
+        </li>
+      ))}
+    </ul>
+  ) : null
+}
+
+<style>
+  .link-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-4);
+  }
+</style>

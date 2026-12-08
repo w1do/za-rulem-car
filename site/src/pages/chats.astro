@@ -1,0 +1,143 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
+import { CHATS_FAQ } from '@/components/pages/legacyFaq';
+import Card from '@/components/ui/Card.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { uniquePublicCitySlugs } from '@/lib/cities';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCitiesData } from '@/lib/cms/load';
+import { chatsPageMeta } from '@/lib/page-seo';
+import { CHAT_FUELS, routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+/** Список городских чатов строится из словаря городов сайта, а не из хардкода. */
+const data = await loadCitiesData();
+const cities = uniquePublicCitySlugs(data.cities).map((slug) => {
+  const entry = findCityByPublicSlug(data.cities, slug);
+  return { slug, name: entry === null ? slug : cityLabel(entry) };
+});
+
+const topics = [
+  {
+    title: 'Где есть бензин и сколько он стоит',
+    text: 'Сравните средние цены АИ-92, АИ-95, АИ-100 и дизеля, затем уточните наличие на конкретной АЗС у водителей.',
+  },
+  {
+    title: 'Очереди, лимиты и работа колонок',
+    text: 'Спросите адрес заправки, длину очереди, действующие ограничения и время последнего наблюдения перед поездкой.',
+  },
+  {
+    title: 'Курьеры и доставка топлива',
+    text: 'Если автомобиль остановился, обсудите район, вид и объём топлива, время выезда и итоговые условия доставки.',
+  },
+];
+
+const steps = [
+  { number: '01', title: 'Найдите город', text: 'Введите название города или региона либо выберите одну из рекомендованных карточек.' },
+  {
+    number: '02',
+    title: 'Сравните обстановку',
+    text: 'Посмотрите цены, динамику, время обновления и три последних сообщения без персональных данных автора.',
+  },
+  {
+    number: '03',
+    title: 'Укажите номер',
+    text: 'Номер сохраняется на устройстве как подпись сообщений. Пароль, SMS-код и повторная регистрация не требуются.',
+  },
+];
+
+const meta = chatsPageMeta();
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Чаты по городам', path: routes.chats() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.chats()}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(CHATS_FAQ)]}
+>
+  <Block title="Найдите город, сравните цены и уточните обстановку на АЗС">
+    <ul class="cards">
+      {topics.map((topic) => (
+        <li>
+          <Card title={topic.title}>
+            <p>{topic.text}</p>
+          </Card>
+        </li>
+      ))}
+    </ul>
+    <p><a href={routes.chat()}>Открыть общий чат</a></p>
+  </Block>
+
+  <Block title="Найдите живой чат своего города">
+    <ul class="cities">
+      {cities.map((city) => (
+        <li>
+          <Card title={city.name}>
+            <ul class="links">
+              <li>
+                <a href={routes.chatVoditeley(city.slug)}>Чат водителей — {city.name}</a>
+              </li>
+              {CHAT_FUELS.map((fuel) => (
+                <li>
+                  <a href={routes.chatVoditeleyFuel(city.slug, fuel.slug)}>{fuel.label}</a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  </Block>
+
+  <Block title="Бензин, очереди на АЗС, курьеры и доставка">
+    <FaqList items={CHATS_FAQ} />
+  </Block>
+
+  <Block title="Найдите город и войдите без пароля и SMS">
+    <ul class="cards">
+      {steps.map((step) => (
+        <li>
+          <Card title={step.title}>
+            <p class="step">{step.number}</p>
+            <p>{step.text}</p>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  </Block>
+</PageLayout>
+
+<style>
+  .cards,
+  .cities {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .links a {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  .step {
+    color: var(--color-accent);
+    font-weight: 700;
+  }
+</style>

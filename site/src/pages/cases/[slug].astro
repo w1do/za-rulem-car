@@ -1,0 +1,150 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Prose from '@/components/pages/Prose.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCasePageData } from '@/lib/cms/load';
+import { readMediaList, readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/values';
+import { formatDate, formatMoneyMinor } from '@/lib/format';
+import type { LinkItem } from '@/lib/links';
+import { renderMarkdown } from '@/lib/markdown';
+import { casePageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+const slug = Astro.params['slug'] ?? '';
+const data = await loadCasePageData();
+const item = data.cases.find((entry) => entry.slug === slug);
+
+if (item === undefined) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const meta = casePageMeta(item);
+const canonical = routes.caseEntry(slug);
+const problem = readText(item.values.problem);
+const solution = renderMarkdown(readText(item.values.solution));
+const result = readText(item.values.result);
+const price = formatMoneyMinor(readMoneyMinor(item.values.price));
+const minutes = readNumber(item.values.duration_minutes);
+const date = formatDate(readText(item.values.date));
+const photos = readMediaList(item.values.photos);
+const citySlug = readSlugList(item.values.city)[0] ?? null;
+const city = citySlug === null ? null : findCityByPublicSlug(data.cities, citySlug);
+const serviceSlug = readSlugList(item.values.service)[0] ?? null;
+const service = serviceSlug === null ? undefined : data.services.find((entry) => entry.slug === serviceSlug);
+const reviewSlug = readSlugList(item.values.review)[0] ?? null;
+const review = reviewSlug === null ? undefined : data.reviews.find((entry) => entry.slug === reviewSlug);
+const links: LinkItem[] = [];
+if (city !== null && citySlug !== null) {
+  links.push({ href: routes.city(citySlug), label: cityLabel(city), note: 'Город' });
+}
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: item.title, path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+>
+  {
+    price !== null || minutes !== null || date !== null ? (
+      <p class="conditions">
+        {date !== null ? <span>{date}</span> : null}
+        {price !== null ? <Badge tone="accent">{price}</Badge> : null}
+        {minutes !== null ? <span>{`Время работы — ${minutes} мин`}</span> : null}
+      </p>
+    ) : null
+  }
+  {
+    problem !== null ? (
+      <Block title="Задача">
+        <p>{problem}</p>
+      </Block>
+    ) : null
+  }
+  {
+    solution !== null ? (
+      <Block title="Решение">
+        <Prose html={solution} />
+      </Block>
+    ) : null
+  }
+  {
+    result !== null ? (
+      <Block title="Результат">
+        <p>{result}</p>
+      </Block>
+    ) : null
+  }
+  {
+    service !== undefined ? (
+      <Block title="Услуга">
+        <p>{readText(service.values.name) ?? service.title}</p>
+      </Block>
+    ) : null
+  }
+  {
+    photos.length > 0 ? (
+      <Block title="Фото">
+        <ul class="photos">
+          {photos.map((photo) => (
+            <li>
+              <img src={photo.url} alt={photo.alt ?? meta.h1} loading="lazy" />
+            </li>
+          ))}
+        </ul>
+      </Block>
+    ) : null
+  }
+  {
+    review !== undefined ? (
+      <Block title="Отзыв">
+        {readText(review.values.author) !== null ? (
+          <p class="review-author">{readText(review.values.author)}</p>
+        ) : null}
+        {readText(review.values.text) !== null ? <p>{readText(review.values.text)}</p> : null}
+      </Block>
+    ) : null
+  }
+  {
+    links.length > 0 ? (
+      <Block title="Разделы">
+        <LinkGrid items={links} />
+      </Block>
+    ) : null
+  }
+</PageLayout>
+
+<style>
+  .conditions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    color: var(--color-muted);
+  }
+
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .photos img {
+    border-radius: var(--radius-sm);
+  }
+
+  .review-author {
+    font-weight: 600;
+  }
+</style>

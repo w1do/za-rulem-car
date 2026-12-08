@@ -1,0 +1,44 @@
+---
+import Section from '@/components/ui/Section.astro';
+import Card from '@/components/ui/Card.astro';
+import { readNumber, readText } from '@/lib/cms/values';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const reviews = content.reviews.slice(0, 6);
+---
+
+{
+  reviews.length > 0 ? (
+    <Section title={section.title} subtitle={readText(section.values.subtitle)} muted>
+      <ul class="reviews">
+        {reviews.map((review) => {
+          const rating = readNumber(review.values.rating);
+          return (
+            <li>
+              <Card title={readText(review.values.author) ?? review.title}>
+                {rating !== null ? <p class="reviews__rating">Оценка: {rating} из 5</p> : null}
+                {readText(review.values.text) !== null ? <p>{readText(review.values.text)}</p> : null}
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  ) : null
+}
+
+<style>
+  .reviews {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .reviews__rating {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+</style>

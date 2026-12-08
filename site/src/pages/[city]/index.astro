@@ -1,0 +1,92 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { findCityByPublicSlug, servicesInCity } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCityHubData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import type { LinkItem } from '@/lib/links';
+import { cityPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import { automotiveBusinessJsonLd, canonicalPath } from '@/lib/seo';
+
+const env = getSiteEnv();
+const publicSlug = Astro.params['city'] ?? '';
+const data = await loadCityHubData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = cityPageMeta(city);
+const services = servicesInCity(data.serviceCity, data.services, publicSlug);
+const serviceItems: LinkItem[] = services.map(({ entry, service, group }) => ({
+  href: routes.serviceInCity(publicSlug, group, service.slug),
+  label: readText(service.values.name) ?? service.title,
+  note: readText(entry.values.intro) ?? readText(service.values.description),
+}));
+const hubItems: LinkItem[] = [
+  {
+    href: routes.cityServices(publicSlug),
+    label: `Все услуги в городе ${name}`,
+    note: 'Техпомощь на дороге и доставка топлива',
+  },
+  {
+    href: routes.cityFuelPrices(publicSlug),
+    label: `Цены на бензин в городе ${name}`,
+    note: 'Марки топлива и сети АЗС',
+  },
+  { href: routes.goroda(), label: 'Все города', note: null },
+];
+
+const jsonLd: JsonLdObject[] = [
+  city.seo?.json_ld ??
+    automotiveBusinessJsonLd({
+      name: `За рулём — помощь водителям в городе ${name}`,
+      siteUrl: env.siteUrl,
+      city: name,
+      description: meta.description,
+    }),
+];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Города', path: routes.goroda() },
+  { name, path: routes.city(publicSlug) },
+];
+const region = readText(city.region_name);
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonicalPath(routes.city(publicSlug), city.seo?.canonical)}
+  robots={city.seo?.robots ?? null}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  {
+    serviceItems.length > 0 ? (
+      <Block title="Услуги в городе">
+        <LinkGrid items={serviceItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы города">
+    <LinkGrid items={hubItems} />
+    {region !== null ? <p class="region">{region}</p> : null}
+  </Block>
+</PageLayout>
+
+<style>
+  .region {
+    color: var(--color-muted);
+  }
+</style>

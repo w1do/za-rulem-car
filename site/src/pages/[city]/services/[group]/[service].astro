@@ -1,0 +1,185 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Prose from '@/components/pages/Prose.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { blogPostPath, trassyCategoryIds } from '@/lib/blog';
+import {
+  findCityByPublicSlug,
+  findServiceCityEntry,
+  resolveFaq,
+  serviceCanonicalPath,
+  serviceCities,
+  serviceFaqRefs,
+  serviceGroup,
+} from '@/lib/catalog';
+import { SERVICE_GROUPS } from '@/lib/cms/collections';
+import { cityLabel } from '@/lib/cms/content';
+import { loadServicePageData } from '@/lib/cms/load';
+import { readBoolean, readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import { formatMoneyMinor } from '@/lib/format';
+import type { LinkItem } from '@/lib/links';
+import { renderMarkdown } from '@/lib/markdown';
+import { serviceCityPageMeta, serviceGroupLabel } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
+import { absoluteUrl, faqPageJsonLd, serviceJsonLd } from '@/lib/seo';
+
+const env = getSiteEnv();
+const publicSlug = Astro.params['city'] ?? '';
+const rawGroup = Astro.params['group'] ?? '';
+const serviceSlug = Astro.params['service'] ?? '';
+const group = SERVICE_GROUPS.find((item) => item === rawGroup);
+
+const data = await loadServicePageData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+const entry =
+  city === null || group === undefined
+    ? null
+    : findServiceCityEntry(data.serviceCity, publicSlug, serviceSlug);
+const service = data.services.find((item) => item.slug === serviceSlug);
+
+if (city === null || group === undefined || entry === null || service === undefined) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+const serviceGroupSlug = serviceGroup(service);
+if (serviceGroupSlug === null || serviceGroupSlug !== group) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = serviceCityPageMeta({ city, entry, service });
+const canonical = readText(entry.values.seo_canonical) ?? serviceCanonicalPath(publicSlug, group, serviceSlug);
+const noindex = readBoolean(entry.values.seo_noindex) === true;
+
+const priceMinor =
+  readMoneyMinor(entry.values.price_from) ?? readMoneyMinor(service.values.price_from);
+const price = formatMoneyMinor(priceMinor);
+const priceNote = readText(entry.values.price_note);
+const minutes =
+  readNumber(entry.values.response_time_minutes) ?? readNumber(service.values.duration_minutes);
+const body = renderMarkdown(readText(entry.values.body) ?? readText(service.values.body));
+const intro = readText(entry.values.intro) ?? readText(service.values.description);
+
+const faqItems: FaqItem[] = [];
+for (const item of resolveFaq(data.faq, serviceFaqRefs(service, entry))) {
+  const answer = readText(item.values.answer_short);
+  if (answer === null) continue;
+  faqItems.push({ question: readText(item.values.question) ?? item.title, answer });
+}
+
+const jsonLd: JsonLdObject[] = [
+  serviceJsonLd({
+    name: meta.h1,
+    url: absoluteUrl(canonical, env.siteUrl),
+    description: meta.description,
+    city: name,
+    priceMinor,
+  }),
+];
+if (faqItems.length > 0) jsonLd.push(faqPageJsonLd(faqItems));
+
+const otherCityItems: LinkItem[] = [];
+for (const citySlug of serviceCities(data.serviceCity, serviceSlug, publicSlug)) {
+  const otherCity = findCityByPublicSlug(data.cities, citySlug);
+  if (otherCity === null) continue;
+  otherCityItems.push({
+    href: serviceCanonicalPath(citySlug, group, serviceSlug),
+    label: cityLabel(otherCity),
+    note: null,
+  });
+}
+
+const trassyIds = trassyCategoryIds(data.categories);
+const relatedItems: LinkItem[] = [];
+for (const postSlug of readSlugList(service.values.related_articles)) {
+  const post = data.posts.find((item) => item.slug === postSlug);
+  if (post === undefined) continue;
+  relatedItems.push({
+    href: blogPostPath(post, trassyIds),
+    label: readText(post.title) ?? post.slug,
+    note: readText(post.seo?.description),
+  });
+}
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name, path: routes.city(publicSlug) },
+  { name: 'Услуги', path: routes.cityServices(publicSlug) },
+  { name: serviceGroupLabel(group), path: routes.cityServicesGroup(publicSlug, group) },
+  {
+    name: readText(service.values.name) ?? service.title,
+    path: routes.serviceInCity(publicSlug, group, serviceSlug),
+  },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  noindex={noindex}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={intro ?? meta.description}
+>
+  {
+    price !== null || priceNote !== null || minutes !== null ? (
+      <p class="conditions">
+        {price !== null ? <Badge tone="accent">{`от ${price}`}</Badge> : null}
+        {minutes !== null ? <span>{`Время подачи — ${minutes} мин`}</span> : null}
+        {priceNote !== null ? <span>{priceNote}</span> : null}
+      </p>
+    ) : null
+  }
+  <Prose html={body} />
+  {
+    faqItems.length > 0 ? (
+      <Block title="Частые вопросы">
+        <FaqList items={faqItems} />
+      </Block>
+    ) : null
+  }
+  {
+    otherCityItems.length > 0 ? (
+      <Block title="В других городах">
+        <LinkGrid items={otherCityItems} />
+      </Block>
+    ) : null
+  }
+  {
+    relatedItems.length > 0 ? (
+      <Block title="Полезное">
+        <LinkGrid items={relatedItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        { href: routes.city(publicSlug), label: name, note: 'Услуги и разделы города' },
+        {
+          href: routes.cityFuelPrices(publicSlug),
+          label: `Цены на бензин в городе ${name}`,
+          note: null,
+        },
+      ]}
+    />
+  </Block>
+</PageLayout>
+
+<style>
+  .conditions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    color: var(--color-muted);
+  }
+</style>

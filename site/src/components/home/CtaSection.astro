@@ -1,0 +1,49 @@
+---
+import Button from '@/components/ui/Button.astro';
+import { readText } from '@/lib/cms/values';
+import { routes } from '@/lib/routes';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section } = Astro.props;
+const subtitle = readText(section.values.subtitle) ?? readText(section.values.body);
+---
+
+<section class="cta">
+  <div class="cta__inner">
+    <div class="cta__text">
+      <h2 class="cta__title">{section.title}</h2>
+      {subtitle !== null ? <p class="cta__subtitle">{subtitle}</p> : null}
+    </div>
+    <Button href={routes.goroda()}>Выбрать город</Button>
+  </div>
+</section>
+
+<style>
+  .cta {
+    background: var(--color-accent-soft);
+  }
+
+  .cta__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-6) var(--container-padding);
+  }
+
+  .cta__text {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 70ch;
+  }
+
+  .cta__subtitle {
+    color: var(--color-muted);
+  }
+</style>

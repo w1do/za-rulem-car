@@ -1,0 +1,48 @@
+---
+import BaseLayout from '@/components/layout/BaseLayout.astro';
+import Section from '@/components/ui/Section.astro';
+import Card from '@/components/ui/Card.astro';
+import { routes } from '@/lib/routes';
+
+Astro.response.status = 404;
+
+const links = [
+  { href: routes.home(), label: 'Главная' },
+  { href: routes.goroda(), label: 'Города' },
+  { href: routes.cenyNaBenzin(), label: 'Цены на бензин' },
+  { href: routes.toplivnyeKarty(), label: 'Топливные карты' },
+  { href: routes.routeHub(), label: 'Трассы' },
+  { href: routes.blog(), label: 'Блог' },
+  { href: routes.voprosy(), label: 'Вопросы и ответы' },
+  { href: routes.partners(), label: 'Партнёры' },
+];
+---
+
+<BaseLayout
+  title="Страница не найдена — За рулём"
+  description="Такой страницы нет. Перейдите в разделы сайта: города, услуги, цены на бензин, трассы."
+  canonical={null}
+  noindex
+>
+  <Section title="Страница не найдена" subtitle="Возможно, адрес устарел или в ссылке опечатка.">
+    <ul class="not-found">
+      {
+        links.map((link) => (
+          <li>
+            <Card title={link.label} href={link.href}>
+              <span aria-hidden="true">→</span>
+            </Card>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-4);
+  }
+</style>

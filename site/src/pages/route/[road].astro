@@ -1,0 +1,101 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Prose from '@/components/pages/Prose.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadRoadPageData } from '@/lib/cms/load';
+import { readBoolean, readSlugList, readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import type { LinkItem } from '@/lib/links';
+import { renderMarkdown } from '@/lib/markdown';
+import { roadPageMeta } from '@/lib/page-seo';
+import { roadCode, roadLabel } from '@/lib/roads';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+import { absoluteUrl, serviceJsonLd } from '@/lib/seo';
+
+const env = getSiteEnv();
+const slug = Astro.params['road'] ?? '';
+const data = await loadRoadPageData();
+const road = data.roads.find((entry) => entry.slug === slug);
+
+if (road === undefined) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const meta = roadPageMeta(road);
+const canonical = routes.route(slug);
+const noindex = readBoolean(road.values.seo_noindex) === true;
+const body = renderMarkdown(readText(road.values.route_body));
+const cityItems: LinkItem[] = [];
+for (const citySlug of readSlugList(road.values.regions)) {
+  const city = findCityByPublicSlug(data.cities, citySlug);
+  if (city === null) continue;
+  cityItems.push({ href: routes.city(citySlug), label: cityLabel(city), note: null });
+}
+const azsItems: LinkItem[] = [];
+for (const cardSlug of readSlugList(road.values.azs_list)) {
+  const card = data.fuelCards.find((entry) => entry.slug === cardSlug);
+  if (card === undefined) continue;
+  azsItems.push({
+    href: routes.fuelCard(card.slug),
+    label: readText(card.values.name) ?? card.title,
+    note: null,
+  });
+}
+
+const jsonLd: JsonLdObject[] = [
+  serviceJsonLd({
+    name: meta.h1,
+    url: absoluteUrl(canonical, env.siteUrl),
+    description: meta.description,
+  }),
+];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Трассы', path: routes.routeHub() },
+  { name: roadCode(road), path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  noindex={noindex}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  <Prose html={body} />
+  {
+    cityItems.length > 0 ? (
+      <Block title="Города на трассе">
+        <LinkGrid items={cityItems} />
+      </Block>
+    ) : null
+  }
+  {
+    azsItems.length > 0 ? (
+      <Block title="АЗС и топливные карты">
+        <LinkGrid items={azsItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        {
+          href: routes.blogRoad(slug),
+          label: `Бензин на трассе ${roadLabel(road)}`,
+          note: 'Заправки и наличие топлива',
+        },
+        { href: routes.routeHub(), label: 'Все трассы', note: null },
+      ]}
+    />
+  </Block>
+</PageLayout>

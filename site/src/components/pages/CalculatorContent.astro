@@ -1,0 +1,91 @@
+---
+import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
+import FuelDeliveryCalculator from '@/components/pages/FuelDeliveryCalculator';
+import { CALCULATOR_FAQ } from '@/components/pages/legacyFaq';
+import Card from '@/components/ui/Card.astro';
+import { routes } from '@/lib/routes';
+
+/** Содержимое «Калькулятор доставки»: тексты старого сайта дословно. */
+const included = [
+  'АИ-92, АИ-95 или дизель',
+  'Выезд от 6 000 ₽ (включает 20 л)',
+  'Скидка 10% при заказе от 60 л',
+  'Сверх 20 литров — оплата по чеку АЗС',
+  'До 100 литров',
+  'Разбивка суммы до заказа',
+];
+
+const steps = [
+  { number: '01', title: 'Выбираю топливо', text: 'Указываю марку бензина и объём.' },
+  { number: '02', title: 'Проверяю расчет', text: 'Сразу вижу топливо, выезд и предварительную итоговую цену.' },
+  { number: '03', title: 'Оставляю заявку', text: 'Передаю адрес, после чего я подтверждаю и фиксирую сумму.' },
+];
+
+const shortTerms = ['Выезд от 6 000 ₽ (с 20 л)', 'Скидка 10% от 60 л', 'До 100 литров', 'Выезд по Тюмени'];
+---
+
+<Block title="Стоимость подвоза бензина">
+  <p>
+    Я сделал расчёт прозрачным: минимальная стоимость выезда от 6 000 ₽. В неё уже включено 20 литров бензина. От 60
+    литров действует скидка 10% на общую сумму. Выезд за город показан отдельно, а выбранные марка и объём сохранятся в
+    заявке.
+  </p>
+  <ul class="list">
+    {included.map((item) => <li>{item}</li>)}
+  </ul>
+</Block>
+
+<FuelDeliveryCalculator client:visible />
+
+<Block title="От расчета до доставки — три шага">
+  <ul class="cards">
+    {steps.map((step) => (
+      <li>
+        <Card title={step.title}>
+          <p class="step">{step.number}</p>
+          <p>{step.text}</p>
+        </Card>
+      </li>
+    ))}
+  </ul>
+</Block>
+
+<Block title="Что важно знать до заказа">
+  <ul class="list">
+    {shortTerms.map((item) => <li>{item}</li>)}
+  </ul>
+  <p><a href={routes.drivers()}>Нужен бензин на дороге? Рассчитать цену</a></p>
+</Block>
+
+<Block title="Вопросы о расчете и цене подвоза топлива">
+  <p>Я собрал ответы о составе расчёта, доступном объёме и оформлении заявки на доставку бензина.</p>
+  <FaqList items={CALCULATOR_FAQ} />
+</Block>
+
+<Block title="Нужна техпомощь на дороге?">
+  <p>
+    Я принимаю заявки на выезд в Тюмени и области круглосуточно. Оставьте заявку — уточню ситуацию и выеду.
+  </p>
+  <p><a href={routes.avtopomoshch()}>Автопомощь на карте</a></p>
+</Block>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-5);
+    list-style: disc;
+  }
+
+  .step {
+    color: var(--color-accent);
+    font-weight: 700;
+  }
+</style>

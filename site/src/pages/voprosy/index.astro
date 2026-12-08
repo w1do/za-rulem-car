@@ -1,0 +1,43 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { loadFaqHubData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import { faqHubJsonLd } from '@/lib/faq';
+import type { LinkItem } from '@/lib/links';
+import { faqHubMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+
+const data = await loadFaqHubData();
+const meta = faqHubMeta();
+const jsonLd: readonly JsonLdObject[] = faqHubJsonLd(data.faq);
+const items: LinkItem[] = data.faq.map((entry) => ({
+  href: routes.voprosyEntry(entry.slug),
+  label: readText(entry.values.question) ?? entry.title,
+  note: readText(entry.values.answer_short),
+}));
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Вопросы и ответы', path: routes.voprosy() },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={routes.voprosy()}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  {
+    items.length > 0 ? (
+      <Block title="Вопросы">
+        <LinkGrid items={items} />
+      </Block>
+    ) : null
+  }
+</PageLayout>

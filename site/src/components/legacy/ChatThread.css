@@ -1,0 +1,259 @@
+/* Чат водителей: компактная тема острова, стили живого сайта перерисованы на токенах сайта. */
+
+.dc {
+  display: grid;
+  gap: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  color: var(--color-text);
+}
+
+.dc--app {
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  align-items: start;
+}
+
+.dc--offline {
+  justify-items: start;
+}
+
+.dc-offline {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.dc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.dc-head strong {
+  display: block;
+  font-size: 18px;
+}
+
+.dc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.dc-status i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+  display: inline-block;
+}
+
+.dc-tabs,
+.dc-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dc-tabs button,
+.dc-channel {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.dc-tabs button.is-active,
+.dc-channel.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+
+.dc-channel {
+  display: grid;
+  gap: var(--space-1);
+  text-align: start;
+  inline-size: 100%;
+}
+
+.dc-channel span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.dc-thread {
+  display: grid;
+  gap: var(--space-2);
+  max-block-size: 420px;
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.dc-msg {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.dc-msg--me {
+  justify-content: flex-end;
+}
+
+.dc-msg--system {
+  display: block;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.dc-bubble {
+  display: grid;
+  gap: var(--space-1);
+  max-inline-size: 46ch;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.dc-msg--me .dc-bubble {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.dc-bubble p {
+  margin: 0;
+}
+
+.dc-bubble small {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.dc-compose,
+.dc-login__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dc-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+}
+
+.dc-button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+
+.dc-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dc-login {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 62ch;
+}
+
+.dc-login h3 {
+  margin: 0;
+}
+
+.dc-login p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.dc-badge {
+  font-size: 24px;
+}
+
+.dc-subtitle {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.dc-alert {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+
+.dc-note {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.dc-aside {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.dc-profile {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dc-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+  font-weight: 600;
+}
+
+.dc-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.dc-main {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.dc-link {
+  justify-self: start;
+}
+
+@media (max-width: 900px) {
+  .dc--app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

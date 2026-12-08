@@ -1,0 +1,136 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Prose from '@/components/pages/Prose.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadFuelPricesData } from '@/lib/cms/load';
+import { readBoolean, readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
+import { formatMoneyMinor } from '@/lib/format';
+import { isFuelPriceBrandPageEnabled, resolveFuelPricePage } from '@/lib/fuel';
+import type { LinkItem } from '@/lib/links';
+import { renderMarkdown } from '@/lib/markdown';
+import { fuelBrandPageMeta, fuelTypePageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+const publicSlug = Astro.params['city'] ?? '';
+const slug = Astro.params['slug'] ?? '';
+const data = await loadFuelPricesData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const page = resolveFuelPricePage(data.fuelTypes, data.fuelCards, slug);
+if (page === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = page.kind === 'fuel' ? fuelTypePageMeta(city, page.entry) : fuelBrandPageMeta(city, page.entry);
+const canonical = readText(page.entry.values.seo_canonical) ?? routes.fuelPrices(publicSlug, slug);
+const noindex = readBoolean(page.entry.values.seo_noindex) === true;
+const body =
+  page.kind === 'fuel'
+    ? renderMarkdown(readText(page.entry.values.description))
+    : renderMarkdown(readText(page.entry.values.body) ?? readText(page.entry.values.description));
+const octane = page.kind === 'fuel' ? readNumber(page.entry.values.octane) : null;
+const discount = page.kind === 'brand' ? readNumber(page.entry.values.discount_percent) : null;
+const cardPrice =
+  page.kind === 'brand' ? formatMoneyMinor(readMoneyMinor(page.entry.values.card_price)) : null;
+
+const siblingItems: LinkItem[] =
+  page.kind === 'fuel'
+    ? data.fuelTypes
+        .filter((entry) => entry.slug !== slug)
+        .map((entry) => ({
+          href: routes.fuelPrices(publicSlug, entry.slug),
+          label: readText(entry.values.name) ?? entry.title,
+          note: null,
+        }))
+    : data.fuelCards
+        .filter((entry) => entry.slug !== slug && isFuelPriceBrandPageEnabled(entry))
+        .map((entry) => ({
+          href: routes.fuelPrices(publicSlug, entry.slug),
+          label: readText(entry.values.name) ?? entry.title,
+          note: null,
+        }));
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name, path: routes.city(publicSlug) },
+  { name: 'Цены на бензин', path: routes.cityFuelPrices(publicSlug) },
+  { name: readText(page.entry.values.name) ?? page.entry.title, path: routes.fuelPrices(publicSlug, slug) },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  noindex={noindex}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  {
+    octane !== null || discount !== null || cardPrice !== null ? (
+      <p class="conditions">
+        {octane !== null ? <Badge tone="muted">{`Октановое число: ${octane}`}</Badge> : null}
+        {discount !== null ? <Badge tone="accent">{`Скидка: ${discount}%`}</Badge> : null}
+        {cardPrice !== null ? <span>{`Выпуск карты — ${cardPrice}`}</span> : null}
+      </p>
+    ) : null
+  }
+  <Prose html={body} />
+  {
+    page.kind === 'brand' ? (
+      <Block title="Топливная карта">
+        <LinkGrid
+          items={[
+            {
+              href: routes.fuelCard(page.entry.slug),
+              label: readText(page.entry.values.name) ?? page.entry.title,
+              note: 'Условия и где принимают',
+            },
+          ]}
+        />
+      </Block>
+    ) : null
+  }
+  {
+    siblingItems.length > 0 ? (
+      <Block title={page.kind === 'fuel' ? 'Другие марки' : 'Другие сети АЗС'}>
+        <LinkGrid items={siblingItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        {
+          href: routes.cityFuelPrices(publicSlug),
+          label: `Цены на бензин в городе ${name}`,
+          note: null,
+        },
+        { href: routes.cenyNaBenzin(), label: 'Цены на бензин по городам', note: null },
+      ]}
+    />
+  </Block>
+</PageLayout>
+
+<style>
+  .conditions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    color: var(--color-muted);
+  }
+</style>

@@ -1,0 +1,43 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import CalculatorContent from '@/components/pages/CalculatorContent.astro';
+import { CALCULATOR_FAQ } from '@/components/pages/legacyFaq';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCitiesData } from '@/lib/cms/load';
+import { calculatorPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+/** Городской вариант калькулятора: тот же текст, canonical ведёт на `/calculator`. */
+const data = await loadCitiesData();
+const publicSlug = Astro.params['city'] ?? '';
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const alias = routes.cityAlias(publicSlug, 'calculator');
+const meta = calculatorPageMeta();
+const name = cityLabel(city);
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name, path: routes.city(publicSlug) },
+  { name: 'Калькулятор доставки топлива', path: alias.path },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={alias.canonical}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(CALCULATOR_FAQ)]}
+>
+  <CalculatorContent />
+</PageLayout>

@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.astro
+**/.npm
+**/.env
+**/.env.*
+!**/.env.example
+**/tests
+**/coverage
+**/*.log
+.DS_Store

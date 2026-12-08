@@ -1,0 +1,151 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import ChatThread from '@/components/legacy/ChatThread';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCityHubData } from '@/lib/cms/load';
+import type { LinkItem } from '@/lib/links';
+import { inCity } from '@/lib/legacy/city-cases';
+import { getLegacyChatConfig } from '@/lib/legacy/config';
+import {
+  azsEmptyState,
+  CHAT_FUEL_ENTRIES,
+  findAzsKind,
+  oppositeAzsKind,
+} from '@/lib/legacy/dictionaries';
+import { AZS_KIND_ROBOTS, azsKindPageMeta } from '@/lib/legacy/page-meta';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+const publicSlug = Astro.params['city'] ?? '';
+const kind = findAzsKind(Astro.params['kind'] ?? '');
+const data = await loadCityHubData();
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null || kind === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = cityLabel(city);
+const meta = azsKindPageMeta(city, kind);
+const chat = getLegacyChatConfig();
+const canonical = routes.azsKind(publicSlug, kind.slug);
+const opposite = oppositeAzsKind(kind.slug);
+
+/** Свежих цен в новом сайте нет: старый бэкенд отдаёт их на этапе рендера (фаза 3). */
+const ratings = CHAT_FUEL_ENTRIES.map((fuel) => ({
+  fuel,
+  empty: azsEmptyState(fuel.label),
+}));
+
+const related: LinkItem[] = [
+  {
+    href: routes.azsKind(publicSlug, opposite.slug),
+    label: opposite.label,
+    note: 'Сравните противоположную часть ценового диапазона по тем же видам топлива и адресам.',
+  },
+  {
+    href: routes.cityFuelPrices(publicSlug),
+    label: 'Все цены и карта АЗС',
+    note: 'Откройте полный городской мониторинг с картой, сетями и свежими ценами на топливо.',
+  },
+  {
+    href: routes.queueCity(publicSlug),
+    label: 'Очереди на заправках',
+    note: 'Проверьте свежие отметки об очередях и доступных АЗС перед поездкой.',
+  },
+];
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Аналитика АЗС', path: routes.azs() },
+  { name: kind.label, path: canonical },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  robots={AZS_KIND_ROBOTS}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={kind.ratingLead}
+>
+  <Block title={`${kind.priceHeadline} — цены на АЗС по четырём видам топлива`}>
+    <div class="ratings">
+      {
+        ratings.map(({ fuel, empty }) => (
+          <section class="rating">
+            <h3>{fuel.label}</h3>
+            <h4>{`${kind.ratingTitle}: ${fuel.label} ${inCity(name)}`}</h4>
+            <p>
+              {`Место определяется по свежей цене ${fuel.label}. В карточке также показаны доступные цены остальных видов топлива и изменение к предыдущему получасовому снимку.`}
+            </p>
+            <div class="empty">
+              <strong>{empty.title}</strong>
+              <p>{empty.note}</p>
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </Block>
+
+  <Block title="Общение в реальном времени">
+    <h3>{`${kind.chatTitle} ${inCity(name)}`}</h3>
+    <p>Уточните наличие нужного топлива, фактическую цену и очередь на конкретной АЗС перед поездкой.</p>
+    <ChatThread
+      client:visible
+      citySlug={publicSlug}
+      cityName={name}
+      variant="light"
+      enabled={chat.enabled}
+      messagesPath={chat.messagesPath}
+      realtimePath={chat.realtimePath}
+    />
+  </Block>
+
+  <Block title={`Проверка перед поездкой — другие данные об АЗС ${inCity(name)}`}>
+    <LinkGrid items={related} />
+  </Block>
+</PageLayout>
+
+<style>
+  .ratings {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .rating {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .rating h3,
+  .rating h4 {
+    margin: 0;
+  }
+
+  .rating p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .empty {
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+  }
+
+  .empty p {
+    margin: var(--space-1) 0 0;
+  }
+</style>

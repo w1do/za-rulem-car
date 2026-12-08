@@ -1,0 +1,58 @@
+---
+import Section from '@/components/ui/Section.astro';
+import { readText } from '@/lib/cms/values';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const items = content.faq
+  .map((entry) => ({
+    question: readText(entry.values.question) ?? entry.title,
+    answer: readText(entry.values.answer_short),
+  }))
+  .filter((item): item is { question: string; answer: string } => item.answer !== null)
+  .slice(0, 6);
+const subtitle = readText(section.values.subtitle);
+---
+
+{
+  items.length > 0 ? (
+    <Section title={section.title} subtitle={subtitle} muted>
+      <ul class="faq">
+        {items.map((item) => (
+          <li>
+            <details class="faq__item">
+              <summary class="faq__question">{item.question}</summary>
+              <p class="faq__answer">{item.answer}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  ) : null
+}
+
+<style>
+  .faq {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .faq__item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .faq__question {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .faq__answer {
+    margin-block-start: var(--space-2);
+    color: var(--color-muted);
+  }
+</style>

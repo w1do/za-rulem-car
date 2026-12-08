@@ -1,0 +1,43 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import QueueContent from '@/components/pages/QueueContent.astro';
+import { QUEUE_FAQ } from '@/components/pages/legacyFaq';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { cityLabel } from '@/lib/cms/content';
+import { loadCitiesData } from '@/lib/cms/load';
+import { queuePageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
+
+/** Городской вариант очереди: тот же текст, canonical ведёт на `/queue`, как на живом сайте. */
+const data = await loadCitiesData();
+const publicSlug = Astro.params['city'] ?? '';
+const city = findCityByPublicSlug(data.cities, publicSlug);
+
+if (city === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const alias = routes.cityAlias(publicSlug, 'queue');
+const meta = queuePageMeta();
+const name = cityLabel(city);
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name, path: routes.city(publicSlug) },
+  { name: 'Очередь на АЗС', path: alias.path },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={alias.canonical}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+  jsonLd={[faqPageJsonLd(QUEUE_FAQ)]}
+>
+  <QueueContent />
+</PageLayout>

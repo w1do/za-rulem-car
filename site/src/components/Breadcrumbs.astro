@@ -1,0 +1,56 @@
+---
+import type { BreadcrumbItem } from '@/lib/seo';
+
+export interface Props {
+  items: readonly BreadcrumbItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 1 ? (
+    <nav class="breadcrumbs" aria-label="Хлебные крошки">
+      <ol class="breadcrumbs__list">
+        {items.map((item, index) => (
+          <li class="breadcrumbs__item">
+            {index === items.length - 1 ? (
+              <span aria-current="page">{item.name}</span>
+            ) : (
+              <a href={item.path}>{item.name}</a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  ) : null
+}
+
+<style>
+  .breadcrumbs {
+    padding-block: var(--space-3);
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .breadcrumbs__item + .breadcrumbs__item::before {
+    content: '/';
+    margin-inline-end: var(--space-2);
+    color: var(--color-border);
+  }
+
+  .breadcrumbs__item a:hover {
+    color: var(--color-accent);
+  }
+
+  .breadcrumbs__item [aria-current='page'] {
+    color: var(--color-text);
+  }
+</style>

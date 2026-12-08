@@ -1,0 +1,48 @@
+---
+import type { FaqItem } from '@/lib/seo';
+
+export interface Props {
+  items: readonly FaqItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 ? (
+    <ul class="faq">
+      {items.map((item) => (
+        <li>
+          <details class="faq__item">
+            <summary class="faq__question">{item.question}</summary>
+            <p class="faq__answer">{item.answer}</p>
+          </details>
+        </li>
+      ))}
+    </ul>
+  ) : null
+}
+
+<style>
+  .faq {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .faq__item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .faq__question {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .faq__answer {
+    margin-block-start: var(--space-2);
+    color: var(--color-muted);
+  }
+</style>
