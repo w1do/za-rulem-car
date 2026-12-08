@@ -1,0 +1,85 @@
+---
+import Section from '@/components/ui/Section.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { readText } from '@/lib/cms/values';
+import { homeNumbers } from '@/lib/home';
+import { routes } from '@/lib/routes';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const subtitle = readText(section.values.subtitle);
+const note = readText(section.values.body);
+// Цифры считаются по опубликованным записям CMS: выдуманных значений здесь нет.
+const numbers = homeNumbers(content);
+const formatter = new Intl.NumberFormat('ru-RU');
+---
+
+{
+  numbers.length > 0 ? (
+    <Section eyebrow="Цифры" title={section.title} subtitle={subtitle} muted>
+      <dl class="numbers">
+        {numbers.map((item) => (
+          <div class="numbers__item">
+            <dt class="numbers__value">{formatter.format(item.value)}</dt>
+            <dd class="numbers__label">{item.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="numbers__footer">
+        {note !== null ? <p class="numbers__note">{note}</p> : null}
+        <Button href={routes.goroda()} variant="secondary">
+          Справочник городов
+          <Icon name="arrow-right" size={16} />
+        </Button>
+      </div>
+    </Section>
+  ) : null
+}
+
+<style>
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .numbers__item {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .numbers__value {
+    color: var(--color-accent-dark);
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .numbers__label {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 15px;
+  }
+
+  .numbers__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .numbers__note {
+    max-inline-size: 62ch;
+    color: var(--color-muted);
+    font-size: 15px;
+  }
+</style>

@@ -1,21 +1,30 @@
 ---
 export interface Props {
-	href?: string | null;
-	variant?: 'primary' | 'secondary';
-	type?: 'button' | 'submit';
-	class?: string;
+  href?: string | null;
+  variant?: 'primary' | 'secondary' | 'ghost';
+  size?: 'md' | 'lg';
+  type?: 'button' | 'submit';
+  class?: string;
 }
 
-const { href = null, variant = 'primary', type = 'button', class: className } = Astro.props;
+const {
+  href = null,
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  class: className,
+} = Astro.props;
+
+const classes = ['button', `button--${variant}`, `button--${size}`, className];
 ---
 
 {
   href !== null ? (
-    <a href={href} class:list={['button', `button--${variant}`, className]}>
+    <a href={href} class:list={classes}>
       <slot />
     </a>
   ) : (
-    <button type={type} class:list={['button', `button--${variant}`, className]}>
+    <button type={type} class:list={classes}>
       <slot />
     </button>
   )
@@ -27,35 +36,60 @@ const { href = null, variant = 'primary', type = 'button', class: className } = 
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     border: 1px solid transparent;
     font-weight: 600;
+    line-height: 1.2;
     cursor: pointer;
     transition:
       background-color var(--transition),
       color var(--transition),
-      border-color var(--transition);
+      border-color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
+  }
+
+  .button--md {
+    padding: 12px 22px;
+    font-size: 15px;
+  }
+
+  .button--lg {
+    padding: 16px 30px;
+    font-size: 16px;
   }
 
   .button--primary {
     background: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-accent);
+    box-shadow: 0 8px 20px rgb(245 183 84 / 32%);
   }
 
   .button--primary:hover {
-    background: var(--color-accent-dark);
-    color: #fff;
+    background: var(--color-accent-strong);
+    color: var(--color-on-accent);
+    transform: translateY(-1px);
   }
 
   .button--secondary {
     background: var(--color-surface);
-    border-color: var(--color-border);
+    border-color: var(--color-border-strong);
     color: var(--color-text);
   }
 
   .button--secondary:hover {
     border-color: var(--color-accent);
-    color: var(--color-accent);
+    color: var(--color-text);
+    transform: translateY(-1px);
+  }
+
+  .button--ghost {
+    background: transparent;
+    color: var(--color-text);
+    padding-inline: var(--space-2);
+  }
+
+  .button--ghost:hover {
+    color: var(--color-accent-dark);
   }
 </style>

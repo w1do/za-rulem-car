@@ -1,0 +1,44 @@
+---
+import type { HomeSectionProps } from './props';
+import { readText } from '@/lib/cms/values';
+import BlogSection from './BlogSection.astro';
+import CasesSection from './CasesSection.astro';
+import CitiesSection from './CitiesSection.astro';
+import CtaSection from './CtaSection.astro';
+import FaqSection from './FaqSection.astro';
+import FooterCtaSection from './FooterCtaSection.astro';
+import HeroSection from './HeroSection.astro';
+import HowItWorks from './HowItWorks.astro';
+import NumbersSection from './NumbersSection.astro';
+import PartnersSection from './PartnersSection.astro';
+import ReviewsSection from './ReviewsSection.astro';
+import RoadHelpSection from './RoadHelpSection.astro';
+import SafetySection from './SafetySection.astro';
+import ServicesSection from './ServicesSection.astro';
+import WhyUsSection from './WhyUsSection.astro';
+
+/**
+ * Секция главной по её виду из CMS. План (порядок и отбор) считает
+ * `homeSectionPlan` в `src/lib/home.ts`, компонент только раскладывает данные.
+ */
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const kind = readText(section.values.kind);
+---
+
+{kind === 'hero' ? <HeroSection section={section} content={content} /> : null}
+{kind === 'services' ? <ServicesSection section={section} content={content} /> : null}
+{kind === 'cities' ? <CitiesSection section={section} content={content} /> : null}
+{kind === 'road_help' ? <RoadHelpSection section={section} content={content} /> : null}
+{kind === 'how_it_works' ? <HowItWorks section={section} content={content} /> : null}
+{kind === 'why_us' ? <WhyUsSection section={section} content={content} /> : null}
+{kind === 'numbers' ? <NumbersSection section={section} content={content} /> : null}
+{kind === 'safety' ? <SafetySection section={section} content={content} /> : null}
+{kind === 'partners' ? <PartnersSection section={section} content={content} /> : null}
+{kind === 'cases' ? <CasesSection section={section} content={content} /> : null}
+{kind === 'reviews' ? <ReviewsSection section={section} content={content} /> : null}
+{kind === 'blog' ? <BlogSection section={section} content={content} /> : null}
+{kind === 'faq' ? <FaqSection section={section} content={content} /> : null}
+{kind === 'cta' ? <CtaSection section={section} content={content} /> : null}
+{kind === 'footer_cta' ? <FooterCtaSection section={section} content={content} /> : null}

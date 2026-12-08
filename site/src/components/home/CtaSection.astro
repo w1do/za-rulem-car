@@ -1,31 +1,63 @@
 ---
 import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { DEFAULT_CITY_SLUG } from '@/lib/cities';
 import { readText } from '@/lib/cms/values';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
 
-const { section } = Astro.props;
-const subtitle = readText(section.values.subtitle) ?? readText(section.values.body);
+const { section, content } = Astro.props;
+const title = section.title || 'Нужна помощь на дороге?';
+const subtitle =
+  readText(section.values.subtitle) ??
+  readText(section.values.body) ??
+  'Оставьте заявку: город, услуга и место — остальное уточнит исполнитель.';
+const hasCities = content.cities.length > 0;
 ---
 
 <section class="cta">
   <div class="cta__inner">
     <div class="cta__text">
-      <h2 class="cta__title">{section.title}</h2>
-      {subtitle !== null ? <p class="cta__subtitle">{subtitle}</p> : null}
+      <h2 class="cta__title">{title}</h2>
+      <p class="cta__subtitle">{subtitle}</p>
     </div>
-    <Button href={routes.goroda()}>Выбрать город</Button>
+    <div class="cta__actions">
+      <Button href={routes.contacts()} size="lg">Оставить заявку</Button>
+      <Button href={hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : routes.goroda()} variant="secondary" size="lg">
+        Выбрать услугу
+      </Button>
+      <span class="cta__hint">
+        <Icon name="calculator" size={16} />
+        <a href={routes.calculator()}>Рассчитать доставку топлива</a>
+      </span>
+    </div>
   </div>
 </section>
 
 <style>
   .cta {
+    position: relative;
+    overflow: hidden;
     background: var(--color-accent-soft);
+    border-block: 1px solid rgb(245 183 84 / 40%);
+  }
+
+  .cta::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -40%;
+    inset-inline-end: -8%;
+    inline-size: 420px;
+    block-size: 420px;
+    border-radius: var(--radius-pill);
+    background: radial-gradient(circle, rgb(245 183 84 / 38%), transparent 68%);
+    pointer-events: none;
   }
 
   .cta__inner {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -34,16 +66,49 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
     width: 100%;
     max-width: var(--container-max);
     margin-inline: auto;
-    padding: var(--space-6) var(--container-padding);
+    padding: clamp(36px, 4vw, 56px) var(--container-padding);
   }
 
   .cta__text {
     display: grid;
     gap: var(--space-2);
-    max-width: 70ch;
+    max-width: 56ch;
   }
 
   .cta__subtitle {
-    color: var(--color-muted);
+    color: rgb(41 49 58 / 78%);
+    font-size: var(--font-size-lead);
+  }
+
+  .cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .cta__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 14px;
+    color: var(--color-text);
+  }
+
+  .cta__hint :global(.icon) {
+    color: var(--color-accent-dark);
+  }
+
+  .cta__hint a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgb(41 49 58 / 30%);
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 700px) {
+    .cta__actions {
+      inline-size: 100%;
+    }
   }
 </style>

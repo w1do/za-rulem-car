@@ -18,6 +18,16 @@ const MAX_MENU_CITIES = 10;
 const MAX_MENU_SERVICES = 8;
 const MAX_MENU_FUEL_CARDS = 5;
 
+/** Ссылки на города из справочника CMS: меню, шапка и подвал берут один список. */
+export function buildCityLinks(
+  content: MenuContent,
+  limit = MAX_MENU_CITIES,
+): readonly MenuLink[] {
+  return content.cities
+    .slice(0, limit)
+    .map((city) => ({ href: routes.city(publicCitySlug(city.slug)), label: city.name }));
+}
+
 /**
  * Мега-меню из тех же справочников CMS, что и страницы (docs/seo/site-structure.md §8):
  * пять колонок, названия и ссылки не расходятся с контентом.
@@ -31,7 +41,8 @@ export function buildMegaMenu(content: MenuContent): readonly MenuGroup[] {
   ];
   for (const service of content.services.slice(0, MAX_MENU_SERVICES)) {
     const name = readText(service.values.short_name) ?? readText(service.values.name) ?? service.title;
-    const group = readText(service.values.parent_slug) ?? 'tehpomosch';
+    // Записи-ветки (`tehpomosch`, `toplivo`) — не услуги: ссылка на них даёт 404.
+    const group = readText(service.values.parent_slug);
     if (group !== 'tehpomosch' && group !== 'toplivo') continue;
     serviceLinks.push({ href: routes.serviceInCity(citySlug, group, service.slug), label: name });
   }
@@ -46,9 +57,7 @@ export function buildMegaMenu(content: MenuContent): readonly MenuGroup[] {
     { href: routes.toplivnyeKarty(), label: 'Топливные карты' },
   ];
 
-  const cityLinks: MenuLink[] = content.cities
-    .slice(0, MAX_MENU_CITIES)
-    .map((city) => ({ href: routes.city(publicCitySlug(city.slug)), label: city.name }));
+  const cityLinks = buildCityLinks(content);
 
   const fuelCardLinks: MenuLink[] = [
     { href: routes.partners(), label: 'Партнёры со скидками' },
@@ -99,9 +108,7 @@ export function buildFooterMenu(content: MenuContent): readonly MenuGroup[] {
     },
     {
       title: 'Города',
-      links: content.cities
-        .slice(0, 12)
-        .map((city) => ({ href: routes.city(publicCitySlug(city.slug)), label: city.name })),
+      links: buildCityLinks(content, 12),
       more: { href: routes.goroda(), label: 'Все города' },
     },
     {

@@ -28,8 +28,8 @@ const { items } = Astro.props;
 
 <style>
   .breadcrumbs {
-    padding-block: var(--space-3);
-    font-size: 14px;
+    padding-block: var(--space-4) var(--space-2);
+    font-size: 13px;
     color: var(--color-muted);
   }
 
@@ -43,14 +43,15 @@ const { items } = Astro.props;
   .breadcrumbs__item + .breadcrumbs__item::before {
     content: '/';
     margin-inline-end: var(--space-2);
-    color: var(--color-border);
+    color: var(--color-border-strong);
   }
 
   .breadcrumbs__item a:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-dark);
   }
 
   .breadcrumbs__item [aria-current='page'] {
     color: var(--color-text);
+    font-weight: 500;
   }
 </style>

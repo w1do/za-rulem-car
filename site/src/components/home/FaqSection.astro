@@ -1,58 +1,36 @@
 ---
 import Section from '@/components/ui/Section.astro';
+import FaqList from '@/components/pages/FaqList.astro';
 import { readText } from '@/lib/cms/values';
+import { homeFaqItems } from '@/lib/home';
+import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
 
 const { section, content } = Astro.props;
-const items = content.faq
-  .map((entry) => ({
-    question: readText(entry.values.question) ?? entry.title,
-    answer: readText(entry.values.answer_short),
-  }))
-  .filter((item): item is { question: string; answer: string } => item.answer !== null)
-  .slice(0, 6);
+// Тот же список идёт в `FAQPage` разметку главной: расхождений с видимым текстом нет.
+const items = homeFaqItems(content).slice(0, 8);
 const subtitle = readText(section.values.subtitle);
 ---
 
 {
   items.length > 0 ? (
-    <Section title={section.title} subtitle={subtitle} muted>
-      <ul class="faq">
-        {items.map((item) => (
-          <li>
-            <details class="faq__item">
-              <summary class="faq__question">{item.question}</summary>
-              <p class="faq__answer">{item.answer}</p>
-            </details>
-          </li>
-        ))}
-      </ul>
+    <Section eyebrow="Вопросы" title={section.title} subtitle={subtitle} muted>
+      <FaqList items={items} />
+      <a class="faq__all" href={routes.voprosy()}>
+        Все вопросы и ответы
+      </a>
     </Section>
   ) : null
 }
 
 <style>
-  .faq {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .faq__item {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3) var(--space-4);
-  }
-
-  .faq__question {
-    cursor: pointer;
+  .faq__all {
+    color: var(--color-accent-dark);
+    font-size: 14px;
     font-weight: 600;
-  }
-
-  .faq__answer {
-    margin-block-start: var(--space-2);
-    color: var(--color-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>

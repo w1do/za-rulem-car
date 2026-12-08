@@ -1,0 +1,114 @@
+---
+import Section from '@/components/ui/Section.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Prose from '@/components/pages/Prose.astro';
+import { DEFAULT_CITY_SLUG } from '@/lib/cities';
+import { readText } from '@/lib/cms/values';
+import { renderMarkdown } from '@/lib/markdown';
+import { routes } from '@/lib/routes';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const subtitle = readText(section.values.subtitle);
+const html = renderMarkdown(readText(section.values.body));
+const hasCities = content.cities.length > 0;
+---
+
+{
+  html !== null ? (
+    <Section eyebrow="Трасса" title={section.title} subtitle={subtitle}>
+      <div class="road-help">
+        <Prose html={html} />
+        <ul class="road-help__links">
+          <li>
+            <a href={hasCities ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'tehpomosch') : routes.avtopomoshch()}>
+              <Icon name="wrench" size={20} />
+              <span>
+                <strong>Техпомощь на дороге</strong>
+                <span>Выезд мастера к месту стоянки</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href={hasCities ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'toplivo') : routes.calculator()}>
+              <Icon name="fuel" size={20} />
+              <span>
+                <strong>Подвоз топлива</strong>
+                <span>Бензин и дизель в канистрах</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href={routes.routeHub()}>
+              <Icon name="road" size={20} />
+              <span>
+                <strong>Разборы трасс</strong>
+                <span>АЗС, съезды и особенности маршрута</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </Section>
+  ) : null
+}
+
+<style>
+  .road-help {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: start;
+  }
+
+  .road-help__links {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .road-help__links a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .road-help__links a:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-card);
+  }
+
+  .road-help__links :global(.icon) {
+    color: var(--color-accent-dark);
+  }
+
+  .road-help__links span {
+    display: grid;
+    gap: 1px;
+    min-inline-size: 0;
+  }
+
+  .road-help__links strong {
+    font-weight: 600;
+  }
+
+  .road-help__links span span {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 900px) {
+    .road-help {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

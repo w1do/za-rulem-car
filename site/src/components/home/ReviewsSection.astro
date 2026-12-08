@@ -1,31 +1,60 @@
 ---
 import Section from '@/components/ui/Section.astro';
-import Card from '@/components/ui/Card.astro';
 import { readNumber, readText } from '@/lib/cms/values';
+import { formatDate } from '@/lib/format';
+import { cityNameBySlug, serviceNameBySlug } from '@/lib/home';
+import { media } from '@/lib/media/assets';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
 
 const { section, content } = Astro.props;
+const subtitle = readText(section.values.subtitle);
+const note = readText(section.values.body);
 const reviews = content.reviews.slice(0, 6);
+
+const SOURCE_LABELS: Readonly<Record<string, string>> = {
+  site: 'Отзыв с сайта',
+  yandex: 'Яндекс Карты',
+  '2gis': '2ГИС',
+  vk: 'ВКонтакте',
+};
 ---
 
 {
   reviews.length > 0 ? (
-    <Section title={section.title} subtitle={readText(section.values.subtitle)} muted>
+    <Section eyebrow="Отзывы" title={section.title} subtitle={subtitle} muted>
       <ul class="reviews">
         {reviews.map((review) => {
           const rating = readNumber(review.values.rating);
+          const author = readText(review.values.author) ?? review.title;
+          const city = cityNameBySlug(content.cities, readText(review.values.city));
+          const service = serviceNameBySlug(content.services, readText(review.values.service));
+          const date = formatDate(readText(review.values.date));
+          const source = readText(review.values.source);
+          const place = [city, service].filter((value): value is string => value !== null).join(' · ');
           return (
-            <li>
-              <Card title={readText(review.values.author) ?? review.title}>
-                {rating !== null ? <p class="reviews__rating">Оценка: {rating} из 5</p> : null}
-                {readText(review.values.text) !== null ? <p>{readText(review.values.text)}</p> : null}
-              </Card>
+            <li class="review">
+              <div class="review__head">
+                <img src={media.sections.reviews.src} alt="" width={24} height={24} loading="lazy" decoding="async" />
+                <span class="review__author">{author}</span>
+                {rating !== null ? (
+                  <span class="review__rating" aria-label={`Оценка ${rating} из 5`}>
+                    {rating} / 5
+                  </span>
+                ) : null}
+              </div>
+              {place !== '' ? <p class="review__place">{place}</p> : null}
+              {readText(review.values.text) !== null ? <p class="review__text">{readText(review.values.text)}</p> : null}
+              <p class="review__meta">
+                {date !== null ? <span>{date}</span> : null}
+                {source !== null ? <span>{SOURCE_LABELS[source] ?? source}</span> : null}
+              </p>
             </li>
           );
         })}
       </ul>
+      {note !== null ? <p class="reviews__note">{note}</p> : null}
     </Section>
   ) : null
 }
@@ -33,12 +62,67 @@ const reviews = content.reviews.slice(0, 6);
 <style>
   .reviews {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: var(--space-4);
   }
 
-  .reviews__rating {
+  .review {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .review__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .review__author {
     font-weight: 600;
+  }
+
+  .review__rating {
+    margin-inline-start: auto;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .review__place {
+    color: var(--color-accent-dark);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .review__text {
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     color: var(--color-text);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .review__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  .reviews__note {
+    max-inline-size: 74ch;
+    color: var(--color-muted);
+    font-size: 14px;
   }
 </style>

@@ -1,0 +1,168 @@
+---
+import Section from '@/components/ui/Section.astro';
+import Icon from '@/components/ui/Icon.astro';
+import type { IconName } from '@/components/ui/Icon.astro';
+import { DEFAULT_CITY_SLUG } from '@/lib/cities';
+import { readText } from '@/lib/cms/values';
+import { routes } from '@/lib/routes';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const subtitle = readText(section.values.subtitle);
+const note = readText(section.values.body);
+const hasCities = content.cities.length > 0;
+
+interface HubLink {
+  readonly href: string;
+  readonly label: string;
+  readonly note: string;
+  readonly icon: IconName;
+}
+
+const links: readonly HubLink[] = [
+  {
+    href: hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : routes.goroda(),
+    label: 'Услуги',
+    note: 'Техпомощь и доставка топлива по городам',
+    icon: 'wrench',
+  },
+  {
+    href: routes.goroda(),
+    label: 'Города',
+    note: 'Справочник городов и услуг в них',
+    icon: 'map-pin',
+  },
+  {
+    href: routes.cenyNaBenzin(),
+    label: 'Цены на бензин',
+    note: 'Топливо по городам и сетям АЗС',
+    icon: 'fuel',
+  },
+  {
+    href: routes.toplivnyeKarty(),
+    label: 'Топливные карты',
+    note: 'Карты и условия по сетям АЗС',
+    icon: 'fuel-card',
+  },
+  {
+    href: routes.routeHub(),
+    label: 'Трассы',
+    note: 'Помощь на трассе и разборы дорог',
+    icon: 'road',
+  },
+  {
+    href: routes.blog(),
+    label: 'Блог',
+    note: 'Разборы и новости для водителей',
+    icon: 'news',
+  },
+  {
+    href: routes.voprosy(),
+    label: 'Вопросы и ответы',
+    note: 'Как заказать и что входит',
+    icon: 'question',
+  },
+  {
+    href: routes.partners(),
+    label: 'Партнёры',
+    note: 'Предложения партнёров проекта',
+    icon: 'discount',
+  },
+];
+---
+
+<Section eyebrow="Разделы" title={section.title} subtitle={subtitle}>
+  <ul class="hubs">
+    {
+      links.map((link) => (
+        <li>
+          <a class="hubs__link" href={link.href}>
+            <span class="hubs__icon">
+              <Icon name={link.icon} size={22} />
+            </span>
+            <span class="hubs__text">
+              <span class="hubs__title">{link.label}</span>
+              <span class="hubs__note">{link.note}</span>
+            </span>
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  {note !== null ? <p class="hubs__footnote">{note}</p> : null}
+</Section>
+
+<style>
+  .hubs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .hubs__link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    block-size: 100%;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
+  }
+
+  .hubs__link:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+    color: var(--color-text);
+  }
+
+  .hubs__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+  }
+
+  .hubs__text {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .hubs__title {
+    font-weight: 600;
+  }
+
+  .hubs__note {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+
+  .hubs__link :global(.icon:last-child) {
+    color: var(--color-muted);
+    transition: color var(--transition);
+  }
+
+  .hubs__link:hover :global(.icon:last-child) {
+    color: var(--color-accent-dark);
+  }
+
+  .hubs__footnote {
+    max-inline-size: 74ch;
+    color: var(--color-muted);
+    font-size: 15px;
+  }
+</style>

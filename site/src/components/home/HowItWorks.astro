@@ -1,0 +1,75 @@
+---
+import Section from '@/components/ui/Section.astro';
+import { readText } from '@/lib/cms/values';
+import { markdownSteps } from '@/lib/home';
+import type { HomeSectionProps } from './props';
+
+export type Props = HomeSectionProps;
+
+const { section } = Astro.props;
+const subtitle = readText(section.values.subtitle);
+const fromCms = markdownSteps(readText(section.values.body));
+
+/** Шаги берём из тела секции CMS; запасной вариант — порядок заказа без цифр. */
+const steps =
+  fromCms.length > 0
+    ? fromCms
+    : [
+        'Выберите город',
+        'Откройте услугу',
+        'Оставьте заявку',
+        'Исполнитель называет цену и время подачи',
+        'Оплата после работ',
+      ];
+---
+
+<Section eyebrow="Порядок" title={section.title} subtitle={subtitle}>
+  <ol class="steps">
+    {
+      steps.map((step, index) => (
+        <li class="steps__item">
+          <span class="steps__number">{String(index + 1).padStart(2, '0')}</span>
+          <p class="steps__text">{step}</p>
+        </li>
+      ))
+    }
+  </ol>
+</Section>
+
+<style>
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .steps__item {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .steps__number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .steps__text {
+    color: var(--color-text);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+</style>

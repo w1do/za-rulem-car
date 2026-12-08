@@ -3,21 +3,25 @@ import MediaImage from '@/components/ui/MediaImage.astro';
 import type { MediaAsset } from '@/lib/media/assets';
 
 export interface Props {
-	href?: string | null;
-	title?: string | null;
-	/** Иконка над заголовком: плитки услуг, партнёры, статьи. */
-	icon?: MediaAsset | null;
-	class?: string;
+  href?: string | null;
+  title?: string | null;
+  /** Иконка над заголовком: плитки услуг, партнёры, статьи. */
+  icon?: MediaAsset | null;
+  class?: string;
 }
 
 const { href = null, title = null, icon = null, class: className } = Astro.props;
 ---
 
-<article class:list={['card', className]}>
+<article class:list={['card', { 'card--link': href !== null }, className]}>
   {
     href !== null ? (
       <a class="card__body" href={href}>
-        {icon !== null ? <MediaImage {...icon} alt="" size={28} /> : null}
+        {icon !== null ? (
+          <span class="card__icon">
+            <MediaImage {...icon} alt="" size={26} />
+          </span>
+        ) : null}
         {title !== null ? <h3 class="card__title">{title}</h3> : null}
         <div class="card__content">
           <slot />
@@ -25,7 +29,11 @@ const { href = null, title = null, icon = null, class: className } = Astro.props
       </a>
     ) : (
       <div class="card__body">
-        {icon !== null ? <MediaImage {...icon} alt="" size={28} /> : null}
+        {icon !== null ? (
+          <span class="card__icon">
+            <MediaImage {...icon} alt="" size={26} />
+          </span>
+        ) : null}
         {title !== null ? <h3 class="card__title">{title}</h3> : null}
         <div class="card__content">
           <slot />
@@ -39,28 +47,53 @@ const { href = null, title = null, icon = null, class: className } = Astro.props
   .card {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
+    border-radius: var(--radius-lg);
+    block-size: 100%;
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
+  }
+
+  .card--link:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
   }
 
   .card__body {
     display: grid;
-    gap: var(--space-2);
-    padding: var(--space-4);
+    gap: var(--space-3);
+    padding: var(--space-5);
     color: inherit;
     block-size: 100%;
     align-content: start;
   }
 
+  .card--link .card__body:hover {
+    color: inherit;
+  }
+
+  .card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+  }
+
   .card__title {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-size-h3);
   }
 
   .card__content {
     display: grid;
     gap: var(--space-2);
     color: var(--color-muted);
+    font-size: 15px;
   }
 </style>

@@ -1,28 +1,39 @@
 ---
 import Section from '@/components/ui/Section.astro';
 import Card from '@/components/ui/Card.astro';
-import { readMoneyMinor, readText } from '@/lib/cms/values';
+import { readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
+import { cityNameBySlug, serviceNameBySlug } from '@/lib/home';
+import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
 
 const { section, content } = Astro.props;
+const subtitle = readText(section.values.subtitle);
 const cases = content.cases.slice(0, 6);
 ---
 
 {
   cases.length > 0 ? (
-    <Section title={section.title} subtitle={readText(section.values.subtitle)}>
+    <Section eyebrow="Кейсы" title={section.title} subtitle={subtitle}>
       <ul class="cases">
         {cases.map((item) => {
+          const city = cityNameBySlug(content.cities, readText(item.values.city));
+          const service = serviceNameBySlug(content.services, readText(item.values.service));
           const price = formatMoneyMinor(readMoneyMinor(item.values.price));
+          const duration = readNumber(item.values.duration_minutes);
+          const place = [city, service].filter((value): value is string => value !== null).join(' · ');
           return (
             <li>
-              <Card title={item.title} href={routes.caseEntry(item.slug)}>
+              <Card title={item.title} href={routes.caseEntry(item.slug)} icon={media.sections.cases}>
+                {place !== '' ? <p class="cases__place">{place}</p> : null}
                 {readText(item.values.problem) !== null ? <p>{readText(item.values.problem)}</p> : null}
-                {price !== null ? <p class="cases__price">Стоимость: {price}</p> : null}
+                <p class="cases__meta">
+                  {duration !== null ? <span>{duration} мин</span> : null}
+                  {price !== null ? <span>{price}</span> : null}
+                </p>
               </Card>
             </li>
           );
@@ -35,12 +46,21 @@ const cases = content.cases.slice(0, 6);
 <style>
   .cases {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: var(--space-4);
   }
 
-  .cases__price {
+  .cases__place {
+    color: var(--color-accent-dark);
+    font-size: 13px;
     font-weight: 600;
+  }
+
+  .cases__meta {
+    display: flex;
+    gap: var(--space-3);
     color: var(--color-text);
+    font-size: 13px;
+    font-weight: 600;
   }
 </style>

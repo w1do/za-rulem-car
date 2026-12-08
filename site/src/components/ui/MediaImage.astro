@@ -21,7 +21,7 @@ const { src, alt, width, height, priority = false, size = null, class: className
   decoding="async"
   fetchpriority={priority ? 'high' : undefined}
   style={size === null ? undefined : `inline-size: ${size}px`}
-  class:list={['media', className]}
+  class:list={['media', { 'media--icon': size !== null }, className]}
 />
 
 <style>
@@ -30,5 +30,9 @@ const { src, alt, width, height, priority = false, size = null, class: className
     max-inline-size: 100%;
     block-size: auto;
     border-radius: var(--radius-md);
+  }
+
+  .media--icon {
+    border-radius: 0;
   }
 </style>
