@@ -32,6 +32,22 @@
     "updatedAt": "2026-12-07T03:51:13.349Z"
   },
   {
+    "relativePath": "site/src/components/ui/MediaImage.astro",
+    "summary": "Обёртка над img: width/height из реестра, lazy + async, priority для hero; size задаёт ширину иконки.",
+    "role": "module",
+    "contentHash": "606892d63026269455bae9538bfbbb4cc23d7105aec7e05d1485d30070cc268c",
+    "author": "agent",
+    "updatedAt": "2026-12-08T18:18:14.293Z"
+  },
+  {
+    "relativePath": "site/src/lib/api/checkout.ts",
+    "summary": "Тексты ошибок оформления подписки: 409/401/422 раздельно, сбой шлюза и сеть — «оплата настраивается».",
+    "role": "module",
+    "contentHash": "129f973801ec697fa58513d574bfb39e45d29cf8567748cc2a341570f9e42239",
+    "author": "agent",
+    "updatedAt": "2026-12-08T19:22:53.387Z"
+  },
+  {
     "relativePath": "site/src/lib/cities-static.ts",
     "summary": "17 городов, которых нет в CMS (16 Крыма + Щёлкино): записи в форме City и mergeStaticCities — CMS главнее, дубль по публичному slug отбрасывается.",
     "role": "module",
@@ -46,5 +62,45 @@
     "contentHash": "8334bcc1c92f83268deeffb218c90d98c266619dc1c2d09d0acf8eb6b20f2896",
     "author": "agent",
     "updatedAt": "2026-12-08T16:52:29.399Z"
+  },
+  {
+    "relativePath": "site/src/lib/home.ts",
+    "summary": "План секций главной из CMS: порядок по sort, отбор по наличию данных, вопросы FAQ, счётчики цифр, разбор списков тела секций.",
+    "role": "module",
+    "contentHash": "cd3f948f9dc7670e958e672d7d1f6c9bfa3ce7a64f79ee072f5175d55e305763",
+    "author": "agent",
+    "updatedAt": "2026-12-08T19:02:44.046Z"
+  },
+  {
+    "relativePath": "site/src/lib/media/assets.ts",
+    "summary": "Реестр картинок сайта: пути /media, alt и размеры; serviceIcon(slug, group) выбирает иконку услуги.",
+    "role": "module",
+    "contentHash": "08d31476fae14c2418c57260ef2f274e957f6118a86ef693d0cf0e4f5b85ddb3",
+    "author": "agent",
+    "updatedAt": "2026-12-08T18:18:14.284Z"
+  },
+  {
+    "relativePath": "site/src/lib/redirects.ts",
+    "summary": "301 со старого сайта: слэш, участки трасс, городские хабы, старые посты блога и профили водителей; всегда один переход.",
+    "role": "module",
+    "contentHash": "4d2834375d203ede6d85f832d89e80c49074e68a2126bd1f00cd94bf44a2d099",
+    "author": "agent",
+    "updatedAt": "2026-12-08T19:22:47.767Z"
+  },
+  {
+    "relativePath": "site/src/lib/sitemap.ts",
+    "summary": "Адреса карты сайта из CMS и хабов; chatEnabled=false убирает /chat и городские чаты — они в noindex.",
+    "role": "module",
+    "contentHash": "8b9a50925a3da9e58bbb34335048f3e60b77b8011f736007b7ba0cc2f64d690f",
+    "author": "agent",
+    "updatedAt": "2026-12-08T19:22:53.400Z"
+  },
+  {
+    "relativePath": "site/src/pages/api/leads.ts",
+    "summary": "Приём заявок сайта: валидация, honeypot, прокси в публичный POST /api/v1/leads платформы w1do с X-Api-Key; 503 без ключа.",
+    "role": "module",
+    "contentHash": "b9d82ea4309c82c4cda7c278fa96d76aff13e08835f0e48c9762520bc7eafa10",
+    "author": "agent",
+    "updatedAt": "2026-12-08T19:22:47.780Z"
   }
 ]
