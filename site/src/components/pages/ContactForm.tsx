@@ -15,9 +15,11 @@ interface Values {
   readonly email: string;
   readonly phone: string;
   readonly message: string;
+  /** Ловушка для роботов: человек это поле не видит и не заполняет. */
+  readonly company: string;
 }
 
-const EMPTY: Values = { fname: '', lname: '', email: '', phone: '', message: '' };
+const EMPTY: Values = { fname: '', lname: '', email: '', phone: '', message: '', company: '' };
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -74,6 +76,7 @@ export default function ContactForm() {
           last_name: lastName === '' ? null : lastName,
           intent,
         },
+        honeypot: values.company,
       });
       setStatus('success');
       setValues(EMPTY);
@@ -122,6 +125,10 @@ export default function ContactForm() {
           value={values.message}
           onChange={handleChange}
         />
+      </label>
+      <label className="contact-form__trap" aria-hidden="true">
+        <span>Компания</span>
+        <input type="text" name="company" tabIndex={-1} autoComplete="off" value={values.company} onChange={handleChange} />
       </label>
       <button type="submit" className="contact-form__submit" disabled={status === 'loading'}>
         {status === 'loading' ? 'Отправляю…' : courier ? 'Отправить анкету' : 'Отправить заявку'}

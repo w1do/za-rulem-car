@@ -1,4 +1,5 @@
 ---
+import Icon from '@/components/ui/Icon.astro';
 import type { MenuGroup } from '@/lib/navigation';
 
 export interface Props {
@@ -10,7 +11,10 @@ const { groups } = Astro.props;
 
 <!-- Мега-меню работает без JS: раскрывается на hover и на focus-within. -->
 <div class="mega">
-  <a class="mega__trigger" href="/goroda" aria-haspopup="true">Все разделы</a>
+  <a class="mega__trigger" href="/goroda" aria-haspopup="true">
+    Все разделы
+    <Icon name="chevron-down" size={14} class="mega__caret" />
+  </a>
   <div class="mega__panel">
     <div class="mega__columns">
       {
@@ -24,7 +28,12 @@ const { groups } = Astro.props;
                 </li>
               ))}
             </ul>
-            {group.more !== null ? <a class="mega__more" href={group.more.href}>{group.more.label}</a> : null}
+            {group.more !== null ? (
+              <a class="mega__more" href={group.more.href}>
+                {group.more.label}
+                <Icon name="arrow-right" size={14} />
+              </a>
+            ) : null}
           </section>
         ))
       }
@@ -40,22 +49,31 @@ const { groups } = Astro.props;
   .mega__trigger {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
+    gap: var(--space-2);
+    padding: 8px 12px;
+    border-radius: var(--radius-pill);
     font-weight: 600;
-  }
-
-  .mega__trigger::after {
-    content: '▾';
-    font-size: 12px;
-    color: var(--color-muted);
+    white-space: nowrap;
+    transition:
+      background-color var(--transition),
+      color var(--transition);
   }
 
   .mega__trigger:hover,
-  .mega__trigger:focus-visible {
+  .mega__trigger:focus-visible,
+  .mega:focus-within > .mega__trigger {
     background: var(--color-surface-muted);
     color: var(--color-text);
+  }
+
+  .mega :global(.mega__caret) {
+    color: var(--color-muted);
+    transition: transform var(--transition);
+  }
+
+  .mega:hover :global(.mega__caret),
+  .mega:focus-within :global(.mega__caret) {
+    transform: rotate(180deg);
   }
 
   .mega__panel {
@@ -65,8 +83,9 @@ const { groups } = Astro.props;
     top: 100%;
     z-index: 40;
     background: var(--color-surface);
+    border-block-end: 1px solid var(--color-border);
     border-block-start: 1px solid var(--color-border);
-    box-shadow: 0 16px 32px rgb(20 24 31 / 10%);
+    box-shadow: var(--shadow-pop);
   }
 
   .mega:hover .mega__panel,
@@ -77,11 +96,11 @@ const { groups } = Astro.props;
   .mega__columns {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-5);
+    gap: var(--space-6);
     width: 100%;
     max-width: var(--container-max);
     margin-inline: auto;
-    padding: var(--space-5) var(--container-padding) var(--space-6);
+    padding: var(--space-6) var(--container-padding) var(--space-7);
   }
 
   .mega__column {
@@ -91,25 +110,39 @@ const { groups } = Astro.props;
   }
 
   .mega__title {
-    font-size: 13px;
+    font-size: 12px;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--color-muted);
   }
 
   .mega__links {
     display: grid;
-    gap: var(--space-2);
+    gap: 2px;
     font-size: 15px;
   }
 
-  .mega__more {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-accent);
+  .mega__links a {
+    display: block;
+    padding: 5px 0;
+    font-weight: 500;
+    color: var(--color-text);
   }
 
-  @media (max-width: 900px) {
+  .mega__links a:hover {
+    color: var(--color-accent-dark);
+  }
+
+  .mega__more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-accent-dark);
+  }
+
+  @media (max-width: 1180px) {
     .mega {
       display: none;
     }

@@ -161,7 +161,7 @@
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font: inherit;
   cursor: pointer;
   text-decoration: none;
@@ -256,4 +256,13 @@
   .dc--app {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.dc-offline__cta {
+  display: inline-block;
+  padding: 10px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: #1a1a1a;
+  font-weight: 600;
 }

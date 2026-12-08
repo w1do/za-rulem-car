@@ -33,6 +33,9 @@ const meta = chatFuelPageMeta(city, fuel);
 const chat = getLegacyChatConfig();
 const canonical = routes.chatCityFuel(publicSlug, fuel.slug);
 const openChatUrl = `${routes.chat()}?city=${encodeURIComponent(publicSlug)}&topic=${fuel.topic}`;
+const chatAction = chat.enabled
+  ? { href: openChatUrl, label: 'Открыть чат' }
+  : { href: routes.contacts(), label: 'Оставить заявку' };
 
 const features = [
   {
@@ -117,7 +120,17 @@ const breadcrumbs: BreadcrumbItem[] = [
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
+  robots={chat.enabled ? null : 'noindex, follow'}
 >
+  {
+    chat.enabled ? null : (
+      <p class="chat-closed" role="status">
+        Чат водителей {ofCity(name)} закрыт: сервер сообщений старого сайта не работает, переписка и вход недоступны.
+        Цены и очереди на АЗС смотрите на странице города, а заявку на помощь оставьте в{' '}
+        <a href={routes.contacts()}>форме</a>.
+      </p>
+    )
+  }
   <Block title={`Мониторинг ${fuel.label} ${name}`}>
     <h3>Узнайте, где есть {fuel.label} и нет очередей</h3>
     <p>
@@ -162,7 +175,7 @@ const breadcrumbs: BreadcrumbItem[] = [
       <li>Бесплатный вход</li>
       <li>Только реальные водители</li>
     </ul>
-    <p><a class="cta" href={openChatUrl}>Открыть чат</a></p>
+    <p><a class="cta" href={chatAction.href}>{chatAction.label}</a></p>
   </Block>
 
   <Block title="Как это работает — четыре шага к быстрой заправке">
@@ -188,7 +201,7 @@ const breadcrumbs: BreadcrumbItem[] = [
       <li>Все сети АЗС города</li>
       <li>Бесплатно и без паролей</li>
     </ul>
-    <p><a class="cta" href={openChatUrl}>Перейти в чат</a></p>
+    <p><a class="cta" href={chatAction.href}>{chatAction.label}</a></p>
     <FaqList items={faqItems} />
   </Block>
 
@@ -285,12 +298,20 @@ const breadcrumbs: BreadcrumbItem[] = [
     color: var(--color-muted);
   }
 
+  .chat-closed {
+    margin-block: var(--space-3) 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
   .cta {
     display: inline-block;
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-sm);
     background: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-accent);
     text-decoration: none;
   }
 </style>

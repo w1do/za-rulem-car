@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '../src/pages/api/leads';
 
-const ORIGIN = 'https://legacy.example';
+const PLATFORM = 'https://backend.example';
+const API_KEY = 'pk_test';
 
 type Handler = (context: unknown) => Promise<Response>;
 
@@ -31,18 +32,23 @@ const validLead = {
   details: { intent: null },
 };
 
+const created = (id: string): Response =>
+  new Response(JSON.stringify({ data: { id, status: 'new' } }), { status: 201 });
+
 describe('эндпоинт /api/leads', () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
-    delete process.env['LEGACY_API_ORIGIN'];
+    delete process.env['W1DO_BASE_URL'];
+    delete process.env['W1DO_API_KEY'];
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    delete process.env['LEGACY_API_ORIGIN'];
+    delete process.env['W1DO_BASE_URL'];
+    delete process.env['W1DO_API_KEY'];
   });
 
-  it('без LEGACY_API_ORIGIN отвечает 503 leads_unavailable', async () => {
+  it('без адреса и ключа платформы отвечает 503 leads_unavailable', async () => {
     const response = await call(request(validLead));
     expect(response.status).toBe(503);
     const payload = (await response.json()) as { error: { code: string; message: string } };
@@ -50,8 +56,15 @@ describe('эндпоинт /api/leads', () => {
     expect(payload.error.message.length).toBeGreaterThan(0);
   });
 
+  it('без ключа платформы отвечает 503', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    const response = await call(request(validLead));
+    expect(response.status).toBe(503);
+  });
+
   it('отклоняет невалидное тело', async () => {
-    process.env['LEGACY_API_ORIGIN'] = ORIGIN;
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
 
     const broken = await call(request('{не json'));
     expect(broken.status).toBe(400);
@@ -68,41 +81,90 @@ describe('эндпоинт /api/leads', () => {
   });
 
   it('ограничивает размер тела', async () => {
-    process.env['LEGACY_API_ORIGIN'] = ORIGIN;
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
     const response = await call(request({ ...validLead, message: 'а'.repeat(20_000) }));
     expect(response.status).toBe(413);
   });
 
-  it('проксирует заявку в старое API без лишних полей', async () => {
-    process.env['LEGACY_API_ORIGIN'] = ORIGIN;
-    const fetchMock = vi.fn(() => Promise.resolve(new Response('{"ok":true}', { status: 200 })));
+  it('отправляет заявку в публичный приём платформы и возвращает её номер', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    const fetchMock = vi.fn(() => Promise.resolve(created('lead-42')));
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await call(request({ ...validLead, secret: 'не отправлять' }));
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ ok: true, id: 'lead-42' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe(`${ORIGIN}/api/leads`);
+    expect(url).toBe(`${PLATFORM}/api/v1/leads`);
     expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>)['X-Api-Key']).toBe(API_KEY);
     const sent = JSON.parse(String(init.body)) as Record<string, unknown>;
-    expect(sent).toMatchObject({ source: 'contacts', phone: '+7 900 000-00-00', requestId: 'lead-1' });
+    expect(sent).toMatchObject({
+      source: 'contacts',
+      phone: '+7 900 000-00-00',
+      subject: 'Заявка со страницы контактов',
+      message: 'Клиент просит перезвонить.',
+    });
+    expect(sent['payload']).toMatchObject({ request_id: 'lead-1', page_url: 'https://za-rulem.org/contacts' });
     expect(sent).not.toHaveProperty('secret');
   });
 
-  it('пробрасывает отказ валидации старого API', async () => {
-    process.env['LEGACY_API_ORIGIN'] = ORIGIN;
+  it('гасит заявку с заполненной ловушкой, не обращаясь к платформе', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    const fetchMock = vi.fn(() => Promise.resolve(created('lead-42')));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await call(request({ ...validLead, honeypot: 'Рога и копыта' }));
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('пробрасывает отказ валидации платформы текстом поля', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(new Response('{"error":{"code":"validation_failed"}}', { status: 422 }))),
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: { code: 'validation_failed', message: 'The given data was invalid.', details: { contact: ['Нужен телефон или почта.'] } },
+            }),
+            { status: 422 },
+          ),
+        ),
+      ),
     );
 
     const response = await call(request(validLead));
     expect(response.status).toBe(422);
+    const payload = (await response.json()) as { error: { code: string; message: string } };
+    expect(payload.error.code).toBe('validation_failed');
+    expect(payload.error.message).toBe('Нужен телефон или почта.');
   });
 
-  it('отвечает 502, когда старое API недоступно', async () => {
-    process.env['LEGACY_API_ORIGIN'] = ORIGIN;
+  it('отвечает 429, когда платформа ограничила частоту', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{"error":{"code":"too_many_leads"}}', { status: 429 }))),
+    );
+
+    const response = await call(request(validLead));
+    expect(response.status).toBe(429);
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe('too_many_leads');
+  });
+
+  it('отвечает 502, когда платформа недоступна', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new Error('network down'))),
@@ -111,5 +173,17 @@ describe('эндпоинт /api/leads', () => {
     const response = await call(request(validLead));
     expect(response.status).toBe(502);
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe('leads_upstream_error');
+  });
+
+  it('отвечает 502 на отказ платформы по ключу', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{"error":{"code":"unauthenticated"}}', { status: 401 }))),
+    );
+
+    const response = await call(request(validLead));
+    expect(response.status).toBe(502);
   });
 });

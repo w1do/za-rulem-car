@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MenuGroup } from '@/lib/navigation';
+import { routes } from '@/lib/routes';
 import './MobileMenu.css';
 
 export interface MobileMenuProps {
@@ -36,6 +37,9 @@ export default function MobileMenu({ groups }: MobileMenuProps) {
       </button>
       {open ? (
         <div className="mobile-menu__panel" id="mobile-menu-panel">
+          <a className="mobile-menu__cta" href={routes.contacts()} onClick={close}>
+            Оставить заявку
+          </a>
           {groups.map((group) => (
             <details className="mobile-menu__group" key={group.title}>
               <summary className="mobile-menu__summary">{group.title}</summary>

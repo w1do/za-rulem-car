@@ -42,9 +42,17 @@ const jsonLd: JsonLdObject[] = [breadcrumbListJsonLd(breadcrumbs, env.siteUrl)];
   description="Приложение-чат водителей по городам: где сейчас есть бензин и дизель и какие очереди на АЗС. Выберите город и нужную категорию топлива."
   canonical={routes.chat()}
   jsonLd={jsonLd}
+  robots={chat.enabled ? null : 'noindex, follow'}
 >
   <Container>
     <Breadcrumbs items={breadcrumbs} />
+    {chat.enabled ? null : (
+      <p class="chat-closed" role="status">
+        Чат водителей закрыт: сервер сообщений старого сайта не работает, отправка и вход недоступны. Цены,
+        очереди и техпомощь смотрите на странице города, а заявку на помощь оставьте в{' '}
+        <a href={routes.contacts()}>форме</a>.
+      </p>
+    )}
     <div class="chat-app">
       <ChatThread
         client:load
@@ -63,5 +71,13 @@ const jsonLd: JsonLdObject[] = [breadcrumbListJsonLd(breadcrumbs, env.siteUrl)];
 <style>
   .chat-app {
     padding-block: var(--space-3) var(--space-6);
+  }
+
+  .chat-closed {
+    margin-block: var(--space-3) 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
   }
 </style>

@@ -15,6 +15,11 @@ export interface SitemapEntry {
   readonly lastmod?: string;
 }
 
+export interface SitemapOptions {
+  /** Чат водителей работает; `false` — закрытые чаты в карту не попадают (они в noindex). */
+  readonly chatEnabled?: boolean;
+}
+
 function entry(path: string, siteUrl: string, lastmod?: string | null): SitemapEntry {
   return lastmod !== undefined && lastmod !== null ? { loc: absoluteUrl(path, siteUrl), lastmod } : { loc: absoluteUrl(path, siteUrl) };
 }
@@ -29,15 +34,20 @@ export function collectSitemapEntries(
   content: SiteContent,
   siteUrl: string,
   pages: readonly Page[] = [],
+  options: SitemapOptions = {},
 ): readonly SitemapEntry[] {
   const paths = new Map<string, SitemapEntry>();
+  const chatEnabled = options.chatEnabled ?? true;
   const add = (path: string, lastmod?: string | null): void => {
     const normalized = normalizePath(path);
     if (paths.has(normalized)) return;
     paths.set(normalized, entry(normalized, siteUrl, lastmod));
   };
 
-  for (const hub of EXISTING_HUB_ROUTES) add(hub);
+  for (const hub of EXISTING_HUB_ROUTES) {
+    if (!chatEnabled && hub === routes.chat()) continue;
+    add(hub);
+  }
 
   const citySlugs = uniquePublicCitySlugs(content.cities);
   for (const slug of citySlugs) {
@@ -45,8 +55,10 @@ export function collectSitemapEntries(
     add(routes.cityServices(slug));
     add(routes.cityFuelPrices(slug));
     add(routes.cityQueues(slug));
-    add(routes.chatVoditeley(slug));
-    for (const fuel of CHAT_FUELS) add(routes.chatVoditeleyFuel(slug, fuel.slug));
+    if (chatEnabled) {
+      add(routes.chatVoditeley(slug));
+      for (const fuel of CHAT_FUELS) add(routes.chatVoditeleyFuel(slug, fuel.slug));
+    }
     for (const kind of AZS_KINDS) add(routes.cityAzsKind(slug, kind.slug));
   }
 

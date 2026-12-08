@@ -101,6 +101,20 @@ describe('sitemap из опубликованных данных CMS', () => {
     expect(new Set(locations).size).toBe(locations.length);
   });
 
+  it('держит чаты в карте, пока чат работает', () => {
+    expect(locations).toEqual(
+      expect.arrayContaining([`${SITE_URL}/chat`, `${SITE_URL}/moscow/chat-voditeley`]),
+    );
+  });
+
+  it('без чата не отдаёт закрытые чаты: они в noindex', () => {
+    const closed = collectSitemapEntries(content(), SITE_URL, [], { chatEnabled: false }).map((item) => item.loc);
+    expect(closed).not.toContain(`${SITE_URL}/chat`);
+    expect(closed).not.toContain(`${SITE_URL}/moscow/chat-voditeley`);
+    expect(closed).not.toContain(`${SITE_URL}/moscow/chat-voditeley/ai92`);
+    expect(closed).toEqual(expect.arrayContaining([`${SITE_URL}/moscow`, `${SITE_URL}/chats`]));
+  });
+
   it('на пустом контенте отдаёт только статические хабы', () => {
     const empty = collectSitemapEntries(emptySiteContent(), SITE_URL);
     expect(empty.length).toBeGreaterThan(0);

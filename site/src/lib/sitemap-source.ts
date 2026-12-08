@@ -1,6 +1,7 @@
 import { getCmsClient } from './cms';
 import { emptySiteContent, loadSiteContent } from './cms/content';
 import { loadPublishedCmsPages } from './cms/pages';
+import { getLegacyChatConfig } from './legacy/config';
 import { collectSitemapEntries } from './sitemap';
 import type { SitemapEntry } from './sitemap';
 
@@ -13,5 +14,7 @@ export async function loadSitemapEntries(siteUrl: string): Promise<readonly Site
     console.warn('[site] sitemap без данных CMS:', error instanceof Error ? error.message : error);
   }
 
-  return collectSitemapEntries(content, siteUrl, await loadPublishedCmsPages());
+  return collectSitemapEntries(content, siteUrl, await loadPublishedCmsPages(), {
+    chatEnabled: getLegacyChatConfig().enabled,
+  });
 }

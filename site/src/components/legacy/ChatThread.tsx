@@ -3,6 +3,7 @@ import { ChatSession } from '@/lib/legacy/chat-client';
 import type { ChatSessionStatus } from '@/lib/legacy/chat-client';
 import { CHAT_TOPICS, findChatTopic, isChatTopic } from '@/lib/legacy/dictionaries';
 import type { ChatTopicId } from '@/lib/legacy/dictionaries';
+import { routes } from '@/lib/routes';
 import {
   CHAT_STORAGE_KEY,
   isValidPhone,
@@ -23,7 +24,7 @@ export interface ChatThreadProps {
   readonly variant: 'light' | 'app';
   /** Канал по умолчанию: со страницы марки топлива приходит `ai92` и т.п. */
   readonly initialTopic?: ChatTopicId;
-  /** Пусто в `LEGACY_API_ORIGIN` — остров показывает «чат временно недоступен». */
+  /** Пусто в `LEGACY_API_ORIGIN` — чат закрыт: остров объясняет это и ведёт на форму заявки. */
   readonly enabled: boolean;
   /** Адреса старого API в браузере — относительные, их отдаёт реверс-прокси. */
   readonly messagesPath: string;
@@ -32,7 +33,8 @@ export interface ChatThreadProps {
   readonly cities?: readonly { readonly slug: string; readonly name: string }[];
 }
 
-const OFFLINE_TEXT = 'Чат временно недоступен: старый бэкенд не настроен. Загляните позже.';
+const OFFLINE_TEXT =
+  'Чат закрыт: сервер сообщений старого сайта больше не работает, переписка и вход недоступны. Цены на бензин, очереди и техпомощь на сайте работают как обычно — заявку на помощь можно оставить в форме.';
 
 function randomId(): string {
   try {
@@ -207,6 +209,11 @@ export default function ChatThread({
       <div className={variant === 'app' ? 'dc dc--app dc--offline' : 'dc dc--light dc--offline'}>
         <p className="dc-offline" role="status">
           {OFFLINE_TEXT}
+        </p>
+        <p className="dc-offline">
+          <a className="dc-offline__cta" href={routes.contacts()}>
+            Оставить заявку на помощь
+          </a>
         </p>
       </div>
     );

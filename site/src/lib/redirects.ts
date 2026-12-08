@@ -1,3 +1,4 @@
+import { DEFAULT_CITY_SLUG } from './cities';
 import { normalizePath } from './seo';
 
 /**
@@ -13,11 +14,50 @@ export function trailingSlashRedirect(url: URL): string | null {
 
 const SEGMENT = '[^/]+';
 
+/**
+ * Удалённые статьи старого блога → тематически близкий живой пост.
+ * Ключ — slug старого адреса `/blog/{slug}`, значение — slug нового поста.
+ */
+const LEGACY_BLOG_POSTS: Readonly<Record<string, string>> = {
+  'deficit-topliva-sochi-ai95-ai92': 'ocheredi-na-azs-kak-ne-poteryat-vremya',
+  'deficit-topliva-sochi-chto-delat': 'chto-delat-esli-konchilsya-benzin-na-trasse',
+  'dostavka-benzina-gde-nayti-toplivo': 'chto-delat-esli-konchilsya-benzin-na-trasse',
+  'evakuator-tyumen-kak-vybrat': 'chto-delat-esli-konchilsya-benzin-na-trasse',
+  'gde-benzin-tyumen-chat-voditeley': 'ocheredi-na-azs-kak-ne-poteryat-vremya',
+  'gde-nayti-benzin-ocheredi-2026': 'ocheredi-na-azs-kak-ne-poteryat-vremya',
+  'kak-pravilno-prikurit-avtomobil': 'pochemu-mashina-ne-zavoditsya-v-minus-30',
+  'kak-vybrat-akkumulyator': 'kak-podgotovit-mashinu-k-morozam',
+  'pochemu-ne-zavoditsya-avto-v-moroz': 'pochemu-mashina-ne-zavoditsya-v-minus-30',
+  'pochemu-vazhna-vzaimovyruchka-na-doroge-tyumen': 'chto-delat-esli-konchilsya-benzin-na-trasse',
+};
+
+/** Удалённые страницы без городской привязки: точный старый адрес → живая страница. */
+const LEGACY_PAGES: Readonly<Record<string, string>> = {
+  '/chat-voditeley': '/chat',
+  '/ochered-na-azs': '/queue',
+  '/services/tehpomosch/otogrev-avto': `/${DEFAULT_CITY_SLUG}/services/tehpomosch/otogrev-avto`,
+  '/podbor-avtomobiley-iz-vladivostoka': '/partners',
+  '/podbor-kontraktnyh-zapchastey-iz-vladivostoka': '/partners/zapchasti-dlya-to',
+  '/avtotovary/pokupka-avto/samye-krutye-tachki-v-mire.html': '/blog',
+};
+
+/** `/blog/{slug}` — статья старого блога, которой на сайте уже нет. */
+const BLOG_POST = new RegExp(`^/blog/(${SEGMENT})$`);
+
+/** `/drivers/{city}/binzin/{name}` — профиль водителя старого сайта. */
+const LEGACY_DRIVER_PROFILE = new RegExp(`^/drivers/(${SEGMENT})/binzin/${SEGMENT}$`);
+
 /** `/{city}/about` — городская копия информационной страницы. */
 const CITY_ABOUT = new RegExp(`^/(${SEGMENT})/about$`);
 
 /** `/{city}/azs` — каталог АЗС без вида заправок. */
 const CITY_AZS = new RegExp(`^/(${SEGMENT})/azs$`);
+
+/** `/{city}/avtopomoshch` — городская копия хаба автопомощи. */
+const CITY_AVTOPOMOSHCH = new RegExp(`^/(${SEGMENT})/avtopomoshch$`);
+
+/** `/{city}/partners` — городская копия каталога партнёров. */
+const CITY_PARTNERS = new RegExp(`^/(${SEGMENT})/partners$`);
 
 /** `/route/{road}/{from}-{to}` — участок трассы. */
 const ROUTE_SECTION = /^\/route\/([^/]+)\/[^/]+-[^/]+$/;
@@ -27,6 +67,15 @@ const ROUTE_SECTION = /^\/route\/([^/]+)\/[^/]+-[^/]+$/;
  * без завершающего слэша, поэтому цепочки «слэш → перенос» не возникает.
  */
 export function legacyRedirect(pathname: string): string | null {
+  const page = LEGACY_PAGES[pathname];
+  if (page !== undefined) return page;
+
+  const post = BLOG_POST.exec(pathname);
+  if (post !== null) {
+    const target = LEGACY_BLOG_POSTS[post[1] ?? ''];
+    if (target !== undefined) return `/blog/${target}`;
+  }
+
   const section = ROUTE_SECTION.exec(pathname);
   if (section !== null) return `/route/${section[1] ?? ''}`;
 
@@ -35,6 +84,15 @@ export function legacyRedirect(pathname: string): string | null {
 
   const azs = CITY_AZS.exec(pathname);
   if (azs !== null) return `/${azs[1] ?? ''}/azs/dorogie-zapravki`;
+
+  const driver = LEGACY_DRIVER_PROFILE.exec(pathname);
+  if (driver !== null) return `/${driver[1] ?? ''}/drivers`;
+
+  const avtopomoshch = CITY_AVTOPOMOSHCH.exec(pathname);
+  if (avtopomoshch !== null) return '/avtopomoshch';
+
+  const partners = CITY_PARTNERS.exec(pathname);
+  if (partners !== null) return '/partners';
 
   return null;
 }

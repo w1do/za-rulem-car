@@ -28,12 +28,47 @@ describe('переносы со старого сайта', () => {
     expect(legacyRedirect('/moscow/about')).toBe('/about');
   });
 
+  it('старая статья блога уходит на тематически близкий живой пост', () => {
+    expect(legacyRedirect('/blog/pochemu-ne-zavoditsya-avto-v-moroz')).toBe(
+      '/blog/pochemu-mashina-ne-zavoditsya-v-minus-30',
+    );
+    expect(legacyRedirect('/blog/gde-nayti-benzin-ocheredi-2026')).toBe(
+      '/blog/ocheredi-na-azs-kak-ne-poteryat-vremya',
+    );
+    expect(legacyRedirect('/blog/kak-vybrat-akkumulyator')).toBe('/blog/kak-podgotovit-mashinu-k-morozam');
+  });
+
+  it('профиль водителя старого сайта уходит в каталог водителей города', () => {
+    expect(legacyRedirect('/drivers/tver/binzin/boris')).toBe('/tver/drivers');
+    expect(legacyRedirect('/drivers/ulan-ude/binzin/viktor')).toBe('/ulan-ude/drivers');
+  });
+
+  it('городские копии хабов уходят на общие страницы', () => {
+    expect(legacyRedirect('/vladivostok/avtopomoshch')).toBe('/avtopomoshch');
+    expect(legacyRedirect('/penza/avtopomoshch')).toBe('/avtopomoshch');
+    expect(legacyRedirect('/novotroitsk/partners')).toBe('/partners');
+  });
+
+  it('удалённые страницы без города уходят на живые разделы', () => {
+    expect(legacyRedirect('/chat-voditeley')).toBe('/chat');
+    expect(legacyRedirect('/ochered-na-azs')).toBe('/queue');
+    expect(legacyRedirect('/services/tehpomosch/otogrev-avto')).toBe(
+      '/ekaterinburg/services/tehpomosch/otogrev-avto',
+    );
+    expect(legacyRedirect('/podbor-avtomobiley-iz-vladivostoka')).toBe('/partners');
+    expect(legacyRedirect('/podbor-kontraktnyh-zapchastey-iz-vladivostoka')).toBe('/partners/zapchasti-dlya-to');
+    expect(legacyRedirect('/avtotovary/pokupka-avto/samye-krutye-tachki-v-mire.html')).toBe('/blog');
+  });
+
   it('не трогает живые адреса', () => {
     expect(legacyRedirect('/moscow/azs/dorogie-zapravki')).toBeNull();
     expect(legacyRedirect('/queue')).toBeNull();
     expect(legacyRedirect('/route/m-1')).toBeNull();
     expect(legacyRedirect('/moscow/queue')).toBeNull();
     expect(legacyRedirect('/about')).toBeNull();
+    expect(legacyRedirect('/tver/drivers')).toBeNull();
+    expect(legacyRedirect('/blog/pochemu-mashina-ne-zavoditsya-v-minus-30')).toBeNull();
+    expect(legacyRedirect('/partners/zapchasti-dlya-to')).toBeNull();
   });
 });
 

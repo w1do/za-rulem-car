@@ -2,14 +2,19 @@ import type { APIRoute } from 'astro';
 import { getSiteEnv } from '@/lib/env';
 
 /**
- * Приём заявок нового сайта: тело проверяется по контракту старого API
- * (`_astro/submitLead.*.js`) и уходит на `${LEGACY_API_ORIGIN}/api/leads`.
+ * Приём заявок нового сайта: тело проверяется по контракту формы
+ * (`_astro/submitLead.*.js`) и уходит в публичный приём заявок платформы w1do
+ * (`POST ${W1DO_BASE_URL}/api/v1/leads`, заголовок `X-Api-Key` проекта).
+ * Ключ и адрес платформы живут только на сервере: в браузер они не попадают.
  * Персональные данные и ключи не логируются: в консоль попадает только статус.
  */
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_DETAILS_BYTES = 8 * 1024;
 const UPSTREAM_TIMEOUT_MS = 8000;
+
+/** Публичный приём заявок платформы: `POST /api/v1/leads` отвечает 201 `{id}`. */
+const LEADS_PATH = '/api/v1/leads';
 
 const SOURCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,6 +28,8 @@ export interface LeadPayload {
   readonly email: string | null;
   readonly pageUrl: string | null;
   readonly details: Record<string, unknown>;
+  /** Ловушка для роботов: заполненное поле гасит отправку без ошибки. */
+  readonly honeypot: string | null;
 }
 
 type Parsed = { readonly ok: true; readonly payload: LeadPayload } | { readonly ok: false; readonly message: string };
@@ -81,7 +88,9 @@ export function parseLeadPayload(body: unknown): Parsed {
       return { ok: false, message: 'Поле «details»: слишком большой объект.' };
     }
 
-    return { ok: true, payload: { source, requestId, subject, message, phone, email, pageUrl, details } };
+    const honeypot = readOptional(body['honeypot'], 'honeypot', 200);
+
+    return { ok: true, payload: { source, requestId, subject, message, phone, email, pageUrl, details, honeypot } };
   } catch (error) {
     return { ok: false, message: error instanceof LeadFieldError ? error.message : 'Тело запроса не разобрано.' };
   }
@@ -99,10 +108,61 @@ function errorResponse(status: number, code: string, message: string): Response 
 }
 
 const UNAVAILABLE_MESSAGE = 'Приём заявок временно недоступен. Позвоните в сервис или попробуйте позже.';
+const VALIDATION_MESSAGE = 'Проверьте заполненные поля и отправьте заявку ещё раз.';
+
+/** Текст отказа платформы: поле из `details` или общее сообщение конверта. */
+function platformMessage(body: unknown): string {
+  const error = isRecord(body) ? body['error'] : null;
+  if (!isRecord(error)) return VALIDATION_MESSAGE;
+
+  const details = error['details'];
+  if (isRecord(details)) {
+    for (const value of Object.values(details)) {
+      const first = Array.isArray(value) ? value[0] : value;
+      if (typeof first === 'string' && first !== '') return first;
+    }
+  }
+
+  const message = error['message'];
+  return typeof message === 'string' && message !== '' ? message : VALIDATION_MESSAGE;
+}
+
+/** Идентификатор заявки из ответа платформы `{data: {id}}`. */
+function platformLeadId(body: unknown): string | null {
+  const data = isRecord(body) ? body['data'] : null;
+  const id = isRecord(data) ? data['id'] : null;
+  return typeof id === 'string' && id !== '' ? id : null;
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/** Тело запроса к платформе: контракт формы переводится в поля публичного приёма заявок. */
+function platformBody(payload: LeadPayload): string {
+  return JSON.stringify({
+    phone: payload.phone,
+    email: payload.email,
+    subject: payload.subject,
+    source: payload.source,
+    message: payload.message,
+    payload: {
+      request_id: payload.requestId,
+      page_url: payload.pageUrl,
+      ...payload.details,
+    },
+  });
+}
 
 export const POST: APIRoute = async ({ request }) => {
   const env = getSiteEnv();
-  if (env.legacyApiOrigin === null) return errorResponse(503, 'leads_unavailable', UNAVAILABLE_MESSAGE);
+  if (env.w1doBaseUrl === null || env.w1doApiKey === null) {
+    return errorResponse(503, 'leads_unavailable', UNAVAILABLE_MESSAGE);
+  }
 
   const declaredLength = Number.parseInt(request.headers.get('content-length') ?? '', 10);
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
@@ -127,33 +187,36 @@ export const POST: APIRoute = async ({ request }) => {
   const parsed = parseLeadPayload(body);
   if (!parsed.ok) return errorResponse(400, 'validation_failed', parsed.message);
 
+  if (parsed.payload.honeypot !== null) return jsonResponse({ ok: true, id: null }, 200);
+
   let upstream: Response;
   try {
-    upstream = await fetch(`${env.legacyApiOrigin}/api/leads`, {
+    upstream = await fetch(`${env.w1doBaseUrl}${LEADS_PATH}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(parsed.payload),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Api-Key': env.w1doApiKey,
+      },
+      body: platformBody(parsed.payload),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch (error) {
-    console.warn('[site] /api/leads: старое API недоступно —', error instanceof Error ? error.name : 'unknown');
+    console.warn('[site] /api/leads: платформа недоступна —', error instanceof Error ? error.name : 'unknown');
     return errorResponse(502, 'leads_upstream_error', UNAVAILABLE_MESSAGE);
   }
 
   const text = await upstream.text();
-  if (upstream.ok) {
-    return new Response(text === '' ? JSON.stringify({ ok: true }) : text, {
-      status: upstream.status,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
+  const result: unknown = text === '' ? null : safeJson(text);
+
+  if (upstream.status === 201) {
+    return jsonResponse({ ok: true, id: platformLeadId(result) }, 201);
   }
-  if (upstream.status === 422 || upstream.status === 429) {
-    return new Response(text === '' ? JSON.stringify({ ok: false }) : text, {
-      status: upstream.status,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    });
+  if (upstream.status === 422) return errorResponse(422, 'validation_failed', platformMessage(result));
+  if (upstream.status === 429) {
+    return errorResponse(429, 'too_many_leads', 'Слишком много заявок подряд. Подождите минуту и отправьте ещё раз.');
   }
 
-  console.warn('[site] /api/leads: старое API ответило', upstream.status);
+  console.warn('[site] /api/leads: платформа ответила', upstream.status);
   return errorResponse(502, 'leads_upstream_error', UNAVAILABLE_MESSAGE);
 };

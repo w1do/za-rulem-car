@@ -1,12 +1,12 @@
 .contact-form {
   display: grid;
-  gap: var(--space-3);
-  max-width: 720px;
+  gap: var(--space-4);
+  max-width: 860px;
 }
 
 .contact-form__row {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
@@ -17,32 +17,44 @@
 .contact-form input,
 .contact-form textarea {
   inline-size: 100%;
-  padding: var(--space-3) var(--space-4);
+  padding: 13px var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgb(245 183 84 / 24%);
+  outline: none;
 }
 
 .contact-form textarea {
   resize: vertical;
+  min-block-size: 132px;
 }
 
 .contact-form__submit {
   justify-self: start;
-  padding: var(--space-3) var(--space-6);
+  padding: 14px 28px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   cursor: pointer;
   font: inherit;
   font-weight: 600;
+  transition: background-color var(--transition);
 }
 
 .contact-form__submit:hover:not(:disabled) {
-  background: var(--color-accent-dark);
+  background: var(--color-accent-strong);
 }
 
 .contact-form__submit:disabled {
@@ -60,4 +72,13 @@
   margin: 0;
   color: #b91c1c;
   font-weight: 600;
+}
+
+/* Ловушка для роботов: поле есть в разметке, но не видно человеку. */
+.contact-form__trap {
+  position: absolute;
+  inset-inline-start: -9999px;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
 }

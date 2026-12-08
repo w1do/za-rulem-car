@@ -26,6 +26,8 @@ export interface LeadRequest {
   readonly phone: string | null;
   readonly email?: string | null;
   readonly details?: Readonly<Record<string, unknown>>;
+  /** Заполненная ловушка для роботов — сервер гасит такую заявку без ошибки. */
+  readonly honeypot?: string | null;
 }
 
 /** Идентификатор заявки: тот же формат, что на живом сайте (защита от повторной отправки). */
@@ -55,6 +57,7 @@ export async function submitLead(request: LeadRequest, signal?: AbortSignal): Pr
         email: request.email ?? null,
         pageUrl: typeof window === 'undefined' ? null : window.location.href,
         details: request.details ?? {},
+        honeypot: request.honeypot ?? null,
       }),
     });
   } catch {

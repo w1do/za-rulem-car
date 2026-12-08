@@ -1,59 +1,74 @@
 ---
 import Container from '@/components/ui/Container.astro';
+import Icon from '@/components/ui/Icon.astro';
 import MediaImage from '@/components/ui/MediaImage.astro';
 import { media } from '@/lib/media/assets';
-import type { MenuGroup } from '@/lib/navigation';
+import type { MenuGroup, MenuLink } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
 export interface Props {
   siteName: string;
   groups: readonly MenuGroup[];
+  /** Ссылка входа: «Кабинет» при сессии, «Войти» без неё. */
+  account: MenuLink;
 }
 
-const { siteName, groups } = Astro.props;
+const { siteName, groups, account } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <Container class="site-footer__inner">
-    <div class="site-footer__about">
-      <a class="site-footer__logo" href={routes.home()}>
-        <MediaImage {...media.brand} alt="" size={20} />
-        {siteName}
-      </a>
-      <p class="site-footer__text">
-        Справочник помощи водителям: техпомощь на дороге, доставка топлива, цены на бензин и трассы.
-        Данные и цены — из каталога сайта.
-      </p>
+  <Container>
+    <div class="site-footer__top">
+      <div class="site-footer__about">
+        <a class="site-footer__logo" href={routes.home()}>
+          <MediaImage {...media.brand} alt="" size={22} />
+          {siteName}
+        </a>
+        <p class="site-footer__text">
+          Справочник помощи водителям: техпомощь на дороге, доставка топлива, цены на бензин и трассы.
+          Данные и цены — из каталога сайта.
+        </p>
+        <a class="site-footer__cta" href={routes.contacts()}>
+          Оставить заявку
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+
+      <nav class="site-footer__columns" aria-label="Разделы сайта">
+        {
+          groups.map((group) => (
+            <section class="site-footer__column">
+              <h2 class="site-footer__title">{group.title}</h2>
+              <ul class="site-footer__links">
+                {group.links.map((link) => (
+                  <li>
+                    <a href={link.href}>{link.label}</a>
+                  </li>
+                ))}
+                {group.more !== null ? (
+                  <li>
+                    <a class="site-footer__more" href={group.more.href}>
+                      {group.more.label}
+                    </a>
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+          ))
+        }
+      </nav>
     </div>
 
-    <div class="site-footer__columns">
-      {
-        groups.map((group) => (
-          <section class="site-footer__column">
-            <h2 class="site-footer__title">{group.title}</h2>
-            <ul class="site-footer__links">
-              {group.links.map((link) => (
-                <li>
-                  <a href={link.href}>{link.label}</a>
-                </li>
-              ))}
-              {group.more !== null ? (
-                <li>
-                  <a class="site-footer__more" href={group.more.href}>
-                    {group.more.label}
-                  </a>
-                </li>
-              ) : null}
-            </ul>
-          </section>
-        ))
-      }
+    <div class="site-footer__bottom">
+      <span class="site-footer__copyright">© {year} {siteName}</span>
+      <ul class="site-footer__legal">
+        <li><a href={account.href}>{account.label}</a></li>
+        <li><a href={routes.cmsPage('privacy-policy')}>Политика конфиденциальности</a></li>
+        <li><a href={routes.cmsPage('terms')}>Условия использования</a></li>
+        <li><a href={routes.contacts()}>Контакты</a></li>
+      </ul>
     </div>
-  </Container>
-  <Container class="site-footer__bottom">
-    <span>© {year} {siteName}</span>
-    <a href={routes.contacts()}>Контакты</a>
   </Container>
 </footer>
 
@@ -64,11 +79,11 @@ const year = new Date().getFullYear();
     border-block-start: 1px solid var(--color-border);
   }
 
-  .site-footer__inner {
+  .site-footer__top {
     display: grid;
-    grid-template-columns: minmax(220px, 320px) 1fr;
-    gap: var(--space-6);
-    padding-block: var(--space-7) var(--space-5);
+    grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--space-7);
   }
 
   .site-footer__about {
@@ -81,19 +96,35 @@ const year = new Date().getFullYear();
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    font-size: 19px;
     font-weight: 800;
-    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  .site-footer__logo:hover {
+    color: var(--color-text);
   }
 
   .site-footer__text {
     color: var(--color-muted);
     font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .site-footer__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    color: var(--color-accent-dark);
+    font-size: 14px;
+    font-weight: 600;
   }
 
   .site-footer__columns {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-5);
+    gap: var(--space-6);
   }
 
   .site-footer__column {
@@ -103,38 +134,74 @@ const year = new Date().getFullYear();
   }
 
   .site-footer__title {
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--color-muted);
   }
 
   .site-footer__links {
     display: grid;
-    gap: var(--space-2);
+    gap: 6px;
     font-size: 14px;
+  }
+
+  .site-footer__links a {
+    color: var(--color-text);
+  }
+
+  .site-footer__links a:hover {
+    color: var(--color-accent-dark);
   }
 
   .site-footer__more {
     font-weight: 600;
-    color: var(--color-accent);
+    color: var(--color-accent-dark);
   }
 
   .site-footer__bottom {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    padding-block: var(--space-4);
+    gap: var(--space-3) var(--space-5);
+    padding-block: var(--space-5);
     border-block-start: 1px solid var(--color-border);
+    color: var(--color-muted);
     font-size: 14px;
+  }
+
+  .site-footer__legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .site-footer__legal a {
     color: var(--color-muted);
   }
 
-  @media (max-width: 900px) {
-    .site-footer__inner {
-      grid-template-columns: 1fr;
-    }
+  .site-footer__legal a:hover {
+    color: var(--color-accent-dark);
+  }
 
+  @media (max-width: 1024px) {
+    .site-footer__top {
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+      padding-block: var(--space-7) var(--space-6);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .site-footer__columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+  }
+
+  @media (max-width: 480px) {
     .site-footer__columns {
       grid-template-columns: 1fr;
     }

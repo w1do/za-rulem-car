@@ -3,10 +3,13 @@ import '@/styles/global.css';
 import Seo from '@/components/Seo.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
+import { accountHref } from '@/lib/api/account';
+import { sessionTokenFrom } from '@/lib/api/server';
 import { getCmsClient } from '@/lib/cms';
 import { loadMenuContent } from '@/lib/cms/content';
 import type { MenuContent } from '@/lib/cms/content';
-import { buildFooterMenu, buildMegaMenu } from '@/lib/navigation';
+import { buildCityLinks, buildFooterMenu, buildMegaMenu } from '@/lib/navigation';
+import type { MenuLink } from '@/lib/navigation';
 import type { JsonLdObject } from '@/lib/seo';
 import { SITE_NAME } from '@/lib/seo';
 
@@ -41,6 +44,9 @@ try {
 
 const menu = buildMegaMenu(menuContent);
 const footerMenu = buildFooterMenu(menuContent);
+const cityLinks = buildCityLinks(menuContent);
+const signedIn = sessionTokenFrom(Astro.cookies) !== null;
+const account: MenuLink = { href: accountHref(signedIn), label: signedIn ? 'Кабинет' : 'Войти' };
 ---
 
 <!doctype html>
@@ -60,10 +66,10 @@ const footerMenu = buildFooterMenu(menuContent);
   </head>
   <body>
     <a class="skip-link" href="#main">К содержимому</a>
-    <Header siteName={SITE_NAME} groups={menu} />
+    <Header siteName={SITE_NAME} groups={menu} cities={cityLinks} account={account} />
     <main id="main">
       <slot />
     </main>
-    <Footer siteName={SITE_NAME} groups={footerMenu} />
+    <Footer siteName={SITE_NAME} groups={footerMenu} account={account} />
   </body>
 </html>
