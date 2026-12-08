@@ -23,29 +23,42 @@ MAX_RADIUS_KM = 500
 @dataclass(frozen=True)
 class ProfileInput:
     company_name: str
+    city: str | None
     description: str | None
     service_types: list[ServiceType]
     base_lat: float
     base_lon: float
     radius_km: int
     phone: str | None
+    is_available: bool = True
 
 
 @dataclass(frozen=True)
 class ProfilePatch:
     company_name: str | None
+    city: str | None
     description: str | None
     service_types: list[ServiceType] | None
     base_lat: float | None
     base_lon: float | None
     radius_km: int | None
     phone: str | None
+    is_available: bool | None
 
 
 @dataclass(frozen=True)
 class VerificationInput:
     phone: str
     documents: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class AdminProfilePatch:
+    city: str | None
+    description: str | None
+    is_available: bool | None
+    rating: float | None
+    reviews_count: int | None
 
 
 def utcnow() -> datetime:
@@ -102,11 +115,13 @@ async def create_profile(
     profile = ExecutorProfile(
         user_id=user.id,
         company_name=payload.company_name,
+        city=(payload.city or "").strip(),
         description=payload.description,
         service_types=[item.value for item in payload.service_types],
         base_lat=payload.base_lat,
         base_lon=payload.base_lon,
         radius_km=payload.radius_km,
+        is_available=payload.is_available,
         phone=payload.phone,
         verification_status=VerificationStatus.none,
     )
@@ -138,10 +153,14 @@ async def update_profile(
     profile.service_types = [item.value for item in service_types]
     if patch.company_name is not None:
         profile.company_name = patch.company_name
+    if patch.city is not None:
+        profile.city = patch.city.strip()
     if patch.description is not None:
         profile.description = patch.description
     if patch.phone is not None:
         profile.phone = patch.phone
+    if patch.is_available is not None:
+        profile.is_available = patch.is_available
     await session.flush()
     return profile
 
@@ -199,6 +218,45 @@ async def review_verification(
         entity_type="executor_profile",
         entity_id=executor_user_id,
         payload={"approved": approved, "reason": reason},
+        ip=ip,
+    )
+    return profile
+
+
+async def update_by_admin(
+    session: AsyncSession,
+    actor: User,
+    executor_user_id: int,
+    patch: AdminProfilePatch,
+    ip: str | None,
+) -> ExecutorProfile:
+    profile = await profiles_repo.get(session, executor_user_id)
+    if profile is None:
+        raise NotFoundError("Профиль исполнителя не найден")
+    payload: dict[str, Any] = {}
+    if patch.city is not None:
+        profile.city = patch.city.strip()
+        payload["city"] = profile.city
+    if patch.description is not None:
+        profile.description = patch.description
+        payload["description"] = profile.description
+    if patch.is_available is not None:
+        profile.is_available = patch.is_available
+        payload["is_available"] = profile.is_available
+    if patch.rating is not None:
+        profile.rating = patch.rating
+        payload["rating"] = profile.rating
+    if patch.reviews_count is not None:
+        profile.reviews_count = patch.reviews_count
+        payload["reviews_count"] = profile.reviews_count
+    await session.flush()
+    await audit_service.record(
+        session,
+        actor=actor,
+        action="executor.profile.update",
+        entity_type="executor_profile",
+        entity_id=executor_user_id,
+        payload=payload,
         ip=ip,
     )
     return profile

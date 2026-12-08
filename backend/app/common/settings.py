@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     timezone: str = "Europe/Moscow"
     api_prefix: str = "/api/v1"
     web_origin: str = "http://localhost:5173"
+    extra_web_origins: str = "http://localhost:4321,http://127.0.0.1:4390,https://za-rulem.org"
 
     database_url: str = "postgresql+asyncpg://zarulem:zarulem@localhost:5432/zarulem"
     db_echo: bool = False
@@ -60,6 +61,11 @@ class Settings(BaseSettings):
     @property
     def city_list(self) -> list[str]:
         return [part.strip() for part in self.cities.split(",") if part.strip()]
+
+    @property
+    def cors_origins(self) -> list[str]:
+        values = [self.web_origin, *self.extra_web_origins.split(",")]
+        return [item.strip() for item in values if item.strip()]
 
     @property
     def session_ttl_seconds(self) -> int:

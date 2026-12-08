@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 from alembic import command
 from app.common.settings import Settings, get_settings
 from app.main import create_app
-from tests.helpers import FakeGateway, FakeMailer, create_request, login
+from tests.helpers import FakeGateway, FakeMailer, create_request, login, make_executor
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 INTEGRATION_URL = os.environ.get("ZARULEM_INTEGRATION_DATABASE_URL")
@@ -125,3 +125,42 @@ async def test_new_request_notifies_nearby_verified_executors(
 
     await create_request(client, service_type="tech_help")
     assert "executor@example.com" in [item["email"] for item in mailer.notifications]
+
+
+async def test_public_catalog_filters_and_sorts_by_distance(
+    postgis_app: tuple[AsyncClient, FakeMailer],
+) -> None:
+    client, mailer = postgis_app
+    admin_headers = await login(client, mailer, "admin@example.com")
+    await make_executor(
+        client,
+        mailer,
+        admin_headers,
+        email="near@example.com",
+        company_name="Рядом",
+        lat=55.75,
+        lon=37.61,
+    )
+    await make_executor(
+        client,
+        mailer,
+        admin_headers,
+        email="far@example.com",
+        company_name="Далеко",
+        lat=56.20,
+        lon=37.90,
+    )
+
+    narrow = await client.get(
+        "/public/executors", params={"lat": 55.76, "lon": 37.62, "radius_km": 20}
+    )
+    assert narrow.status_code == 200, narrow.text
+    assert [item["display_name"] for item in narrow.json()["items"]] == ["Рядом"]
+
+    wide = await client.get(
+        "/public/executors", params={"lat": 55.76, "lon": 37.62, "radius_km": 200}
+    )
+    assert wide.status_code == 200, wide.text
+    items = wide.json()["items"]
+    assert [item["display_name"] for item in items] == ["Рядом", "Далеко"]
+    assert items[0]["distance_km"] < items[1]["distance_km"]

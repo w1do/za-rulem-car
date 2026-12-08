@@ -18,6 +18,7 @@ from app.modules.admin.api.schemas import (
     AdminDisputeItem,
     AdminDisputeList,
     AdminDisputeUpdate,
+    AdminExecutorProfileUpdate,
     AdminPartnerCreate,
     AdminPartnerItem,
     AdminPartnerLinkInput,
@@ -54,8 +55,10 @@ from app.modules.billing.service import stats as billing_stats
 from app.modules.billing.service import subscriptions as subscriptions_service
 from app.modules.billing.service import urgency as urgency_service
 from app.modules.billing.service.plans import PlanInput, PlanPatch
+from app.modules.executors.api.schemas import ExecutorProfileView
 from app.modules.executors.enums import VerificationStatus
 from app.modules.executors.service import profiles as profiles_service
+from app.modules.executors.service.profiles import AdminProfilePatch
 from app.modules.identity.enums import Role
 from app.modules.identity.models import User
 from app.modules.identity.service import users as users_service
@@ -685,6 +688,39 @@ async def verify_executor(
         ip,
     )
     return ExecutorVerificationResult.from_profile(profile)
+
+
+@router.patch(
+    "/executors/{executor_user_id}/profile",
+    response_model=ExecutorProfileView,
+    summary="Изменить профиль исполнителя",
+    description=(
+        "Правит город, описание, доступность и рейтинг профиля: без доступности исполнитель "
+        "пропадает из публичного каталога. Действие пишется в аудит."
+    ),
+    responses=error_responses(401, 403, 404, 422),
+)
+async def update_executor_profile(
+    executor_user_id: ExecutorUserId,
+    payload: AdminExecutorProfileUpdate,
+    session: SessionDep,
+    admin: AdminUser,
+    ip: ClientIp,
+) -> ExecutorProfileView:
+    profile = await profiles_service.update_by_admin(
+        session,
+        admin,
+        executor_user_id,
+        AdminProfilePatch(
+            city=payload.city,
+            description=payload.description,
+            is_available=payload.is_available,
+            rating=payload.rating,
+            reviews_count=payload.reviews_count,
+        ),
+        ip,
+    )
+    return ExecutorProfileView.from_profile(profile)
 
 
 @router.post(

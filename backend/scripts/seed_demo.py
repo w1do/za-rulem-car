@@ -190,15 +190,24 @@ async def _ensure_profile(
 ) -> tuple[ExecutorProfile, bool]:
     profile = await session.get(ExecutorProfile, executor.id)
     if profile is not None:
+        if not profile.city:
+            profile.city = "Москва"
+        if profile.rating is None:
+            profile.rating = 4.8
+            profile.reviews_count = max(profile.reviews_count, 12)
+        await session.flush()
         return profile, False
     profile = ExecutorProfile(
         user_id=executor.id,
         company_name="Топливо 24",
+        city="Москва",
         description="Доставка дизельного топлива и бензина, техпомощь на дороге. Две бригады.",
         service_types=[ServiceType.fuel_delivery.value, ServiceType.tech_help.value],
         base_lat=55.7550,
         base_lon=37.6200,
         radius_km=80,
+        rating=4.8,
+        reviews_count=12,
         phone="+7 999 000-11-22",
         documents=[{"kind": "passport", "url": "https://files.za-rulem.org/demo/passport.pdf"}],
         verification_status=VerificationStatus.approved,

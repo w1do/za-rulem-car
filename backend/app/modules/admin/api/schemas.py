@@ -482,6 +482,20 @@ class VerifyExecutorPayload(BaseModel):
     )
 
 
+class AdminExecutorProfileUpdate(BaseModel):
+    city: str | None = Field(default=None, max_length=128, description="Город базы")
+    description: str | None = Field(default=None, max_length=2000, description="Описание услуг")
+    is_available: bool | None = Field(
+        default=None, description="Показывать исполнителя в каталоге"
+    )
+    rating: float | None = Field(
+        default=None, ge=0, le=5, description="Рейтинг от 0 до 5 для каталога"
+    )
+    reviews_count: int | None = Field(
+        default=None, ge=0, description="Сколько отзывов учтено в рейтинге"
+    )
+
+
 class ExecutorVerificationResult(BaseModel):
     user_id: int = Field(description="Идентификатор исполнителя")
     verification_status: str = Field(description="Итоговый статус верификации")

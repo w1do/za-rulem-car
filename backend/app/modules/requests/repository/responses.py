@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.dates import local_day_expression, session_period
 from app.modules.requests.enums import ResponseStatus
-from app.modules.requests.models import Response
+from app.modules.requests.models import Response, ServiceRequest
 
 
 async def add(session: AsyncSession, response: Response) -> Response:
@@ -64,6 +64,32 @@ async def by_executor_for_requests(
         .where(Response.request_id.in_(request_ids))
     )
     return {response.request_id: response for response in rows.unique().all()}
+
+
+async def list_for_executor(
+    session: AsyncSession, executor_user_id: int
+) -> list[tuple[Response, ServiceRequest]]:
+    rows = await session.execute(
+        select(Response, ServiceRequest)
+        .join(ServiceRequest, ServiceRequest.id == Response.request_id)
+        .where(Response.executor_user_id == executor_user_id)
+        .order_by(Response.created_at.desc(), Response.id.desc())
+    )
+    return [(response, request) for response, request in rows]
+
+
+async def accepted_counts_by_executor(
+    session: AsyncSession, user_ids: list[int]
+) -> dict[int, int]:
+    if not user_ids:
+        return {}
+    rows = await session.execute(
+        select(Response.executor_user_id, func.count())
+        .where(Response.executor_user_id.in_(user_ids))
+        .where(Response.status == ResponseStatus.accepted)
+        .group_by(Response.executor_user_id)
+    )
+    return {int(user_id): int(count) for user_id, count in rows}
 
 
 async def daily_counts_between(

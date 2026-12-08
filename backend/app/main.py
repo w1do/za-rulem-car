@@ -13,6 +13,8 @@ from app.common.settings import Settings, get_settings
 from app.modules.admin.api.router import router as admin_router
 from app.modules.billing.api.router import router as billing_router
 from app.modules.billing.service.w1do import W1doGateway
+from app.modules.executors.api.me import router as executor_me_router
+from app.modules.executors.api.public import router as public_executors_router
 from app.modules.executors.api.router import router as executor_router
 from app.modules.identity.api.router import router as identity_router
 from app.modules.partners.api.public import router as partners_router
@@ -22,7 +24,8 @@ from app.modules.requests.api.public import router as public_requests_router
 API_DESCRIPTION = """
 API маркетплейса заявок на доставку топлива и техпомощь для za-rulem.org.
 
-* Публичные маршруты `/public/*` работают без входа: карта заявок, партнёры, баннеры.
+* Публичные маршруты `/public/*` работают без входа: карта заявок, партнёры, баннеры,
+  каталог исполнителей.
 * Вход — одноразовая ссылка на почту, затем `Authorization: Bearer` или httpOnly-cookie.
 * Полные данные заявок доступны только верифицированному исполнителю с активной подпиской.
 * Деньги — целые копейки в полях `*_minor`; подписка активируется только подтверждённым
@@ -33,6 +36,7 @@ OPENAPI_TAGS = [
     {"name": "Аутентификация", "description": "Вход по одноразовой ссылке и сессии"},
     {"name": "Публичные заявки", "description": "Карта заявок и создание заявки без входа"},
     {"name": "Партнёры и реклама", "description": "Карточки партнёров, баннеры, переходы"},
+    {"name": "Публичный каталог исполнителей", "description": "Каталог и карточка исполнителя"},
     {"name": "Кабинет клиента", "description": "Свои заявки, отклики, срочность, споры"},
     {"name": "Кабинет исполнителя", "description": "Профиль, верификация, лента, отклики"},
     {"name": "Тарифы и оплата", "description": "Планы, checkout подписки, вебхуки шлюза"},
@@ -70,7 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=[resolved.web_origin],
+        allow_origins=resolved.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -81,8 +85,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         identity_router,
         public_requests_router,
         partners_router,
+        public_executors_router,
         client_router,
         executor_router,
+        executor_me_router,
         billing_router,
         admin_router,
     ):

@@ -115,6 +115,9 @@ async def make_executor(
     admin_headers: dict[str, str],
     *,
     email: str = "executor@example.com",
+    company_name: str = "Топливо 24",
+    city: str | None = None,
+    service_types: list[str] | None = None,
     lat: float = 55.75,
     lon: float = 37.61,
     radius_km: int = 50,
@@ -123,9 +126,10 @@ async def make_executor(
     created = await client.post(
         "/executor/profile",
         json={
-            "company_name": "Топливо 24",
+            "company_name": company_name,
+            "city": city,
             "description": "Доставка дизеля и бензина",
-            "service_types": ["fuel_delivery", "tech_help"],
+            "service_types": service_types or ["fuel_delivery", "tech_help"],
             "base_lat": lat,
             "base_lon": lon,
             "radius_km": radius_km,

@@ -54,12 +54,14 @@ async def create_profile(
         settings,
         ProfileInput(
             company_name=payload.company_name,
+            city=payload.city,
             description=payload.description,
             phone=payload.phone,
             service_types=list(payload.service_types),
             base_lat=payload.base_lat,
             base_lon=payload.base_lon,
             radius_km=payload.radius_km,
+            is_available=payload.is_available,
         ),
     )
     return ExecutorProfileView.from_profile(profile)
@@ -87,6 +89,7 @@ async def update_profile(
         settings,
         ProfilePatch(
             company_name=payload.company_name,
+            city=payload.city,
             description=payload.description,
             phone=payload.phone,
             service_types=(
@@ -95,6 +98,7 @@ async def update_profile(
             base_lat=payload.base_lat,
             base_lon=payload.base_lon,
             radius_km=payload.radius_km,
+            is_available=payload.is_available,
         ),
     )
     return ExecutorProfileView.from_profile(profile)
