@@ -1,0 +1,163 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import ApiError from '@/components/api/ApiError.astro';
+import { formString, safeNextPath } from '@/lib/api/forms';
+import { isApiError } from '@/lib/api/errors';
+import { apiNotice } from '@/lib/api/notices';
+import type { ApiNotice } from '@/lib/api/notices';
+import { getServerApi } from '@/lib/api/server';
+import { getSiteEnv } from '@/lib/env';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+/**
+ * `/login` — вход по одноразовой ссылке. POST просит ссылку у API и показывает
+ * «письмо отправлено»; сам токен приходит на почту (в dev — в лог API).
+ */
+const nextPath = safeNextPath(Astro.url.searchParams.get('next')) ?? routes.account();
+let sent = false;
+let email = '';
+let errorMessage: string | null = null;
+let notice: ApiNotice | null = null;
+let rateLimited = false;
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  email = formString(data, 'email') ?? '';
+  try {
+    await getServerApi().requestMagicLink(email);
+    sent = true;
+    Astro.cookies.set('zr_next', nextPath, {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: getSiteEnv().siteUrl.startsWith('https://'),
+      maxAge: 900,
+    });
+  } catch (error) {
+    if (isApiError(error)) {
+      if (error.status === 429) {
+        rateLimited = true;
+        errorMessage =
+          error.retryAfterSeconds === null
+            ? 'Слишком много запросов. Подождите час и попробуйте снова.'
+            : `Слишком много запросов. Повторите через ${String(error.retryAfterSeconds)} с.`;
+      } else if (error.status === 422) {
+        errorMessage = error.fieldErrors['email'] ?? 'Проверьте адрес почты.';
+      } else if (error.isTransport || error.status >= 500) {
+        notice = apiNotice(error, routes.login());
+      } else {
+        errorMessage = error.message;
+      }
+    } else {
+      errorMessage = 'Не удалось отправить ссылку. Проверьте соединение.';
+    }
+  }
+}
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Вход', path: routes.login() },
+];
+---
+
+<PageLayout
+  title="Вход в кабинет — За Рулём"
+  description="Вход по ссылке на почту: без пароля. Ссылка действует 15 минут и открывает кабинет клиента или исполнителя."
+  canonical={routes.login()}
+  noindex
+  breadcrumbs={breadcrumbs}
+  h1="Вход в кабинет"
+  lead="Введите почту — пришлём одноразовую ссылку. Пароль не нужен."
+>
+  {
+    notice !== null ? (
+      <ApiError notice={notice} />
+    ) : sent ? (
+      <div class="login-sent" role="status">
+        <h2>Письмо отправлено</h2>
+        <p>
+          Если адрес <strong>{email}</strong> зарегистрирован, ссылка для входа уже в пути. Она действует
+          15 минут и срабатывает один раз.
+        </p>
+        <p class="muted">Проверьте папку «Спам», если письма нет.</p>
+        <p><a href={routes.login()}>Отправить на другой адрес</a></p>
+      </div>
+    ) : (
+      <form class="login-form" method="POST" action={routes.login()}>
+        <input type="hidden" name="next" value={nextPath} />
+        <label class="login-form__field">
+          <span>Почта</span>
+          <input
+            type="email"
+            name="email"
+            autocomplete="email"
+            required
+            value={email}
+            placeholder="you@example.ru"
+            aria-invalid={errorMessage !== null}
+          />
+        </label>
+        {errorMessage !== null ? (
+          <p class="login-form__error" role="alert">
+            {errorMessage}
+            {rateLimited ? ' Повторная ссылка придёт не раньше, чем закончится лимит.' : null}
+          </p>
+        ) : null}
+        <button class="login-form__submit" type="submit">Получить ссылку</button>
+        <p class="login-form__hint">
+          Заявку можно оставить и без входа — но тогда отклики не сохранятся в кабинете.
+        </p>
+      </form>
+    )
+  }
+</PageLayout>
+
+<style>
+  .login-form,
+  .login-sent {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 520px;
+  }
+
+  .login-form__field {
+    display: grid;
+    gap: var(--space-1);
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .login-form input {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font: inherit;
+  }
+
+  .login-form__submit {
+    justify-self: start;
+    padding: var(--space-3) var(--space-6);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .login-form__error {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: #fdecec;
+    color: #9b1c1c;
+    font-weight: 600;
+  }
+
+  .login-form__hint,
+  .muted {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+</style>

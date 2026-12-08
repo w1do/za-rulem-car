@@ -1,0 +1,736 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import ApiError from '@/components/api/ApiError.astro';
+import EmptyState from '@/components/api/EmptyState.astro';
+import SubscriptionCheckout from '@/components/api/SubscriptionCheckout';
+import Badge from '@/components/ui/Badge.astro';
+import { cabinetGate, hasActiveSubscription } from '@/lib/api/cabinet';
+import { isApiError } from '@/lib/api/errors';
+import {
+  formBoolean,
+  formNumber,
+  formString,
+  parsePriceMinor,
+} from '@/lib/api/forms';
+import {
+  formatDateTime,
+  formatMoneyMinor,
+  requestStatusTone,
+  REQUEST_STATUS_LABELS,
+  RESPONSE_STATUS_LABELS,
+  responseStatusTone,
+  serviceLabel,
+  urgencyLabel,
+  VERIFICATION_LABELS,
+} from '@/lib/api/labels';
+import { actionErrorMessage, apiNotice } from '@/lib/api/notices';
+import type { ApiNotice } from '@/lib/api/notices';
+import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
+import type {
+  ExecutorProfile,
+  ExecutorProfileInput,
+  ExecutorRequestList,
+  ExecutorResponseList,
+  ExecutorSubscription,
+  Me,
+  PlanList,
+  ServiceType,
+} from '@/lib/api/types';
+import { getSiteEnv } from '@/lib/env';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+/** `/cabinet` — кабинет исполнителя: профиль, верификация, подписка, лента и история откликов. */
+const token = sessionTokenFrom(Astro.cookies);
+if (token === null) {
+  return Astro.redirect(`${routes.login()}?next=${encodeURIComponent(routes.cabinet())}`, 303);
+}
+
+let api: ReturnType<typeof getServerApi> | null = null;
+let notice: ApiNotice | null = null;
+try {
+  api = getServerApi(token);
+} catch (error) {
+  notice = apiNotice(error, routes.cabinet());
+}
+
+function toServiceTypes(data: FormData): readonly ServiceType[] {
+  return data
+    .getAll('service_types')
+    .filter((value): value is string => typeof value === 'string')
+    .filter((value): value is ServiceType => value === 'fuel_delivery' || value === 'tech_help');
+}
+
+function profileInput(data: FormData): ExecutorProfileInput {
+  return {
+    company_name: formString(data, 'company_name') ?? '',
+    city: formString(data, 'city'),
+    description: formString(data, 'description'),
+    phone: formString(data, 'phone'),
+    service_types: toServiceTypes(data),
+    base_lat: formNumber(data, 'base_lat') ?? Number.NaN,
+    base_lon: formNumber(data, 'base_lon') ?? Number.NaN,
+    radius_km: formNumber(data, 'radius_km') ?? Number.NaN,
+    is_available: formBoolean(data, 'is_available'),
+  };
+}
+
+let actionError: string | null = null;
+
+if (Astro.request.method === 'POST' && api !== null) {
+  const data = await Astro.request.formData();
+  const action = formString(data, 'action');
+  try {
+    if (action === 'create-profile') {
+      await api.createExecutorProfile(profileInput(data));
+      return Astro.redirect(`${routes.cabinet()}?ok=profile`, 303);
+    }
+    if (action === 'update-profile') {
+      await api.updateExecutorProfile(profileInput(data));
+      return Astro.redirect(`${routes.cabinet()}?ok=profile`, 303);
+    }
+    if (action === 'verification') {
+      const phone = formString(data, 'phone') ?? '';
+      const documentUrl = formString(data, 'document_url') ?? '';
+      const documentKind = formString(data, 'document_kind') ?? 'passport';
+      await api.submitVerification({ phone, documents: [{ kind: documentKind, url: documentUrl }] });
+      return Astro.redirect(`${routes.cabinet()}?ok=verification`, 303);
+    }
+    if (action === 'respond') {
+      const requestId = formNumber(data, 'request_id');
+      const message = formString(data, 'message') ?? '';
+      const priceMinor = parsePriceMinor(formString(data, 'price_rub'));
+      if (requestId === null) throw new Error('Не выбрана заявка');
+      if (priceMinor === null) throw new Error('Укажите цену числом (например, 4500)');
+      await api.respondToRequest(requestId, { message, price_minor: priceMinor });
+      return Astro.redirect(`${routes.cabinet()}?ok=response`, 303);
+    }
+    if (action === 'withdraw') {
+      const responseId = formNumber(data, 'response_id');
+      if (responseId === null) throw new Error('Не выбран отклик');
+      await api.withdrawResponse(responseId);
+      return Astro.redirect(`${routes.cabinet()}?ok=withdrawn`, 303);
+    }
+    actionError = 'Неизвестное действие. Обновите страницу.';
+  } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      Astro.cookies.delete(getSiteEnv().apiSessionCookie, { path: '/' });
+      return Astro.redirect(`${routes.login()}?next=${encodeURIComponent(routes.cabinet())}`, 303);
+    }
+    actionError = error instanceof Error && !isApiError(error) ? error.message : actionErrorMessage(error);
+  }
+}
+
+let me: Me | null = null;
+let profile: ExecutorProfile | null = null;
+let subscription: ExecutorSubscription | null = null;
+let plans: PlanList | null = null;
+let requests: ExecutorRequestList | null = null;
+let responses: ExecutorResponseList | null = null;
+let feedNotice: ApiNotice | null = null;
+
+if (api !== null) {
+  try {
+    me = await api.me();
+    profile = await api.executorProfile().catch((error: unknown) => {
+      if (isApiError(error) && error.status === 404) return null;
+      throw error;
+    });
+    subscription = await api.executorSubscription();
+    plans = await api.plans().catch(() => null);
+
+    if (cabinetGate(profile, subscription) === 'ready') {
+      try {
+        [requests, responses] = await Promise.all([api.executorRequests(), api.myResponses()]);
+      } catch (error) {
+        feedNotice = apiNotice(error, routes.cabinet());
+      }
+    }
+  } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      Astro.cookies.delete(getSiteEnv().apiSessionCookie, { path: '/' });
+      return Astro.redirect(`${routes.login()}?next=${encodeURIComponent(routes.cabinet())}`, 303);
+    }
+    notice = apiNotice(error, routes.cabinet());
+  }
+}
+
+const okRaw = Astro.url.searchParams.get('ok');
+const actionOk =
+  okRaw === 'profile'
+    ? 'Профиль сохранён.'
+    : okRaw === 'verification'
+      ? 'Документы отправлены на проверку.'
+      : okRaw === 'response'
+        ? 'Отклик отправлен клиенту.'
+        : okRaw === 'withdrawn'
+          ? 'Отклик отозван.'
+          : null;
+
+const gate = cabinetGate(profile, subscription);
+const serviceOptions: readonly ServiceType[] = ['fuel_delivery', 'tech_help'];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Кабинет исполнителя', path: routes.cabinet() },
+];
+---
+
+<PageLayout
+  title="Кабинет исполнителя — За Рулём"
+  description="Профиль исполнителя, верификация, подписка и лента заявок."
+  canonical={null}
+  noindex
+  breadcrumbs={breadcrumbs}
+  h1="Кабинет исполнителя"
+  lead={me === null ? null : `Вы вошли как ${me.email}`}
+>
+  <div class="cabinet-nav">
+    <a href={routes.account()}>Кабинет клиента</a>
+    <a href={routes.request()}>Новая заявка</a>
+    <form method="POST" action="/auth/logout">
+      <button class="cabinet-nav__logout" type="submit">Выйти</button>
+    </form>
+  </div>
+
+  {actionOk !== null ? <p class="flash" role="status">{actionOk}</p> : null}
+  {actionError !== null ? <p class="flash flash--error" role="alert">{actionError}</p> : null}
+
+  {
+    notice !== null ? (
+      <ApiError notice={notice} />
+    ) : (
+      <>
+        <section class="cabinet-section">
+          <h2>Профиль</h2>
+          {profile === null ? (
+            <form class="cabinet-form" method="POST" action={routes.cabinet()}>
+              <input type="hidden" name="action" value="create-profile" />
+              <div class="cabinet-form__grid">
+                <label class="cabinet-form__field">
+                  <span>Название компании или ИП</span>
+                  <input type="text" name="company_name" required minlength={2} maxlength={255} />
+                </label>
+                <label class="cabinet-form__field">
+                  <span>Город базы</span>
+                  <input type="text" name="city" maxlength={128} placeholder="Москва" />
+                </label>
+                <label class="cabinet-form__field">
+                  <span>Телефон для клиента</span>
+                  <input type="tel" name="phone" minlength={5} maxlength={32} />
+                </label>
+                <label class="cabinet-form__field">
+                  <span>Радиус выезда, км</span>
+                  <input type="number" name="radius_km" min={1} max={500} value={50} required />
+                </label>
+                <label class="cabinet-form__field">
+                  <span>Широта базы</span>
+                  <input type="text" name="base_lat" inputmode="decimal" placeholder="55.7558" required />
+                </label>
+                <label class="cabinet-form__field">
+                  <span>Долгота базы</span>
+                  <input type="text" name="base_lon" inputmode="decimal" placeholder="37.6173" required />
+                </label>
+                <label class="cabinet-form__field cabinet-form__field--wide">
+                  <span>Описание и парк</span>
+                  <textarea name="description" rows={3} maxlength={2000} />
+                </label>
+              </div>
+              <fieldset class="cabinet-form__services">
+                <legend>Услуги</legend>
+                {serviceOptions.map((type) => (
+                  <label class="cabinet-form__check">
+                    <input type="checkbox" name="service_types" value={type} />
+                    <span>{serviceLabel(type)}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <label class="cabinet-form__check">
+                <input type="checkbox" name="is_available" checked />
+                <span>Принимаю новые заявки</span>
+              </label>
+              <button class="button-primary" type="submit">Создать профиль исполнителя</button>
+            </form>
+          ) : (
+            <>
+              <dl class="cabinet-facts">
+                <div>
+                  <dt>Компания</dt>
+                  <dd>{profile.company_name}</dd>
+                </div>
+                <div>
+                  <dt>Город</dt>
+                  <dd>{profile.city}</dd>
+                </div>
+                <div>
+                  <dt>Услуги</dt>
+                  <dd>{profile.service_types.map((type) => serviceLabel(type)).join(' · ')}</dd>
+                </div>
+                <div>
+                  <dt>Радиус</dt>
+                  <dd>{profile.radius_km} км</dd>
+                </div>
+                <div>
+                  <dt>Рейтинг</dt>
+                  <dd>{profile.rating === null ? 'нет оценок' : profile.rating.toFixed(1)}</dd>
+                </div>
+                <div>
+                  <dt>Верификация</dt>
+                  <dd>
+                    <Badge tone={profile.verification_status === 'approved' ? 'accent' : 'muted'}>
+                      {VERIFICATION_LABELS[profile.verification_status]}
+                    </Badge>
+                  </dd>
+                </div>
+              </dl>
+              {profile.verification_reason !== null ? (
+                <p class="flash flash--error">Причина отказа: {profile.verification_reason}</p>
+              ) : null}
+              <details class="cabinet-details">
+                <summary>Изменить профиль</summary>
+                <form class="cabinet-form" method="POST" action={routes.cabinet()}>
+                  <input type="hidden" name="action" value="update-profile" />
+                  <div class="cabinet-form__grid">
+                    <label class="cabinet-form__field">
+                      <span>Название компании или ИП</span>
+                      <input type="text" name="company_name" required minlength={2} maxlength={255} value={profile.company_name} />
+                    </label>
+                    <label class="cabinet-form__field">
+                      <span>Город базы</span>
+                      <input type="text" name="city" maxlength={128} value={profile.city} />
+                    </label>
+                    <label class="cabinet-form__field">
+                      <span>Телефон для клиента</span>
+                      <input type="tel" name="phone" minlength={5} maxlength={32} value={profile.phone ?? ''} />
+                    </label>
+                    <label class="cabinet-form__field">
+                      <span>Радиус выезда, км</span>
+                      <input type="number" name="radius_km" min={1} max={500} value={profile.radius_km} required />
+                    </label>
+                    <label class="cabinet-form__field">
+                      <span>Широта базы</span>
+                      <input type="text" name="base_lat" inputmode="decimal" value={String(profile.base_lat)} required />
+                    </label>
+                    <label class="cabinet-form__field">
+                      <span>Долгота базы</span>
+                      <input type="text" name="base_lon" inputmode="decimal" value={String(profile.base_lon)} required />
+                    </label>
+                    <label class="cabinet-form__field cabinet-form__field--wide">
+                      <span>Описание и парк</span>
+                      <textarea name="description" rows={3} maxlength={2000} value={profile.description ?? ''} />
+                    </label>
+                  </div>
+                  <fieldset class="cabinet-form__services">
+                    <legend>Услуги</legend>
+                    {serviceOptions.map((type) => (
+                      <label class="cabinet-form__check">
+                        <input
+                          type="checkbox"
+                          name="service_types"
+                          value={type}
+                          checked={profile.service_types.includes(type)}
+                        />
+                        <span>{serviceLabel(type)}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label class="cabinet-form__check">
+                    <input type="checkbox" name="is_available" checked={profile.is_available} />
+                    <span>Принимаю новые заявки</span>
+                  </label>
+                  <button class="button-primary" type="submit">Сохранить профиль</button>
+                </form>
+              </details>
+            </>
+          )}
+        </section>
+
+        {profile !== null && profile.verification_status !== 'approved' ? (
+          <section class="cabinet-section">
+            <h2>Верификация</h2>
+            {profile.verification_status === 'pending' ? (
+              <p class="muted">Документы на проверке. Пока проверка не пройдена, лента заявок закрыта.</p>
+            ) : (
+              <>
+                <p class="muted">
+                  Пришлите телефон и ссылку на документ (паспорт, СТС или ИНН) — модератор проверит профиль.
+                </p>
+                <form class="cabinet-form" method="POST" action={routes.cabinet()}>
+                  <input type="hidden" name="action" value="verification" />
+                  <div class="cabinet-form__grid">
+                    <label class="cabinet-form__field">
+                      <span>Телефон для связи</span>
+                      <input type="tel" name="phone" minlength={5} maxlength={32} required value={profile.phone ?? ''} />
+                    </label>
+                    <label class="cabinet-form__field">
+                      <span>Тип документа</span>
+                      <select name="document_kind">
+                        <option value="passport">Паспорт</option>
+                        <option value="sts">СТС</option>
+                        <option value="inn">ИНН</option>
+                      </select>
+                    </label>
+                    <label class="cabinet-form__field cabinet-form__field--wide">
+                      <span>Ссылка на скан документа</span>
+                      <input type="url" name="document_url" required placeholder="https://" />
+                    </label>
+                  </div>
+                  <button class="button-primary" type="submit">Отправить на проверку</button>
+                </form>
+              </>
+            )}
+          </section>
+        ) : null}
+
+        <section class="cabinet-section">
+          <h2>Подписка</h2>
+          <p>
+            Статус:{' '}
+            <strong>
+              {subscription === null
+                ? 'нет данных'
+                : subscription.status === 'active'
+                  ? 'активна'
+                  : subscription.status === 'past_due'
+                    ? 'ожидает оплаты'
+                    : subscription.status === 'expired'
+                      ? 'истекла'
+                      : subscription.status === 'canceled'
+                        ? 'отменена'
+                        : 'не оформлена'}
+            </strong>
+            {subscription?.plan_code !== null && subscription?.plan_code !== undefined
+              ? ` · тариф ${subscription.plan_code}`
+              : ''}
+            {subscription?.expires_at !== null && subscription?.expires_at !== undefined
+              ? ` · до ${formatDateTime(subscription.expires_at)}`
+              : ''}
+          </p>
+          {!hasActiveSubscription(subscription) ? (
+            <p class="flash flash--error">
+              Без активной подписки лента заявок и отклики закрыты (402). Выберите тариф и оформите подписку —
+              доступ откроется после подтверждения платежа.
+            </p>
+          ) : null}
+          {plans !== null && plans.items.length > 0 ? (
+            <ul class="plans">
+              {plans.items.filter((plan) => plan.is_active).map((plan) => (
+                <li class="plan">
+                  <strong>{plan.name}</strong>
+                  <span>{formatMoneyMinor(plan.price_minor)}</span>
+                  <span class="muted">{plan.interval === 'year' ? 'в год' : 'в месяц'}</span>
+                  <span class="muted">{plan.features.join(' · ')}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!hasActiveSubscription(subscription) && plans !== null && plans.items.some((plan) => plan.is_active) ? (
+            <SubscriptionCheckout plans={plans.items.filter((plan) => plan.is_active)} client:visible />
+          ) : null}
+        </section>
+
+        {gate === 'ready' ? (
+          <>
+            <section class="cabinet-section">
+              <h2>Заявки в пуле</h2>
+              {feedNotice !== null ? (
+                <ApiError notice={feedNotice} />
+              ) : requests === null || requests.items.length === 0 ? (
+                <p class="muted">Свободных заявок сейчас нет. Обновите страницу через несколько минут.</p>
+              ) : (
+                <ul class="requests">
+                  {requests.items.map((request) => (
+                    <li class="request">
+                      <div class="request__head">
+                        <strong>Заявка №{request.id}</strong>
+                        <Badge tone={requestStatusTone(request.status)}>
+                          {REQUEST_STATUS_LABELS[request.status]}
+                        </Badge>
+                      </div>
+                      <p class="request__meta">
+                        {serviceLabel(request.service_type)} · {urgencyLabel(request.urgency)} ·{' '}
+                        {formatDateTime(request.created_at)} · {request.responses_count} откликов
+                      </p>
+                      <p>{request.contact_name}, {request.contact_phone}</p>
+                      <p class="muted">Точка: {request.lat.toFixed(4)}, {request.lon.toFixed(4)}</p>
+                      {request.comment !== null ? <p class="request__comment">{request.comment}</p> : null}
+                      {request.my_response_id !== null ? (
+                        <div class="request__mine">
+                          <p>
+                            Ваш отклик: {formatMoneyMinor(request.my_response_price_minor)} — клиент ещё не ответил.
+                          </p>
+                          <form method="POST" action={routes.cabinet()}>
+                            <input type="hidden" name="action" value="withdraw" />
+                            <input type="hidden" name="response_id" value={String(request.my_response_id)} />
+                            <button class="button-secondary" type="submit">Отозвать отклик</button>
+                          </form>
+                        </div>
+                      ) : (
+                        <form class="respond-form" method="POST" action={routes.cabinet()}>
+                          <input type="hidden" name="action" value="respond" />
+                          <input type="hidden" name="request_id" value={String(request.id)} />
+                          <label class="cabinet-form__field">
+                            <span>Сообщение клиенту</span>
+                            <textarea name="message" rows={2} required maxlength={2000} placeholder="Когда приедете и что входит в цену" />
+                          </label>
+                          <label class="cabinet-form__field">
+                            <span>Цена, ₽</span>
+                            <input type="text" name="price_rub" inputmode="decimal" required placeholder="4500" />
+                          </label>
+                          <button class="button-primary" type="submit">Откликнуться</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section class="cabinet-section">
+              <h2>История откликов</h2>
+              {responses === null || responses.items.length === 0 ? (
+                <p class="muted">Вы ещё не откликались на заявки.</p>
+              ) : (
+                <ul class="responses">
+                  {responses.items.map((response) => (
+                    <li class="response-row">
+                      <span>Заявка №{response.request_id}</span>
+                      <span class="muted">{serviceLabel(response.request_service_type)}</span>
+                      <span>{formatMoneyMinor(response.price_minor)}</span>
+                      <Badge tone={responseStatusTone(response.status)}>
+                        {RESPONSE_STATUS_LABELS[response.status]}
+                      </Badge>
+                      <span class="muted">{formatDateTime(response.created_at)}</span>
+                      {response.status === 'pending' ? (
+                        <form method="POST" action={routes.cabinet()}>
+                          <input type="hidden" name="action" value="withdraw" />
+                          <input type="hidden" name="response_id" value={String(response.id)} />
+                          <button class="button-secondary" type="submit">Отозвать</button>
+                        </form>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        ) : (
+          <section class="cabinet-section">
+            <h2>Лента заявок закрыта</h2>
+            {gate === 'no_profile' ? (
+              <EmptyState
+                title="Сначала создайте профиль"
+                message="Профиль нужен, чтобы клиенты видели компанию, город и услуги в каталоге."
+              />
+            ) : gate === 'verification' ? (
+              <p class="flash flash--error">
+                Лента заявок и отклики доступны после верификации (403). Отправьте документы — модератор
+                проверит профиль.
+              </p>
+            ) : (
+              <p class="flash flash--error">
+                Для ленты заявок и откликов нужна активная подписка (402). Оформите тариф или уточните
+                условия у поддержки.
+              </p>
+            )}
+          </section>
+        )}
+      </>
+    )
+  }
+</PageLayout>
+
+<style>
+  .cabinet-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .cabinet-nav a {
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .cabinet-nav__logout {
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .cabinet-section {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .cabinet-form {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 860px;
+  }
+
+  .cabinet-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .cabinet-form__field {
+    display: grid;
+    gap: var(--space-1);
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .cabinet-form__field--wide {
+    grid-column: 1 / -1;
+  }
+
+  .cabinet-form input,
+  .cabinet-form select,
+  .cabinet-form textarea {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  .cabinet-form__services {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .cabinet-form__check {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--color-text);
+  }
+
+  .cabinet-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .cabinet-facts dt {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  .cabinet-facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .cabinet-details summary {
+    cursor: pointer;
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .flash {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .flash--error {
+    background: #fdecec;
+    color: #9b1c1c;
+  }
+
+  .plans,
+  .requests,
+  .responses {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .plan,
+  .request,
+  .response-row {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .plan {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    align-items: center;
+  }
+
+  .request__head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .request__meta {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+
+  .request__comment {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+  }
+
+  .request__mine,
+  .respond-form {
+    display: grid;
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px dashed var(--color-border);
+  }
+
+  .response-row {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    align-items: center;
+  }
+
+  .button-primary,
+  .button-secondary {
+    justify-self: start;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+  }
+
+  .button-primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .button-secondary {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+
+  .muted {
+    color: var(--color-muted);
+  }
+</style>

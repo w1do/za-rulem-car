@@ -1,0 +1,52 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Card from '@/components/ui/Card.astro';
+import { formatDistance, formatRating, serviceLabel } from '@/lib/api/labels';
+import type { ExecutorItem } from '@/lib/api/types';
+import { routes } from '@/lib/routes';
+
+export interface Props {
+  executor: ExecutorItem;
+}
+
+const { executor } = Astro.props;
+const distance = formatDistance(executor.distance_km);
+---
+
+<Card href={routes.driver(executor.id)} title={executor.display_name}>
+  <p class="executor-card__city">{executor.city}</p>
+  <p class="executor-card__services">
+    {executor.service_types.map((type) => serviceLabel(type)).join(' · ')}
+  </p>
+  <p class="executor-card__stats">
+    <span>★ {formatRating(executor.rating)}</span>
+    <span>{executor.reviews_count} отзывов</span>
+    <span>{executor.deals_count} заказов</span>
+  </p>
+  <p class="executor-card__meta">
+    <Badge tone={executor.is_available ? 'accent' : 'muted'}>
+      {executor.is_available ? 'Принимает заявки' : 'Занят'}
+    </Badge>
+    {distance !== null ? <Badge tone="neutral">{distance}</Badge> : null}
+  </p>
+</Card>
+
+<style>
+  .executor-card__city {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .executor-card__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    font-size: 14px;
+  }
+
+  .executor-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+</style>

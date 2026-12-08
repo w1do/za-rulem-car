@@ -346,6 +346,27 @@ export function driversPageMeta(): PageMeta {
   };
 }
 
+/** `/{city}/drivers` — каталог исполнителей города (закрывает старые URL). */
+export function cityDriversPageMeta(city: City): PageMeta {
+  const name = cityLabel(city);
+  return {
+    title: `Доставка топлива и техпомощь в городе ${name} — исполнители`,
+    description: `Исполнители доставки топлива и техпомощи в городе ${name}: рейтинг, отзывы, радиус выезда. Оставьте заявку — ближайший экипаж откликнется.`,
+    h1: `Доставка топлива в городе ${name}`,
+  };
+}
+
+/** `/drivers/{id}` — карточка исполнителя каталога. */
+export function executorPageMeta(name: string, city: string, description: string | null): PageMeta {
+  return {
+    title: `${name} — доставка топлива и техпомощь в городе ${city}`,
+    description:
+      description ??
+      `${name}: доставка топлива и техпомощь в городе ${city}. Рейтинг, отзывы и заявка онлайн.`,
+    h1: name,
+  };
+}
+
 export function avtopomoshchPageMeta(): PageMeta {
   return {
     title: 'Автопомощь на дороге в Тюмени — карта вызовов 24/7',

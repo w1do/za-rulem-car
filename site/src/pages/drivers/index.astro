@@ -1,10 +1,26 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
+import ApiError from '@/components/api/ApiError.astro';
+import CatalogFilters from '@/components/api/CatalogFilters.astro';
+import EmptyState from '@/components/api/EmptyState.astro';
+import ExecutorCard from '@/components/api/ExecutorCard.astro';
 import Block from '@/components/pages/Block.astro';
 import FaqList from '@/components/pages/FaqList.astro';
 import FuelDeliveryCalculator from '@/components/pages/FuelDeliveryCalculator';
 import { DRIVERS_FAQ } from '@/components/pages/legacyFaq';
 import MediaImage from '@/components/ui/MediaImage.astro';
+import {
+  CATALOG_PER_PAGE,
+  catalogEmptyText,
+  catalogHref,
+  catalogPageCount,
+  parseCatalogFilters,
+} from '@/lib/api/catalog';
+import { apiNotice } from '@/lib/api/notices';
+import type { ApiNotice } from '@/lib/api/notices';
+import { cityCenter } from '@/lib/api/city-centers';
+import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
+import type { ExecutorItem, Paged, PublicMeta } from '@/lib/api/types';
 import { media } from '@/lib/media/assets';
 import { driversPageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
@@ -12,9 +28,37 @@ import type { BreadcrumbItem } from '@/lib/seo';
 import { faqPageJsonLd } from '@/lib/seo';
 
 /**
- * Хаб «Доставка топлива». Карточки исполнителей на живом сайте — демо-данные
- * из бандла, поэтому вместо них статичная заглушка; профили ведёт отдельный шаблон.
+ * Хаб «Доставка топлива»: каталог исполнителей из нашего FastAPI и статичная
+ * содержательная часть со старого сайта (калькулятор, FAQ, чаты).
  */
+const filters = parseCatalogFilters(Astro.url.searchParams);
+const center = cityCenter(filters.city);
+const retryHref = catalogHref(filters);
+let catalogMeta: PublicMeta | null = null;
+let executors: Paged<ExecutorItem> | null = null;
+let notice: ApiNotice | null = null;
+
+try {
+  const api = getServerApi(sessionTokenFrom(Astro.cookies));
+  const [loadedMeta, loadedExecutors] = await Promise.all([
+    api.meta(),
+    api.executors({
+      service_type: filters.service,
+      city: filters.city,
+      lat: center?.lat ?? null,
+      lon: center?.lon ?? null,
+      radius_km: filters.radiusKm,
+      page: filters.page,
+      per_page: CATALOG_PER_PAGE,
+    }),
+  ]);
+  catalogMeta = loadedMeta;
+  executors = loadedExecutors;
+} catch (error) {
+  notice = apiNotice(error, retryHref);
+}
+
+const pages = executors === null ? 0 : catalogPageCount(executors.total);
 const fuels = ['АИ-92', 'АИ-98', 'АИ-100', 'ДТ'];
 const speeds = ['Быстро — от 1 часа', 'Могу подождать'];
 const reasons = [
@@ -42,6 +86,47 @@ const breadcrumbs: BreadcrumbItem[] = [
   lead={meta.description}
   jsonLd={[faqPageJsonLd(DRIVERS_FAQ)]}
 >
+  <Block title="Исполнители, которые принимают заявки">
+    {
+      notice !== null ? (
+        <ApiError notice={notice} />
+      ) : catalogMeta !== null && executors !== null ? (
+        <>
+          <CatalogFilters meta={catalogMeta} filters={filters} action={routes.drivers()} />
+          {executors.items.length > 0 ? (
+            <>
+              <div class="executor-grid">
+                {executors.items.map((executor) => (
+                  <ExecutorCard executor={executor} />
+                ))}
+              </div>
+              {pages > 1 ? (
+                <nav class="catalog-pagination" aria-label="Страницы каталога">
+                  {filters.page > 1 ? (
+                    <a href={catalogHref({ ...filters, page: filters.page - 1 })}>← Назад</a>
+                  ) : null}
+                  <span>
+                    Страница {filters.page} из {pages}
+                  </span>
+                  {filters.page < pages ? (
+                    <a href={catalogHref({ ...filters, page: filters.page + 1 })}>Вперёд →</a>
+                  ) : null}
+                </nav>
+              ) : null}
+            </>
+          ) : (
+            <EmptyState
+              title="Исполнителей пока нет"
+              message={catalogEmptyText(filters)}
+              actionHref={routes.request()}
+              actionLabel="Оставить заявку"
+            />
+          )}
+        </>
+      ) : null
+    }
+  </Block>
+
   <Block title="Хотите быть в курсе всех заправок, очередей и наличия бензина?">
     <p>
       Вступайте в Telegram и VK группу, давайте развивать сообщество и помогать друг другу в такие непростые времена!
@@ -97,7 +182,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     <p>
       Я принимаю заявки на выезд в Тюмени и области круглосуточно. Оставьте заявку — уточню ситуацию и выеду.
     </p>
-    <p><a href={routes.avtopomoshch()}>Автопомощь на карте</a></p>
+    <p>
+      <a href={routes.avtopomoshch()}>Автопомощь на карте</a>
+      <a href={routes.request()}>Оставить заявку</a>
+    </p>
   </Block>
 </PageLayout>
 
@@ -114,5 +202,18 @@ const breadcrumbs: BreadcrumbItem[] = [
     border-radius: 999px;
     background: var(--color-surface);
     font-size: 14px;
+  }
+
+  .executor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .catalog-pagination {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    color: var(--color-muted);
   }
 </style>

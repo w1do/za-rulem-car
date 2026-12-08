@@ -186,6 +186,36 @@ export function drivers(): string {
   return '/drivers';
 }
 
+/** `/drivers/{id}` — карточка исполнителя из нашего каталога. */
+export function driver(executorId: number): string {
+  if (!Number.isInteger(executorId) || executorId <= 0) {
+    throw new RouteError(`Недопустимый id исполнителя: «${String(executorId)}»`);
+  }
+  return `${drivers()}/${String(executorId)}`;
+}
+
+/** `/{city}/drivers` — каталог исполнителей города (закрывает старые URL). */
+export function cityDrivers(citySlug: string): string {
+  return `${city(citySlug)}/drivers`;
+}
+
+/** `/request` — форма заявки на доставку топлива или техпомощь. */
+export function request(): string {
+  return '/request';
+}
+
+export function login(): string {
+  return '/login';
+}
+
+export function account(): string {
+  return '/account';
+}
+
+export function cabinet(): string {
+  return '/cabinet';
+}
+
 export function driverInCity(citySlug: string, fuel: string, name: string): string {
   return `${drivers()}/${citySegment(citySlug)}/${slug(fuel, 'топлива')}/${slug(name, 'исполнителя')}`;
 }
@@ -337,7 +367,13 @@ export const routes = {
   cases,
   caseEntry,
   drivers,
+  driver,
+  cityDrivers,
   driverInCity,
+  request,
+  login,
+  account,
+  cabinet,
   calculator,
   contacts,
   cmsPage,

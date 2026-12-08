@@ -1,0 +1,5 @@
+---
+/** `/auth/callback?token=…` — адрес из письма бэкенда; ведём на страницу входа по токену. */
+const token = Astro.url.searchParams.get('token') ?? '';
+return Astro.redirect(token === '' ? '/auth/consume' : `/auth/consume?token=${encodeURIComponent(token)}`, 302);
+---

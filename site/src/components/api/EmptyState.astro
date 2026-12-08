@@ -1,0 +1,44 @@
+---
+import Button from '@/components/ui/Button.astro';
+
+export interface Props {
+  title: string;
+  message: string;
+  actionHref?: string | null;
+  actionLabel?: string | null;
+}
+
+const { title, message, actionHref = null, actionLabel = null } = Astro.props;
+---
+
+<div class="empty-state">
+  <h2 class="empty-state__title">{title}</h2>
+  <p class="empty-state__message">{message}</p>
+  {
+    actionHref !== null && actionLabel !== null ? (
+      <Button href={actionHref} variant="secondary">
+        {actionLabel}
+      </Button>
+    ) : null
+  }
+</div>
+
+<style>
+  .empty-state {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding: var(--space-5);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+  }
+
+  .empty-state__title {
+    font-size: var(--font-size-h3);
+  }
+
+  .empty-state__message {
+    color: var(--color-muted);
+  }
+</style>

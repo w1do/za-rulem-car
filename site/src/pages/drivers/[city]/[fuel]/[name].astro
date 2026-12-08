@@ -1,13 +1,75 @@
 ---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { formatRating, serviceLabel } from '@/lib/api/labels';
+import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
+import { slugify } from '@/lib/api/slug';
+import { loadCitiesData } from '@/lib/cms/load';
+import { resolveDriverCity } from '@/lib/driver-city';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { canonicalPath } from '@/lib/seo';
+
 /**
- * `/drivers/{city}/{fuel}/{name}` — профиль исполнителя со старого сайта (18 URL).
- *
- * Профили рендерит старый SSR из закрытого реестра: в HTML и бандлах живой
- * страницы нет ни XHR, ни публичного JSON (перебраны `/api/*`, `__astro`-данные
- * и `_astro/*.js`), поэтому переносить данные не из чего. Выдумывать имена,
- * цены и районы нельзя — маршрут отвечает 404 до появления публичного API
- * старого бэкенда (см. отчёт по задаче).
+ * `/drivers/{city}/{fuel}/{name}` — старый адрес профиля (18 URL). Сопоставляем
+ * латинский slug с именем исполнителя из API по городу; если такого нет —
+ * постоянный редирект на актуальный каталог города, чтобы старый URL не отдавал 404.
  */
-Astro.response.status = 404;
-return Astro.rewrite('/404');
+const citySlug = Astro.params['city'] ?? '';
+const nameSlug = Astro.params['name'] ?? '';
+const data = await loadCitiesData();
+const resolved = resolveDriverCity(data.cities, citySlug);
+
+if (resolved === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const matched = await getServerApi(sessionTokenFrom(Astro.cookies))
+  .executors({ city: resolved.name, per_page: 100 })
+  .then((page) => page.items.find((executor) => slugify(executor.display_name) === nameSlug) ?? null)
+  .catch(() => null);
+
+if (matched === null) {
+  return Astro.redirect(routes.cityDrivers(citySlug), 301);
+}
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: resolved.name, path: routes.city(citySlug) },
+  { name: 'Доставка топлива', path: routes.cityDrivers(citySlug) },
+  { name: matched.display_name, path: routes.driverInCity(citySlug, 'binzin', nameSlug) },
+];
+---
+
+<PageLayout
+  title={`${matched.display_name} — доставка топлива в городе ${resolved.name}`}
+  description={`${matched.display_name}: доставка топлива и техпомощь в городе ${resolved.name}. Рейтинг, отзывы и заявка онлайн.`}
+  canonical={canonicalPath(routes.cityDrivers(citySlug))}
+  breadcrumbs={breadcrumbs}
+  h1={matched.display_name}
+>
+  <p class="lead">{matched.city} · {matched.service_types.map((type) => serviceLabel(type)).join(' · ')}</p>
+  <p class="stats">
+    <Badge tone="neutral">★ {formatRating(matched.rating)}</Badge>
+    <Badge tone="neutral">{matched.reviews_count} отзывов</Badge>
+    <Badge tone={matched.is_available ? 'accent' : 'muted'}>
+      {matched.is_available ? 'Принимает заявки' : 'Сейчас занят'}
+    </Badge>
+  </p>
+  <p><a href={routes.driver(matched.id)}>Актуальная карточка исполнителя</a></p>
+  <p><a href={routes.request()}>Оставить заявку</a></p>
+</PageLayout>
+
+<style>
+  .lead {
+    color: var(--color-muted);
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+</style>
 ---

@@ -1,0 +1,44 @@
+---
+import Button from '@/components/ui/Button.astro';
+import type { ApiNotice } from '@/lib/api/notices';
+
+export interface Props {
+  notice: ApiNotice;
+}
+
+const { notice } = Astro.props;
+---
+
+<div class="api-error" role="alert">
+  <h2 class="api-error__title">{notice.title}</h2>
+  <p class="api-error__message">{notice.message}</p>
+  <div class="api-error__actions">
+    <Button href={notice.retryHref} variant="secondary">Повторить</Button>
+    {notice.loginHref !== null ? <Button href={notice.loginHref}>Войти по почте</Button> : null}
+  </div>
+</div>
+
+<style>
+  .api-error {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .api-error__title {
+    font-size: var(--font-size-h3);
+  }
+
+  .api-error__message {
+    color: var(--color-muted);
+  }
+
+  .api-error__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>

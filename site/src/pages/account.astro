@@ -1,0 +1,390 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import ApiError from '@/components/api/ApiError.astro';
+import EmptyState from '@/components/api/EmptyState.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { canAcceptResponse, canCancelRequest } from '@/lib/api/account';
+import { isApiError } from '@/lib/api/errors';
+import { formNumber, formString } from '@/lib/api/forms';
+import {
+  formatDateTime,
+  formatMoneyMinor,
+  requestStatusTone,
+  REQUEST_STATUS_LABELS,
+  RESPONSE_STATUS_LABELS,
+  responseStatusTone,
+  serviceLabel,
+  urgencyLabel,
+} from '@/lib/api/labels';
+import { apiNotice } from '@/lib/api/notices';
+import type { ApiNotice } from '@/lib/api/notices';
+import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
+import type { ClientRequest, ClientRequestList, Me, ResponseList } from '@/lib/api/types';
+import { getSiteEnv } from '@/lib/env';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+
+/** `/account` — кабинет клиента: заявки, статусы, отклики и принятие исполнителя. */
+const token = sessionTokenFrom(Astro.cookies);
+if (token === null) {
+  return Astro.redirect(`${routes.login()}?next=${encodeURIComponent(routes.account())}`, 303);
+}
+
+let actionError: string | null = null;
+let notice: ApiNotice | null = null;
+let api: ReturnType<typeof getServerApi> | null = null;
+try {
+  api = getServerApi(token);
+} catch (error) {
+  notice = apiNotice(error, routes.account());
+}
+
+if (Astro.request.method === 'POST' && api !== null) {
+  const data = await Astro.request.formData();
+  const action = formString(data, 'action');
+  const requestId = formNumber(data, 'request_id');
+  const responseId = formNumber(data, 'response_id');
+  try {
+    if (action === 'cancel' && requestId !== null) {
+      await api.cancelRequest(requestId);
+      return Astro.redirect(`${routes.account()}?request=${String(requestId)}&ok=cancelled`, 303);
+    }
+    if (action === 'accept' && responseId !== null) {
+      await api.acceptResponse(responseId);
+      const suffix = requestId === null ? '' : `?request=${String(requestId)}&ok=accepted`;
+      return Astro.redirect(`${routes.account()}${suffix}`, 303);
+    }
+    actionError = 'Неизвестное действие. Обновите страницу и попробуйте снова.';
+  } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      Astro.cookies.delete(getSiteEnv().apiSessionCookie, { path: '/' });
+      return Astro.redirect(`${routes.login()}?next=${encodeURIComponent(routes.account())}`, 303);
+    }
+    actionError = apiNotice(error, routes.account()).message;
+  }
+}
+
+let me: Me | null = null;
+let requests: ClientRequestList | null = null;
+if (api !== null) {
+  try {
+    [me, requests] = await Promise.all([api.me(), api.myRequests()]);
+  } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      Astro.cookies.delete(getSiteEnv().apiSessionCookie, { path: '/' });
+      return Astro.redirect(`${routes.login()}?next=${encodeURIComponent(routes.account())}`, 303);
+    }
+    notice = apiNotice(error, routes.account());
+  }
+}
+
+const requestIdRaw = Astro.url.searchParams.get('request');
+const requestId = requestIdRaw !== null && /^\d+$/.test(requestIdRaw) ? Number(requestIdRaw) : null;
+let request: ClientRequest | null = null;
+let responses: ResponseList | null = null;
+let detailNotice: ApiNotice | null = null;
+if (api !== null && requestId !== null && notice === null) {
+  try {
+    [request, responses] = await Promise.all([api.myRequest(requestId), api.requestResponses(requestId)]);
+  } catch (error) {
+    if (isApiError(error) && (error.status === 401 || error.status === 404)) {
+      detailNotice = apiNotice(error, routes.account());
+    } else {
+      detailNotice = apiNotice(error, `${routes.account()}?request=${String(requestId)}`);
+    }
+  }
+}
+
+const okRaw = Astro.url.searchParams.get('ok');
+const flash =
+  okRaw === 'cancelled'
+    ? 'Заявка отменена.'
+    : okRaw === 'accepted'
+      ? 'Исполнитель выбран: остальные отклики отклонены, контакт открыт.'
+      : null;
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Кабинет клиента', path: routes.account() },
+];
+---
+
+<PageLayout
+  title="Кабинет клиента — За Рулём"
+  description="Мои заявки, отклики исполнителей и управление заказом."
+  canonical={null}
+  noindex
+  breadcrumbs={breadcrumbs}
+  h1="Кабинет клиента"
+  lead={me === null ? null : `Вы вошли как ${me.email}`}
+>
+  <div class="cabinet-nav">
+    <a href={routes.cabinet()}>Кабинет исполнителя</a>
+    <a href={routes.request()}>Новая заявка</a>
+    <form method="POST" action="/auth/logout">
+      <button class="cabinet-nav__logout" type="submit">Выйти</button>
+    </form>
+  </div>
+
+  {flash !== null ? <p class="flash" role="status">{flash}</p> : null}
+  {actionError !== null ? <p class="flash flash--error" role="alert">{actionError}</p> : null}
+
+  {
+    notice !== null ? (
+      <ApiError notice={notice} />
+    ) : requests === null ? null : requests.items.length === 0 ? (
+      <EmptyState
+        title="Заявок пока нет"
+        message="Создайте первую заявку — исполнители увидят её в ленте и предложат цену."
+        actionHref={routes.request()}
+        actionLabel="Оставить заявку"
+      />
+    ) : (
+      <section class="requests">
+        <h2>Мои заявки</h2>
+        <ul class="requests__list">
+          {requests.items.map((item) => (
+            <li class:list={['request-row', request?.id === item.id ? 'request-row--active' : '']}>
+              <a href={`${routes.account()}?request=${String(item.id)}`}>
+                <span class="request-row__title">Заявка №{item.id}</span>
+                <span class="request-row__meta">
+                  {serviceLabel(item.service_type)} · {formatDateTime(item.created_at)} ·{' '}
+                  {item.responses_count} откликов
+                </span>
+              </a>
+              <Badge tone={requestStatusTone(item.status)}>{REQUEST_STATUS_LABELS[item.status]}</Badge>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    detailNotice !== null ? (
+      <ApiError notice={detailNotice} />
+    ) : request !== null && responses !== null ? (
+      <section class="request-detail">
+        <h2>Заявка №{request.id}</h2>
+        <dl class="request-detail__facts">
+          <div>
+            <dt>Статус</dt>
+            <dd>{REQUEST_STATUS_LABELS[request.status]}</dd>
+          </div>
+          <div>
+            <dt>Услуга</dt>
+            <dd>{serviceLabel(request.service_type)}</dd>
+          </div>
+          <div>
+            <dt>Срочность</dt>
+            <dd>
+              {urgencyLabel(request.urgency)}
+              {request.urgency_amount_minor > 0 ? ` (+${formatMoneyMinor(request.urgency_amount_minor)})` : ''}
+            </dd>
+          </div>
+          <div>
+            <dt>Создана</dt>
+            <dd>{formatDateTime(request.created_at)}</dd>
+          </div>
+          <div>
+            <dt>Точка</dt>
+            <dd>{request.lat.toFixed(4)}, {request.lon.toFixed(4)}</dd>
+          </div>
+          <div>
+            <dt>Контакт</dt>
+            <dd>{request.contact_name}, {request.contact_phone}</dd>
+          </div>
+        </dl>
+        {request.comment !== null ? <p class="request-detail__comment">{request.comment}</p> : null}
+        {request.moderation_reason !== null ? (
+          <p class="flash flash--error">Модератор отклонил заявку: {request.moderation_reason}</p>
+        ) : null}
+
+        {canCancelRequest(request.status) ? (
+          <form method="POST" action={routes.account()}>
+            <input type="hidden" name="action" value="cancel" />
+            <input type="hidden" name="request_id" value={String(request.id)} />
+            <button class="button-secondary" type="submit">Отменить заявку</button>
+          </form>
+        ) : null}
+
+        <h3>Отклики исполнителей</h3>
+        {responses.items.length === 0 ? (
+          <p class="muted">Откликов пока нет. Как только исполнитель предложит цену, он появится здесь.</p>
+        ) : (
+          <ul class="responses">
+            {responses.items.map((response) => (
+              <li class="response">
+                <div class="response__head">
+                  <strong>{response.executor_company_name}</strong>
+                  <Badge tone={responseStatusTone(response.status)}>
+                    {RESPONSE_STATUS_LABELS[response.status]}
+                  </Badge>
+                </div>
+                <p class="response__price">{formatMoneyMinor(response.price_minor)}</p>
+                <p>{response.message}</p>
+                {response.executor_phone !== null && response.status === 'accepted' ? (
+                  <p class="response__phone">Телефон: {response.executor_phone}</p>
+                ) : null}
+                {canAcceptResponse(response.status, request.status) ? (
+                  <form method="POST" action={routes.account()}>
+                    <input type="hidden" name="action" value="accept" />
+                    <input type="hidden" name="request_id" value={String(request.id)} />
+                    <input type="hidden" name="response_id" value={String(response.id)} />
+                    <button class="button-primary" type="submit">Принять отклик</button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ) : null
+  }
+</PageLayout>
+
+<style>
+  .cabinet-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .cabinet-nav a {
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .cabinet-nav__logout {
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .flash {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .flash--error {
+    background: #fdecec;
+    color: #9b1c1c;
+  }
+
+  .requests__list,
+  .responses {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .request-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .request-row--active {
+    border-color: var(--color-accent);
+  }
+
+  .request-row__title {
+    display: block;
+    font-weight: 600;
+  }
+
+  .request-row__meta {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+
+  .request-detail {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .request-detail__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .request-detail__facts dt {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  .request-detail__facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .request-detail__comment {
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+  }
+
+  .response {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .response__head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .response__price {
+    font-weight: 700;
+  }
+
+  .response__phone {
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .button-primary,
+  .button-secondary {
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+  }
+
+  .button-primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .button-secondary {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+
+  .muted {
+    color: var(--color-muted);
+  }
+</style>

@@ -1,0 +1,127 @@
+---
+import { MAX_RADIUS_KM } from '@/lib/api/catalog';
+import type { CatalogFilters } from '@/lib/api/catalog';
+import type { PublicMeta } from '@/lib/api/types';
+import { routes } from '@/lib/routes';
+
+export interface Props {
+  meta: PublicMeta;
+  filters: CatalogFilters;
+  action: string;
+  /** Городская страница уже отфильтрована по городу — селект города не нужен. */
+  showCity?: boolean;
+  resetHref?: string | null;
+}
+
+const { meta, filters, action, showCity = true, resetHref = null } = Astro.props;
+---
+
+<form class="catalog-filters" method="GET" action={action}>
+  <label class="catalog-filters__field">
+    <span>Услуга</span>
+    <select name="service">
+      <option value="">Все услуги</option>
+      {meta.service_types.map((item) => (
+        <option value={item.value} selected={filters.service === item.value}>{item.label}</option>
+      ))}
+    </select>
+  </label>
+
+  {showCity ? (
+    <label class="catalog-filters__field">
+      <span>Город</span>
+      <select name="city">
+        <option value="">Все города</option>
+        {meta.cities.map((item) => (
+          <option value={item.value} selected={filters.city === item.value}>{item.label}</option>
+        ))}
+      </select>
+    </label>
+  ) : null}
+
+  <label class="catalog-filters__field">
+    <span>Радиус, км</span>
+    <input
+      type="number"
+      name="radius"
+      min="1"
+      max={String(MAX_RADIUS_KM)}
+      step="1"
+      value={String(filters.radiusKm)}
+    />
+  </label>
+
+  <div class="catalog-filters__actions">
+    <button class="catalog-filters__submit" type="submit">Показать</button>
+    <a class="catalog-filters__reset" href={resetHref ?? routes.drivers()}>Сбросить</a>
+  </div>
+  <p class="catalog-filters__hint">Радиус считается от центра выбранного города.</p>
+</form>
+
+<style>
+  .catalog-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    align-items: end;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .catalog-filters__field {
+    display: grid;
+    gap: var(--space-1);
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .catalog-filters select,
+  .catalog-filters input {
+    inline-size: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  .catalog-filters__actions {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .catalog-filters__submit {
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .catalog-filters__submit:hover {
+    background: var(--color-accent-strong);
+  }
+
+  .catalog-filters__reset {
+    color: var(--color-muted);
+    text-decoration: underline;
+  }
+
+  .catalog-filters__hint {
+    grid-column: 1 / -1;
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 640px) {
+    .catalog-filters {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

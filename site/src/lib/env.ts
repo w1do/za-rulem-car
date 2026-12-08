@@ -1,13 +1,20 @@
 const DEFAULT_SITE_URL = 'https://za-rulem.org';
 const DEFAULT_CACHE_TTL_SECONDS = 300;
 const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_API_TIMEOUT_MS = 8000;
+const DEFAULT_API_SESSION_COOKIE = 'zr_session';
 
 type EnvKey =
   | 'CMS_BASE_URL'
   | 'CMS_API_KEY'
   | 'CMS_CACHE_TTL_SECONDS'
   | 'CMS_TIMEOUT_MS'
+  | 'API_BASE_URL'
+  | 'API_TIMEOUT_MS'
+  | 'API_SESSION_COOKIE'
   | 'LEGACY_API_ORIGIN'
+  | 'W1DO_BASE_URL'
+  | 'W1DO_API_KEY'
   | 'SITE_URL'
   | 'SITE_NOINDEX';
 
@@ -20,7 +27,12 @@ const metaEnv: Readonly<Record<EnvKey, string | undefined>> = {
   CMS_API_KEY: import.meta.env.CMS_API_KEY,
   CMS_CACHE_TTL_SECONDS: import.meta.env.CMS_CACHE_TTL_SECONDS,
   CMS_TIMEOUT_MS: import.meta.env.CMS_TIMEOUT_MS,
+  API_BASE_URL: import.meta.env.API_BASE_URL,
+  API_TIMEOUT_MS: import.meta.env.API_TIMEOUT_MS,
+  API_SESSION_COOKIE: import.meta.env.API_SESSION_COOKIE,
   LEGACY_API_ORIGIN: import.meta.env.LEGACY_API_ORIGIN,
+  W1DO_BASE_URL: import.meta.env.W1DO_BASE_URL,
+  W1DO_API_KEY: import.meta.env.W1DO_API_KEY,
   SITE_URL: import.meta.env.SITE_URL,
   SITE_NOINDEX: import.meta.env.SITE_NOINDEX,
 };
@@ -52,8 +64,17 @@ export interface SiteEnv {
   readonly cmsApiKey: string | null;
   readonly cmsTimeoutMs: number;
   readonly cmsCacheTtlSeconds: number;
-  /** Источник старого API заявок; пусто — приём заявок выключен и отдаёт 503. */
+  /** База нашего FastAPI (`backend/`), например `http://localhost:8100`; `null` — не задана. */
+  readonly apiBaseUrl: string | null;
+  readonly apiTimeoutMs: number;
+  /** Имя httpOnly-cookie сессии, которую ставит бэкенд. */
+  readonly apiSessionCookie: string;
+  /** Источник старого API (чат водителей); пусто — интерактив старого сайта выключен. */
   readonly legacyApiOrigin: string | null;
+  /** База платформы w1do, например `https://backend.w1do.ru`; `null` — не задана. */
+  readonly w1doBaseUrl: string | null;
+  /** Ключ проекта w1do с правом приёма заявок; уходит заголовком `X-Api-Key`. */
+  readonly w1doApiKey: string | null;
 }
 
 export function getSiteEnv(): SiteEnv {
@@ -64,6 +85,11 @@ export function getSiteEnv(): SiteEnv {
     cmsApiKey: readEnv('CMS_API_KEY') ?? null,
     cmsTimeoutMs: readPositiveInt('CMS_TIMEOUT_MS', DEFAULT_TIMEOUT_MS),
     cmsCacheTtlSeconds: readPositiveInt('CMS_CACHE_TTL_SECONDS', DEFAULT_CACHE_TTL_SECONDS),
+    apiBaseUrl: readEnv('API_BASE_URL')?.replace(/\/+$/, '') ?? null,
+    apiTimeoutMs: readPositiveInt('API_TIMEOUT_MS', DEFAULT_API_TIMEOUT_MS),
+    apiSessionCookie: readEnv('API_SESSION_COOKIE') ?? DEFAULT_API_SESSION_COOKIE,
     legacyApiOrigin: readEnv('LEGACY_API_ORIGIN')?.replace(/\/+$/, '') ?? null,
+    w1doBaseUrl: readEnv('W1DO_BASE_URL')?.replace(/\/+$/, '') ?? null,
+    w1doApiKey: readEnv('W1DO_API_KEY') ?? null,
   };
 }

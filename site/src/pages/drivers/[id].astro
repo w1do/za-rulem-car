@@ -1,0 +1,139 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import ApiError from '@/components/api/ApiError.astro';
+import Block from '@/components/pages/Block.astro';
+import Badge from '@/components/ui/Badge.astro';
+import { isApiNotFound } from '@/lib/api/errors';
+import { apiNotice } from '@/lib/api/notices';
+import type { ApiNotice } from '@/lib/api/notices';
+import { formatRating, serviceLabel } from '@/lib/api/labels';
+import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
+import type { ExecutorCard } from '@/lib/api/types';
+import { executorPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { canonicalPath } from '@/lib/seo';
+
+/** `/drivers/{id}` — карточка исполнителя из публичного каталога API. */
+const rawId = Astro.params['id'] ?? '';
+if (!/^\d+$/.test(rawId)) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+const executorId = Number(rawId);
+
+let card: ExecutorCard | null = null;
+let notice: ApiNotice | null = null;
+try {
+  card = await getServerApi(sessionTokenFrom(Astro.cookies)).executor(executorId);
+} catch (error) {
+  if (isApiNotFound(error)) {
+    Astro.response.status = 404;
+    return Astro.rewrite('/404');
+  }
+  Astro.response.status = 503;
+  notice = apiNotice(error, routes.driver(executorId));
+}
+
+const meta =
+  card === null
+    ? {
+        title: 'Исполнитель недоступен — За Рулём',
+        description: null,
+        h1: 'Исполнитель недоступен',
+      }
+    : executorPageMeta(card.display_name, card.city, card.description);
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Доставка топлива', path: routes.drivers() },
+  { name: card === null ? 'Исполнитель' : card.display_name, path: routes.driver(executorId) },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonicalPath(routes.driver(executorId))}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={card?.description ?? null}
+>
+  {
+    card === null ? (
+      notice === null ? null : <ApiError notice={notice} />
+    ) : (
+      <Block title="Об исполнителе">
+        <div class="executor-profile">
+          <p class="executor-profile__row">
+            <Badge tone={card.is_available ? 'accent' : 'muted'}>
+              {card.is_available ? 'Принимает заявки' : 'Сейчас занят'}
+            </Badge>
+            <Badge tone="neutral">★ {formatRating(card.rating)}</Badge>
+            <Badge tone="neutral">{card.reviews_count} отзывов</Badge>
+            <Badge tone="neutral">{card.deals_count} заказов</Badge>
+          </p>
+          <dl class="executor-profile__facts">
+            <div>
+              <dt>Город</dt>
+              <dd>{card.city}</dd>
+            </div>
+            <div>
+              <dt>Услуги</dt>
+              <dd>{card.service_types.map((type) => serviceLabel(type)).join(' · ')}</dd>
+            </div>
+            {card.distance_km !== null ? (
+              <div>
+                <dt>Расстояние</dt>
+                <dd>{card.distance_km.toFixed(1).replace('.', ',')} км</dd>
+              </div>
+            ) : null}
+          </dl>
+          <p>
+            Контакты исполнитель передаёт после того, как вы примете отклик на заявку. Оставьте заявку —
+            он увидит её в ленте и предложит цену.
+          </p>
+          <p><a class="executor-profile__cta" href={routes.request()}>Оставить заявку</a></p>
+        </div>
+      </Block>
+    )
+  }
+</PageLayout>
+
+<style>
+  .executor-profile {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .executor-profile__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .executor-profile__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .executor-profile__facts dt {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  .executor-profile__facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .executor-profile__cta {
+    display: inline-block;
+    padding: var(--space-3) var(--space-6);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+  }
+</style>
