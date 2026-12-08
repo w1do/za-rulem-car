@@ -13,6 +13,9 @@ htmlcov/
 .env
 .env.local
 
+# Выгрузки Яндекса (Вебмастер, Метрика) — не коммитим
+*.xlsx
+
 # Node (фронтенд)
 node_modules/
 dist/
