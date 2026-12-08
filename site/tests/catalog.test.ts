@@ -3,6 +3,7 @@ import {
   findCityByPublicSlug,
   findServiceCityEntry,
   resolveFaq,
+  resolveServicePage,
   serviceCanonicalPath,
   serviceCities,
   serviceCityEntrySlug,
@@ -90,6 +91,26 @@ describe('услуги города и перелинковка', () => {
     expect(serviceCanonicalPath('moscow', 'tehpomosch', 'prikurit-avto')).toBe(
       '/moscow/services/tehpomosch/prikurit-avto',
     );
+  });
+});
+
+describe('резолв страницы услуги в городе', () => {
+  it('находит услугу и городскую запись', () => {
+    expect(resolveServicePage(services, serviceCity, 'moscow', 'tehpomosch', 'prikurit-avto')).toMatchObject({
+      service: { slug: 'prikurit-avto' },
+      entry: { slug: 'moscow-prikurit-avto' },
+    });
+  });
+
+  it('без записи service-city отдаёт услугу с пустой городской записью, а не 404', () => {
+    const page = resolveServicePage(services, serviceCity, 'kazan', 'toplivo', 'podvoz-benzina');
+    expect(page?.service.slug).toBe('podvoz-benzina');
+    expect(page?.entry).toBeNull();
+  });
+
+  it('неизвестная услуга и чужая ветка — null (404)', () => {
+    expect(resolveServicePage(services, serviceCity, 'moscow', 'tehpomosch', 'net-takoy')).toBeNull();
+    expect(resolveServicePage(services, serviceCity, 'moscow', 'toplivo', 'prikurit-avto')).toBeNull();
   });
 });
 

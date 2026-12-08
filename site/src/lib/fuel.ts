@@ -12,8 +12,13 @@ export function isFuelPriceBrandPageEnabled(card: FuelCardEntry): boolean {
 
 export type FuelPricePage =
   | { readonly kind: 'fuel'; readonly entry: FuelTypeEntry }
-  | { readonly kind: 'brand'; readonly entry: FuelCardEntry };
+  | { readonly kind: 'brand'; readonly entry: FuelCardEntry; readonly pricePageEnabled: boolean };
 
+/**
+ * Бренд в городе: страница отдаётся для любого опубликованного бренда.
+ * `price_page_enabled=false` не делает адрес 404 — страница показывает
+ * заглушку «цены собираем» и уходит в `noindex`.
+ */
 export function resolveFuelPricePage(
   fuelTypes: readonly FuelTypeEntry[],
   fuelCards: readonly FuelCardEntry[],
@@ -22,7 +27,15 @@ export function resolveFuelPricePage(
   const fuel = fuelTypes.find((entry) => entry.slug === slug);
   if (fuel !== undefined) return { kind: 'fuel', entry: fuel };
 
-  const brand = fuelCards.find((entry) => entry.slug === slug && isFuelPriceBrandPageEnabled(entry));
+  const brand = fuelCards.find((entry) => entry.slug === slug);
   if (brand === undefined) return null;
-  return { kind: 'brand', entry: brand };
+  return { kind: 'brand', entry: brand, pricePageEnabled: isFuelPriceBrandPageEnabled(brand) };
+}
+
+/** `/ceny-na-benzin/{brand}`: бренд по городам, без привязки к городу. */
+export function resolveFuelBrandLanding(
+  fuelCards: readonly FuelCardEntry[],
+  slug: string,
+): FuelCardEntry | null {
+  return fuelCards.find((entry) => entry.slug === slug) ?? null;
 }

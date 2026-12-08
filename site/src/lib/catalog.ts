@@ -102,9 +102,37 @@ export function serviceCities(
   return slugs;
 }
 
+export interface ServicePageRef {
+  readonly service: ServiceEntry;
+  /** Запись `service-city`; `null` — данных по городу ещё нет, страница-заглушка. */
+  readonly entry: ServiceCityEntry | null;
+}
+
+/**
+ * Резолв `/{city}/services/{group}/{service}`: услуга из справочника плюс
+ * необязательная городская запись. Неизвестная услуга или чужая ветка — `null` (404).
+ */
+export function resolveServicePage(
+  services: readonly ServiceEntry[],
+  serviceCity: readonly ServiceCityEntry[],
+  citySlug: string,
+  group: ServiceGroup,
+  serviceSlug: string,
+): ServicePageRef | null {
+  const service = services.find((item) => item.slug === serviceSlug);
+  if (service === undefined || serviceGroup(service) !== group) return null;
+  return { service, entry: findServiceCityEntry(serviceCity, citySlug, serviceSlug) };
+}
+
 /** FAQ услуги: связи справочника `services` и городской записи `service-city`. */
-export function serviceFaqRefs(service: ServiceEntry, entry: ServiceCityEntry): readonly string[] {
-  return [...readSlugList(service.values.faq_refs), ...readSlugList(entry.values.faq)];
+export function serviceFaqRefs(
+  service: ServiceEntry,
+  entry: ServiceCityEntry | null,
+): readonly string[] {
+  return [
+    ...readSlugList(service.values.faq_refs),
+    ...(entry === null ? [] : readSlugList(entry.values.faq)),
+  ];
 }
 
 export function resolveFaq(faq: readonly FaqEntry[], refs: readonly string[]): readonly FaqEntry[] {

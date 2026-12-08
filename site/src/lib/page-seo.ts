@@ -99,7 +99,8 @@ export function serviceGroupPageMeta(
 
 export interface ServiceCityMetaInput {
   readonly city: City;
-  readonly entry: ServiceCityEntry;
+  /** Городская запись; `null` — услуга без данных по городу (страница-заглушка). */
+  readonly entry: ServiceCityEntry | null;
   readonly service: ServiceEntry;
 }
 
@@ -107,22 +108,26 @@ export function serviceCityPageMeta(input: ServiceCityMetaInput): PageMeta {
   const name = cityLabel(input.city);
   const titleName = serviceName(input.service);
   const base = `${titleName} в городе ${name}`;
-  const h1 = readText(input.entry.values.seo_h1) ?? readText(input.entry.values.h1) ?? base;
+  const h1 =
+    (input.entry === null ? null : readText(input.entry.values.seo_h1)) ??
+    (input.entry === null ? null : readText(input.entry.values.h1)) ??
+    base;
 
   const price = formatRublesPrefix(
-    readMoneyMinor(input.entry.values.price_from) ?? readMoneyMinor(input.service.values.price_from),
+    (input.entry === null ? null : readMoneyMinor(input.entry.values.price_from)) ??
+      readMoneyMinor(input.service.values.price_from),
   );
   const minutes =
-    readNumber(input.entry.values.response_time_minutes) ??
+    (input.entry === null ? null : readNumber(input.entry.values.response_time_minutes)) ??
     readNumber(input.service.values.duration_minutes);
   const details: string[] = [];
   if (minutes !== null) details.push(`выезд за ${minutes} мин`);
   if (price !== null) details.push(`цена ${price}`);
 
   return {
-    title: readText(input.entry.seo_title) ?? `${base} — вызов мастера 24/7`,
+    title: (input.entry === null ? null : readText(input.entry.seo_title)) ?? `${base} — вызов мастера 24/7`,
     description:
-      readText(input.entry.seo_description) ??
+      (input.entry === null ? null : readText(input.entry.seo_description)) ??
       (details.length === 0
         ? `${base}. Оставьте заявку — исполнитель приедет.`
         : `${base}: ${details.join(', ')}. Оставьте заявку — исполнитель приедет.`),
@@ -169,6 +174,16 @@ export function fuelBrandPageMeta(city: City, entry: FuelCardEntry): PageMeta {
       readText(entry.seo_description) ??
       `Цены на бензин на АЗС ${brand} в городе ${name}: данные по заправкам и сравнение с другими сетями.`,
     h1: readText(entry.values.seo_h1) ?? `Цены на бензин ${brand} в городе ${name}`,
+  };
+}
+
+/** `/ceny-na-benzin/{brand}` — бренд по городам России. */
+export function fuelBrandLandingMeta(entry: FuelCardEntry): PageMeta {
+  const brand = fuelCardName(entry);
+  return {
+    title: `Цены на бензин ${brand} по городам — АЗС ${brand}`,
+    description: `Цены на бензин и дизель на АЗС ${brand} по городам России: где смотреть стоимость, сравнение с другими сетями и условия топливной карты.`,
+    h1: `Цены на бензин ${brand} по городам`,
   };
 }
 

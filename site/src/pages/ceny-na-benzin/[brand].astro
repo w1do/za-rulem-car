@@ -1,0 +1,68 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import Block from '@/components/pages/Block.astro';
+import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Prose from '@/components/pages/Prose.astro';
+import { loadFuelCardsData } from '@/lib/cms/load';
+import { readBoolean, readText } from '@/lib/cms/values';
+import { resolveFuelBrandLanding } from '@/lib/fuel';
+import { renderMarkdown } from '@/lib/markdown';
+import { fuelBrandLandingMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
+import { canonicalPath } from '@/lib/seo';
+
+const slug = Astro.params['brand'] ?? '';
+const data = await loadFuelCardsData();
+const card = resolveFuelBrandLanding(data.fuelCards, slug);
+
+if (card === undefined || card === null) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const name = readText(card.values.name) ?? card.title;
+const meta = fuelBrandLandingMeta(card);
+const canonical = canonicalPath(routes.cenyNaBenzinBrand(slug), readText(card.values.seo_canonical));
+const noindex = readBoolean(card.values.seo_noindex) === true;
+const body = renderMarkdown(readText(card.values.body) ?? readText(card.values.description));
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Цены на бензин', path: routes.cenyNaBenzin() },
+  { name, path: routes.cenyNaBenzinBrand(slug) },
+];
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  noindex={noindex}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+  lead={meta.description}
+>
+  <Prose html={body} />
+  <Block title="Цены">
+    <p class="notice">
+      {`Цены на АЗС ${name} по городам пока собираем: они появятся, когда будет достаточно данных по заправкам. Пока смотрите средние цены по городам России.`}
+    </p>
+    <LinkGrid
+      items={[
+        { href: routes.cenyNaBenzin(), label: 'Цены на бензин по городам', note: null },
+        {
+          href: routes.fuelCard(slug),
+          label: `Топливная карта ${name}`,
+          note: 'Условия и где принимают',
+        },
+      ]}
+    />
+  </Block>
+</PageLayout>
+
+<style>
+  .notice {
+    max-width: 80ch;
+    color: var(--color-muted);
+  }
+</style>

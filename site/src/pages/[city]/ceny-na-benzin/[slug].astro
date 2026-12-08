@@ -9,12 +9,13 @@ import { cityLabel } from '@/lib/cms/content';
 import { loadFuelPricesData } from '@/lib/cms/load';
 import { readBoolean, readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
-import { isFuelPriceBrandPageEnabled, resolveFuelPricePage } from '@/lib/fuel';
+import { resolveFuelPricePage } from '@/lib/fuel';
 import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { fuelBrandPageMeta, fuelTypePageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
+import { canonicalPath } from '@/lib/seo';
 
 const publicSlug = Astro.params['city'] ?? '';
 const slug = Astro.params['slug'] ?? '';
@@ -34,8 +35,15 @@ if (page === null) {
 
 const name = cityLabel(city);
 const meta = page.kind === 'fuel' ? fuelTypePageMeta(city, page.entry) : fuelBrandPageMeta(city, page.entry);
-const canonical = readText(page.entry.values.seo_canonical) ?? routes.fuelPrices(publicSlug, slug);
-const noindex = readBoolean(page.entry.values.seo_noindex) === true;
+const canonical = canonicalPath(
+  routes.fuelPrices(publicSlug, slug),
+  readText(page.entry.values.seo_canonical),
+);
+// Бренд без включённой страницы цен показываем с заглушкой, но не отдаём в индекс:
+// данных по АЗС этого бренда в городе ещё нет.
+const noindex =
+  readBoolean(page.entry.values.seo_noindex) === true ||
+  (page.kind === 'brand' && !page.pricePageEnabled);
 const body =
   page.kind === 'fuel'
     ? renderMarkdown(readText(page.entry.values.description))
@@ -55,7 +63,7 @@ const siblingItems: LinkItem[] =
           note: null,
         }))
     : data.fuelCards
-        .filter((entry) => entry.slug !== slug && isFuelPriceBrandPageEnabled(entry))
+        .filter((entry) => entry.slug !== slug)
         .map((entry) => ({
           href: routes.fuelPrices(publicSlug, entry.slug),
           label: readText(entry.values.name) ?? entry.title,
@@ -89,6 +97,24 @@ const breadcrumbs: BreadcrumbItem[] = [
     ) : null
   }
   <Prose html={body} />
+  {
+    page.kind === 'brand' ? (
+      <Block title="Цены">
+        <p class="notice">
+          {`Цены на АЗС ${readText(page.entry.values.name) ?? page.entry.title} в городе ${name} пока собираем: они появятся, когда будет достаточно данных по заправкам. Пока сравните средние цены по городу.`}
+        </p>
+        <LinkGrid
+          items={[
+            {
+              href: routes.cityFuelPrices(publicSlug),
+              label: `Цены на бензин в городе ${name}`,
+              note: 'Марки топлива и бренды АЗС',
+            },
+          ]}
+        />
+      </Block>
+    ) : null
+  }
   {
     page.kind === 'brand' ? (
       <Block title="Топливная карта">
@@ -131,6 +157,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     flex-wrap: wrap;
     gap: var(--space-3);
     align-items: center;
+    color: var(--color-muted);
+  }
+
+  .notice {
+    max-width: 80ch;
     color: var(--color-muted);
   }
 </style>

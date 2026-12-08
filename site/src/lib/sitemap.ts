@@ -58,6 +58,7 @@ export function collectSitemapEntries(
 
   for (const card of content.fuelCards) {
     add(routes.fuelCard(card.slug));
+    add(routes.cenyNaBenzinBrand(card.slug));
     if (!isFuelPriceBrandPageEnabled(card)) continue;
     for (const citySlug of citySlugs) add(routes.fuelPrices(citySlug, card.slug));
   }

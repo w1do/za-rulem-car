@@ -5,6 +5,7 @@ import {
   blogPostPageMeta,
   cityPageMeta,
   cityServicesPageMeta,
+  fuelBrandLandingMeta,
   roadFuelPageMeta,
   roadPageMeta,
   serviceCityPageMeta,
@@ -52,6 +53,23 @@ describe('метатеги из полей записи и шаблонов', ()
     expect(meta.description).toContain('выезд за 30 мин');
     expect(meta.description).toContain('цена от 800');
     expect(meta.description).toContain('Оставьте заявку — исполнитель приедет.');
+  });
+
+  it('без записи service-city метатеги строятся по услуге и городу', () => {
+    const meta = serviceCityPageMeta({ city: moscow, entry: null, service });
+    expect(meta.title).toBe('Прикурить авто в городе Москва — вызов мастера 24/7');
+    expect(meta.h1).toBe('Прикурить авто в городе Москва');
+    expect(meta.description).toContain('Оставьте заявку — исполнитель приедет.');
+  });
+
+  it('лендинг бренда по городам получает собственные метатеги', () => {
+    const card = makeEntry('fuel-cards', 'rosneft', { name: 'Роснефть', kind: 'station' as const });
+    expect(fuelBrandLandingMeta(card)).toEqual({
+      title: 'Цены на бензин Роснефть по городам — АЗС Роснефть',
+      description:
+        'Цены на бензин и дизель на АЗС Роснефть по городам России: где смотреть стоимость, сравнение с другими сетями и условия топливной карты.',
+      h1: 'Цены на бензин Роснефть по городам',
+    });
   });
 
   it('SEO города берётся из записи города', () => {

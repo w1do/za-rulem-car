@@ -66,6 +66,11 @@ export function cenyNaBenzin(): string {
   return '/ceny-na-benzin';
 }
 
+/** `/ceny-na-benzin/{brand}` — цены сети АЗС по городам России. */
+export function cenyNaBenzinBrand(brand: string): string {
+  return `${cenyNaBenzin()}/${slug(brand, 'бренда')}`;
+}
+
 export function cityAzs(citySlug: string): string {
   return `${city(citySlug)}/azs`;
 }
@@ -301,6 +306,7 @@ export const routes = {
   cityFuelPrices,
   fuelPrices,
   cenyNaBenzin,
+  cenyNaBenzinBrand,
   cityAzs,
   cityAzsKind,
   azsKind: cityAzsKind,

@@ -76,6 +76,8 @@ describe('sitemap из опубликованных данных CMS', () => {
         `${SITE_URL}/moscow/services/tehpomosch/prikurit-avto`,
         `${SITE_URL}/moscow/ceny-na-benzin/ai92`,
         `${SITE_URL}/toplivnye-karty/rosneft`,
+        `${SITE_URL}/ceny-na-benzin/rosneft`,
+        `${SITE_URL}/ceny-na-benzin/lukoil`,
         `${SITE_URL}/moscow/ceny-na-benzin/rosneft`,
         `${SITE_URL}/route/m-8`,
         `${SITE_URL}/blog/trassy/m-8`,

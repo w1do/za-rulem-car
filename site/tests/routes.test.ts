@@ -12,6 +12,7 @@ describe('реестр маршрутов', () => {
     );
     expect(routes.cityFuelPrices('moscow')).toBe('/moscow/ceny-na-benzin');
     expect(routes.fuelPrices('moscow', 'ai95')).toBe('/moscow/ceny-na-benzin/ai95');
+    expect(routes.cenyNaBenzinBrand('rosneft')).toBe('/ceny-na-benzin/rosneft');
     expect(routes.toplivnyeKarty()).toBe('/toplivnye-karty');
     expect(routes.fuelCard('rosneft')).toBe('/toplivnye-karty/rosneft');
     expect(routes.route('m-8')).toBe('/route/m-8');
