@@ -1,5 +1,5 @@
 ---
-import Card from '@/components/ui/Card.astro';
+import Icon from '@/components/ui/Icon.astro';
 import type { LinkItem } from '@/lib/links';
 
 export interface Props {
@@ -14,9 +14,13 @@ const { items } = Astro.props;
     <ul class="link-grid">
       {items.map((item) => (
         <li>
-          <Card title={item.label} href={item.href}>
-            {item.note !== null ? <p>{item.note}</p> : null}
-          </Card>
+          <a class="link-card" href={item.href}>
+            <span class="link-card__title">{item.label}</span>
+            {item.note !== null ? <span class="link-card__note">{item.note}</span> : null}
+            <span class="link-card__arrow">
+              <Icon name="arrow-right" size={18} />
+            </span>
+          </a>
         </li>
       ))}
     </ul>
@@ -26,7 +30,71 @@ const { items } = Astro.props;
 <style>
   .link-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .link-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title arrow'
+      'note note';
+    gap: var(--space-2) var(--space-3);
+    block-size: 100%;
+    padding: var(--space-4);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition),
+      background-color var(--transition);
+  }
+
+  .link-card:hover {
+    background: var(--color-surface);
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+  }
+
+  .link-card__title {
+    grid-area: title;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+
+  .link-card__note {
+    grid-area: note;
+    color: var(--color-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .link-card__arrow {
+    grid-area: arrow;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 30px;
+    block-size: 30px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-muted);
+    transition:
+      background-color var(--transition),
+      color var(--transition);
+  }
+
+  .link-card:hover .link-card__arrow {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
   }
 </style>

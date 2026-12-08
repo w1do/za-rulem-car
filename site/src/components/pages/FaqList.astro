@@ -14,7 +14,10 @@ const { items } = Astro.props;
       {items.map((item) => (
         <li>
           <details class="faq__item">
-            <summary class="faq__question">{item.question}</summary>
+            <summary class="faq__question">
+              <span>{item.question}</span>
+              <span class="faq__marker" aria-hidden="true" />
+            </summary>
             <p class="faq__answer">{item.answer}</p>
           </details>
         </li>
@@ -32,17 +35,66 @@ const { items } = Astro.props;
   .faq__item {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-5);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .faq__item[open] {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-card);
   }
 
   .faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
     cursor: pointer;
     font-weight: 600;
+    list-style: none;
+  }
+
+  .faq__question::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq__marker {
+    position: relative;
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+  }
+
+  .faq__marker::before,
+  .faq__marker::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    inline-size: 9px;
+    block-size: 1.6px;
+    background: var(--color-accent-dark);
+    transform: translate(-50%, -50%);
+    transition: transform var(--transition);
+  }
+
+  .faq__marker::after {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  .faq__item[open] .faq__marker::after {
+    transform: translate(-50%, -50%) rotate(0deg);
   }
 
   .faq__answer {
-    margin-block-start: var(--space-2);
+    margin-block-start: var(--space-3);
+    padding-inline-end: var(--space-6);
     color: var(--color-muted);
+    font-size: 15px;
   }
 </style>

@@ -81,12 +81,13 @@ const region = readText(city.region_name);
   }
   <Block title="Разделы города">
     <LinkGrid items={hubItems} />
-    {region !== null ? <p class="region">{region}</p> : null}
+    {region !== null ? <p class="region">Регион: {region}</p> : null}
   </Block>
 </PageLayout>
 
 <style>
   .region {
     color: var(--color-muted);
+    font-size: 14px;
   }
 </style>
