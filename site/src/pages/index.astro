@@ -2,6 +2,7 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
 import Section from '@/components/ui/Section.astro';
 import { getHomeSectionComponent } from '@/components/home/registry';
 import { getCmsClient } from '@/lib/cms';
@@ -11,6 +12,7 @@ import type { SiteContent } from '@/lib/cms/content';
 import { readText } from '@/lib/cms/values';
 import { DEFAULT_CITY_SLUG } from '@/lib/cities';
 import { getSiteEnv } from '@/lib/env';
+import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 import { faqPageJsonLd, organizationJsonLd, SITE_NAME, websiteJsonLd } from '@/lib/seo';
 import type { FaqItem, JsonLdObject } from '@/lib/seo';
@@ -60,7 +62,7 @@ const description =
       sections.map(({ section, Component }) => <Component section={section} content={content} />)
     ) : (
       <>
-        <section class="hero">
+        <section class="hero" style={`--hero-pattern: url('${media.home.heroBackground.src}')`}>
           <div class="hero__inner">
             <div class="hero__text">
               <h1>Помощь водителям: техпомощь и доставка топлива</h1>
@@ -71,6 +73,9 @@ const description =
                 <Button href={routes.goroda()}>Выбрать город</Button>
                 <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="secondary">Услуги и цены</Button>
               </div>
+            </div>
+            <div class="hero__media">
+              <MediaImage {...media.home.hero} priority />
             </div>
           </div>
         </section>
@@ -91,11 +96,21 @@ const description =
 
 <style>
   .hero {
-    background: var(--color-surface);
+    background-color: var(--color-surface);
+    /* Сетка автомобильных иконок под светлой вуалью: текст остаётся контрастным. */
+    background-image:
+      linear-gradient(180deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 98%)),
+      var(--hero-pattern);
+    background-repeat: no-repeat, repeat;
+    background-size: cover, 900px auto;
     border-block-end: 1px solid var(--color-border);
   }
 
   .hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: var(--space-6);
+    align-items: center;
     width: 100%;
     max-width: var(--container-max);
     margin-inline: auto;
@@ -117,6 +132,22 @@ const description =
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+  }
+
+  .hero__media {
+    max-inline-size: 460px;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 900px) {
+    .hero__inner {
+      grid-template-columns: 1fr;
+      padding-block: var(--space-6);
+    }
+
+    .hero__media {
+      max-inline-size: 320px;
+    }
   }
 
   .hubs {

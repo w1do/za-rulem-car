@@ -1,17 +1,23 @@
 ---
+import MediaImage from '@/components/ui/MediaImage.astro';
+import type { MediaAsset } from '@/lib/media/assets';
+
 export interface Props {
 	href?: string | null;
 	title?: string | null;
+	/** Иконка над заголовком: плитки услуг, партнёры, статьи. */
+	icon?: MediaAsset | null;
 	class?: string;
 }
 
-const { href = null, title = null, class: className } = Astro.props;
+const { href = null, title = null, icon = null, class: className } = Astro.props;
 ---
 
 <article class:list={['card', className]}>
   {
     href !== null ? (
       <a class="card__body" href={href}>
+        {icon !== null ? <MediaImage {...icon} alt="" size={28} /> : null}
         {title !== null ? <h3 class="card__title">{title}</h3> : null}
         <div class="card__content">
           <slot />
@@ -19,6 +25,7 @@ const { href = null, title = null, class: className } = Astro.props;
       </a>
     ) : (
       <div class="card__body">
+        {icon !== null ? <MediaImage {...icon} alt="" size={28} /> : null}
         {title !== null ? <h3 class="card__title">{title}</h3> : null}
         <div class="card__content">
           <slot />

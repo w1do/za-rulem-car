@@ -4,7 +4,8 @@ import Block from '@/components/pages/Block.astro';
 import FaqList from '@/components/pages/FaqList.astro';
 import { AVTOPOMOSHCH_FAQ } from '@/components/pages/legacyFaq';
 import Card from '@/components/ui/Card.astro';
-import ImagePlaceholder from '@/components/ui/ImagePlaceholder.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import { media } from '@/lib/media/assets';
 import { avtopomoshchPageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
@@ -101,7 +102,11 @@ const breadcrumbs: BreadcrumbItem[] = [
   </Block>
 
   <Block title="Карта вызовов">
-    <ImagePlaceholder alt="Карта вызовов автопомощи" label="Карта заявок автопомощи" />
+    <MediaImage
+      {...media.illustrations.mapPin}
+      alt="Метки заявок автопомощи на карте города"
+      size={320}
+    />
   </Block>
 
   <Block title="Услуги выездной автопомощи">

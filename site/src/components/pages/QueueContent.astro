@@ -3,7 +3,8 @@ import Block from '@/components/pages/Block.astro';
 import FaqList from '@/components/pages/FaqList.astro';
 import { QUEUE_FAQ } from '@/components/pages/legacyFaq';
 import Card from '@/components/ui/Card.astro';
-import ImagePlaceholder from '@/components/ui/ImagePlaceholder.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 
 /**
@@ -107,7 +108,7 @@ const urgency = [
     Данные берутся из ежедневных снимков заправок gas_daily : сколько АЗС стоит без очереди прямо сейчас, где ожидание
     самое долгое и в какие часы место в очереди обходится дешевле.
   </p>
-  <ImagePlaceholder alt="Живая карта заявок на очередь на АЗС" label="Карта очередей на АЗС" />
+  <MediaImage {...media.illustrations.mapNavigation} alt="Карта заявок на очередь у АЗС в навигаторе" />
 </Block>
 
 <Block title="Когда лучше занимать очередь">

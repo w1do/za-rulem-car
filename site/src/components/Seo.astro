@@ -1,5 +1,6 @@
 ---
 import { getSiteEnv } from '@/lib/env';
+import { media } from '@/lib/media/assets';
 import { absoluteUrl, canonicalLinkUrl, sanitizeJsonLd, serializeJsonLd, SITE_NAME } from '@/lib/seo';
 import type { JsonLdObject } from '@/lib/seo';
 
@@ -31,7 +32,9 @@ const env = getSiteEnv();
 const pagePath = canonical === null ? null : (canonical ?? Astro.url.pathname);
 const canonicalUrl = canonicalLinkUrl(pagePath, env.siteUrl);
 const robotsContent = noindex || env.siteNoindex ? 'noindex,nofollow' : (robots ?? 'index,follow');
-const imageUrl = image === null ? null : absoluteUrl(image, env.siteUrl);
+// Обложка из CMS важнее картинки по умолчанию: og:image есть всегда, но своя не теряется.
+const defaultImage = image === null ? media.openGraph.default : null;
+const imageUrl = absoluteUrl(image ?? media.openGraph.default.src, env.siteUrl);
 const schemas = jsonLd.map((schema) => sanitizeJsonLd(schema, pagePath ?? Astro.url.pathname, env.siteUrl));
 ---
 
@@ -45,9 +48,12 @@ const schemas = jsonLd.map((schema) => sanitizeJsonLd(schema, pagePath ?? Astro.
 <meta property="og:title" content={title} />
 {description !== null ? <meta property="og:description" content={description} /> : null}
 {canonicalUrl !== null ? <meta property="og:url" content={canonicalUrl} /> : null}
-{imageUrl !== null ? <meta property="og:image" content={imageUrl} /> : null}
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:alt" content={defaultImage === null ? title : defaultImage.alt} />
+{defaultImage !== null ? <meta property="og:image:width" content={String(defaultImage.width)} /> : null}
+{defaultImage !== null ? <meta property="og:image:height" content={String(defaultImage.height)} /> : null}
 
-<meta name="twitter:card" content={imageUrl === null ? 'summary' : 'summary_large_image'} />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 {description !== null ? <meta name="twitter:description" content={description} /> : null}
 

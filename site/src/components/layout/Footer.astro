@@ -1,5 +1,7 @@
 ---
 import Container from '@/components/ui/Container.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import { media } from '@/lib/media/assets';
 import type { MenuGroup } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
@@ -15,7 +17,10 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
   <Container class="site-footer__inner">
     <div class="site-footer__about">
-      <a class="site-footer__logo" href={routes.home()}>{siteName}</a>
+      <a class="site-footer__logo" href={routes.home()}>
+        <MediaImage {...media.brand} alt="" size={20} />
+        {siteName}
+      </a>
       <p class="site-footer__text">
         Справочник помощи водителям: техпомощь на дороге, доставка топлива, цены на бензин и трассы.
         Данные и цены — из каталога сайта.
@@ -73,6 +78,9 @@ const year = new Date().getFullYear();
   }
 
   .site-footer__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     font-weight: 800;
     font-size: 18px;
   }

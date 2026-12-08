@@ -5,6 +5,7 @@ import Badge from '@/components/ui/Badge.astro';
 import { DEFAULT_CITY_SLUG } from '@/lib/cities';
 import { readMoneyMinor, readText } from '@/lib/cms/values';
 import { formatRublesPrefix } from '@/lib/format';
+import { serviceIcon } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
@@ -27,7 +28,11 @@ const subtitle = readText(section.values.subtitle);
             : null;
           return (
             <li>
-              <Card title={readText(service.values.short_name) ?? readText(service.values.name) ?? service.title} href={link}>
+              <Card
+                title={readText(service.values.short_name) ?? readText(service.values.name) ?? service.title}
+                href={link}
+                icon={serviceIcon(service.slug, group)}
+              >
                 {readText(service.values.description) !== null ? (
                   <p>{readText(service.values.description)}</p>
                 ) : null}

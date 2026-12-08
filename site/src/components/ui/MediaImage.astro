@@ -1,0 +1,34 @@
+---
+import type { MediaAsset } from '@/lib/media/assets';
+
+export interface Props extends MediaAsset {
+  /** Первый экран: грузим сразу и с высоким приоритетом. */
+  priority?: boolean;
+  /** Ширина иконки в пикселях; без неё картинка занимает всю ширину контейнера. */
+  size?: number | null;
+  class?: string;
+}
+
+const { src, alt, width, height, priority = false, size = null, class: className } = Astro.props;
+---
+
+<img
+  src={src}
+  alt={alt}
+  width={width}
+  height={height}
+  loading={priority ? 'eager' : 'lazy'}
+  decoding="async"
+  fetchpriority={priority ? 'high' : undefined}
+  style={size === null ? undefined : `inline-size: ${size}px`}
+  class:list={['media', className]}
+/>
+
+<style>
+  .media {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--radius-md);
+  }
+</style>
