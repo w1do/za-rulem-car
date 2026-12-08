@@ -1,0 +1,296 @@
+public_slug,cms_id,cms_slug,name,region,population,enabled_before,impressions_14d,clicks_14d,match
+abakan,140,abakan,Абакан,Республика Хакасия,184769,false,103,1,exact
+abdulino,749,abdulino,Абдулино,Оренбургская область,17274,false,37,7,exact
+achinsk,202,achinsk,Ачинск,Красноярский край,100621,false,67,2,exact
+almetyevsk,116,almetyevsk,Альметьевск,Республика Татарстан,163512,false,69,3,exact
+alupka,,,,,,,2,0,missing
+alushta,,,,,,,14,3,missing
+anadyr,1085,anadyr,Анадырь,Чукотский автономный округ,13202,false,22,0,exact
+anapa,184,anapa,Анапа,Краснодарский край,81863,false,116,5,exact
+angarsk,409,angarsk,Ангарск,Иркутская область,221296,false,70,0,exact
+apatity,665,apatity,Апатиты,Мурманская область,49647,false,16,1,exact
+arkhangelsk,272,arkhangelsk,Архангельск,Архангельская область,301199,false,74,3,exact
+armavir,178,armavir,Армавир,Краснодарский край,187177,false,42,0,exact
+armyansk,,,,,,,6,0,missing
+artem,246,artyom,Артём,Приморский край,109556,false,44,2,alias
+arzamas,703,arzamas,Арзамас,Нижегородская область,104908,false,69,1,exact
+asbest,890,asbest,Асбест,Свердловская область,57317,false,29,1,exact
+astrakhan,285,astrakhan,Астрахань,Астраханская область,475629,false,97,3,exact
+azov,816,azov,Азов,Ростовская область,81924,false,19,3,exact
+bakhchisaray,,,,,,,9,0,missing
+balakovo,856,balakovo,Балаково,Саратовская область,184466,false,20,1,exact
+balashikha,592,balashikha,Балашиха,Московская область,520962,false,102,1,exact
+barnaul,164,barnaul,Барнаул,Алтайский край,630877,false,72,0,exact
+bataysk,813,bataysk,Батайск,Ростовская область,126988,false,29,1,exact
+belgorod,291,belgorod,Белгород,Белгородская область,339978,false,109,4,exact
+belorechensk,189,belorechensk,Белореченск,Краснодарский край,55870,false,6,0,exact
+beloretsk,26,beloretsk,Белорецк,Республика Башкортостан,64525,false,17,0,exact
+belovo,477,belovo,Белово,Кемеровская область - Кузбасс,68542,false,17,0,exact
+berezniki,770,berezniki,Березники,Пермский край,138069,false,35,1,exact
+birobidzhan,1066,birobidzhan,Биробиджан,Еврейская автономная область,70064,false,4,1,exact
+biysk,166,biysk,Бийск,Алтайский край,183852,false,86,3,exact
+blagoveshchensk,28,blagoveshchensk_bashkortostan,Благовещенск,Республика Башкортостан,35481,false,21,0,ambiguous
+blagoveshchensk,263,blagoveshchensk,Благовещенск,Амурская область,241437,false,21,0,exact
+bratsk,413,bratsk,Братск,Иркутская область,224071,false,68,2,exact
+bryansk,322,bryansk,Брянск,Брянская область,379152,false,169,3,exact
+budyonnovsk,234,budyonnovsk,Будённовск,Ставропольский край,58103,false,22,1,exact
+bugulma,120,bugulma,Бугульма,Республика Татарстан,81677,false,10,0,exact
+buguruslan,743,buguruslan,Бугуруслан,Оренбургская область,43593,false,23,0,exact
+buynaksk,31,buynaksk,Буйнакск,Республика Дагестан,68121,false,7,0,exact
+buzuluk,742,buzuluk,Бузулук,Оренбургская область,88341,false,64,1,exact
+chapayevsk,837,chapayevsk,Чапаевск,Самарская область,70228,false,8,0,exact
+chaykovsky,772,chaykovsky,Чайковский,Пермский край,75837,false,7,1,exact
+cheboksary,144,cheboksary,Чебоксары,Чувашская Республика,497807,false,83,0,exact
+chelyabinsk,1042,chelyabinsk,Челябинск,Челябинская область,1189525,true,150,6,exact
+cherepovets,374,cherepovets,Череповец,Вологодская область,305185,false,27,0,exact
+cherkessk,60,cherkessk,Черкесск,Карачаево-Черкесская Республика,113226,false,16,0,exact
+chernogorsk,143,chernogorsk,Черногорск,Республика Хакасия,75745,false,9,0,exact
+chistopol,157,chistopol,Чистополь,Республика Татарстан,58815,false,10,0,exact
+chita,1053,chita,Чита,Забайкальский край,334427,false,118,2,exact
+derbent,33,derbent,Дербент,Республика Дагестан,124953,false,58,6,exact
+dimitrovgrad,1010,dimitrovgrad,Димитровград,Ульяновская область,110968,false,9,0,exact
+dmitrov,603,dmitrov,Дмитров,Московская область,65574,false,18,1,exact
+domodedovo,605,domodedovo,Домодедово,Московская область,152404,false,14,1,exact
+dubna,607,dubna,Дубна,Московская область,74183,false,5,3,exact
+dzerzhinsk,702,dzerzhinsk,Дзержинск,Нижегородская область,218630,false,31,1,exact
+dzhankoy,,,,,,,11,5,missing
+ekaterinburg,886,yekaterinburg,Екатеринбург,Свердловская область,1544376,true,378,12,alias
+elektrostal,662,elektrostal,Электросталь,Московская область,146403,false,22,1,exact
+elista,54,elista,Элиста,Республика Калмыкия,102583,false,42,0,exact
+engels,855,engels,Энгельс,Саратовская область,225428,false,35,0,exact
+essentuki,230,yessentuki,Ессентуки,Ставропольский край,119658,false,29,1,alias
+evpatoriya,,,,,,,19,4,missing
+feodosiya,,,,,,,29,13,missing
+gatchina,551,gatchina,Гатчина,Ленинградская область,94377,false,23,0,exact
+gay,746,gay,Гай,Оренбургская область,33280,false,5,0,exact
+gelendzhik,187,gelendzhik,Геленджик,Краснодарский край,80204,false,19,1,exact
+georgiyevsk,233,georgiyevsk,Георгиевск,Ставропольский край,63221,false,4,0,exact
+glazov,136,glazov,Глазов,Удмуртская Республика,87762,false,20,0,exact
+grozny,1097,grozny,Грозный,Чеченская Республика,328533,false,12,0,exact
+gubkin,293,gubkin,Губкин,Белгородская область,85225,false,21,1,exact
+gubkinsky,1088,gubkinsky,Губкинский,Ямало-Ненецкий автономный округ,33273,false,53,1,exact
+inkerman,,,,,,,1,0,missing
+irkutsk,407,irkutsk,Иркутск,Иркутская область,617264,false,58,2,exact
+ishim,1005,ishim,Ишим,Тюменская область,67614,false,77,3,exact
+ishimbay,1,ishimbay,Ишимбай,Республика Башкортостан,64041,false,11,0,exact
+ivanovo,390,ivanovo,Иваново,Ивановская область,361644,false,42,2,exact
+izhevsk,133,izhevsk,Ижевск,Удмуртская Республика,623472,false,530,10,exact
+kaliningrad,435,kaliningrad,Калининград,Калининградская область,490449,false,254,10,exact
+kaluga,451,kaluga,Калуга,Калужская область,337058,false,102,1,exact
+kamensk-shakhtinsky,815,kamensk_shakhtinsky,Каменск-Шахтинский,Ростовская область,86365,false,27,0,hyphen
+kamensk-uralsky,903,kamensk_uralsky,Каменск-Уральский,Свердловская область,164192,false,20,0,hyphen
+kamyshin,346,kamyshin,Камышин,Волгоградская область,107927,false,59,1,exact
+kansk,213,kansk,Канск,Красноярский край,86816,false,70,1,exact
+kaspiysk,35,kaspiysk,Каспийск,Республика Дагестан,121140,false,24,0,exact
+kazan,126,kazan,Казань,Республика Татарстан,1308660,true,330,9,exact
+kemerovo,481,kemerovo,Кемерово,Кемеровская область - Кузбасс,557119,false,108,1,exact
+kerch,,,,,,,52,6,missing
+khabarovsk,255,khabarovsk,Хабаровск,Хабаровский край,617441,false,130,1,exact
+khanty-mansiysk,1083,khanty_mansiysk,Ханты-Мансийск,Ханты-Мансийский Автономный округ - Югра,107473,false,34,0,hyphen
+khasavyurt,39,khasavyurt,Хасавюрт,Республика Дагестан,155144,false,12,1,exact
+khimki,655,khimki,Химки,Московская область,257128,false,26,0,exact
+kinel,850,kinel,Кинель,Самарская область,36729,false,8,0,exact
+kineshma,391,kineshma,Кинешма,Ивановская область,77694,false,23,1,exact
+kirishi,555,kirishi,Кириши,Ленинградская область,51028,false,55,0,exact
+kirov,496,kirov,Киров,Кировская область,468212,false,207,6,exact
+kirovo-chepetsk,497,kirovo_chepetsk,Кирово-Чепецк,Кировская область,66651,false,4,0,hyphen
+kislovodsk,228,kislovodsk,Кисловодск,Ставропольский край,127521,false,34,2,exact
+kizlyar,37,kizlyar,Кизляр,Республика Дагестан,49999,false,2,0,exact
+klin,615,klin,Клин,Московская область,88511,false,9,0,exact
+kogalym,1070,kogalym,Когалым,Ханты-Мансийский Автономный округ - Югра,61441,false,44,3,exact
+kolomna,616,kolomna,Коломна,Московская область,134850,false,56,3,exact
+komsomolsk-on-amur,259,komsomolsk_on_amur,Комсомольск-на-Амуре,Хабаровский край,238505,false,131,4,hyphen
+kopeysk,1025,kopeysk,Копейск,Челябинская область,147806,false,14,1,exact
+korolyov,617,korolyov,Королёв,Московская область,228095,false,18,0,exact
+kostroma,514,kostroma,Кострома,Костромская область,267481,false,87,2,exact
+kotlas,274,kotlas,Котлас,Архангельская область,56093,false,84,1,exact
+kovrov,309,kovrov,Ковров,Владимирская область,132417,false,39,4,exact
+krasnodar,175,krasnodar,Краснодар,Краснодарский край,1099344,false,229,10,exact
+krasnogorsk,620,krasnogorsk,Красногорск,Московская область,187634,false,16,1,exact
+krasnoperekopsk,,,,,,,11,1,missing
+krasnoyarsk,215,krasnoyarsk,Красноярск,Красноярский край,1187771,true,81,0,exact
+kropotkin,180,kropotkin,Кропоткин,Краснодарский край,75858,false,25,2,exact
+krymsk,186,krymsk,Крымск,Краснодарский край,54597,false,23,2,exact
+kstovo,706,kstovo,Кстово,Нижегородская область,63646,false,9,0,exact
+kumertau,2,kumertau,Кумертау,Республика Башкортостан,57949,false,6,0,exact
+kungur,773,kungur,Кунгур,Пермский край,62673,false,46,1,exact
+kurgan,526,kurgan,Курган,Курганская область,310911,false,128,4,exact
+kursk,535,kursk,Курск,Курская область,440052,false,102,2,exact
+kuvandyk,748,kuvandyk,Кувандык,Оренбургская область,26596,false,6,0,exact
+kyzyl,159,kyzyl,Кызыл,Республика Тыва,125241,false,73,1,exact
+labinsk,183,labinsk,Лабинск,Краснодарский край,57428,false,15,0,exact
+langepas,1071,langepas,Лангепас,Ханты-Мансийский Автономный округ - Югра,42701,false,18,0,exact
+leninogorsk,129,leninogorsk,Лениногорск,Республика Татарстан,60993,false,9,0,exact
+leninsk-kuznetsky,483,leninsk_kuznetsky,Ленинск-Кузнецкий,Кемеровская область - Кузбасс,92244,false,8,0,hyphen
+lipetsk,580,lipetsk,Липецк,Липецкая область,496403,false,119,4,exact
+lyubertsy,630,lyubertsy,Люберцы,Московская область,224195,false,22,0,exact
+magadan,588,magadan,Магадан,Магаданская область,90757,false,48,1,exact
+magas,42,magas,Магас,Республика Ингушетия,15271,false,0,0,exact
+magnitogorsk,1029,magnitogorsk,Магнитогорск,Челябинская область,410594,false,81,2,exact
+makhachkala,38,makhachkala,Махачкала,Республика Дагестан,623254,false,57,2,exact
+maykop,21,maykop,Майкоп,Республика Адыгея,143385,false,31,2,exact
+mednogorsk,747,mednogorsk,Медногорск,Оренбургская область,23693,false,10,0,exact
+megion,1073,megion,Мегион,Ханты-Мансийский Автономный округ - Югра,52887,false,11,0,exact
+meleuz,4,meleuz,Мелеуз,Республика Башкортостан,56505,false,14,0,exact
+mezhdurechensk,485,mezhdurechensk,Междуреченск,Кемеровская область - Кузбасс,96174,false,33,0,exact
+miass,1030,miass,Миасс,Челябинская область,147995,false,57,0,exact
+michurinsk,949,michurinsk,Мичуринск,Тамбовская область,90451,false,14,0,exact
+mikhaylovka,351,mikhaylovka,Михайловка,Волгоградская область,56031,false,25,1,exact
+mineralnye-vody,231,mineralnye_vody,Минеральные Воды,Ставропольский край,70485,false,38,1,hyphen
+minusinsk,217,minusinsk,Минусинск,Красноярский край,70089,false,37,1,exact
+moscow,590,moscow,Москва,Москва,13010112,true,238,3,exact
+muravlenko,1090,muravlenko,Муравленко,Ямало-Ненецкий автономный округ,29233,false,15,0,exact
+murmansk,674,murmansk,Мурманск,Мурманская область,270384,false,117,2,exact
+murom,310,murom,Муром,Владимирская область,107497,false,46,0,exact
+mytishchi,632,mytishchi,Мытищи,Московская область,255429,false,18,0,exact
+naberezhnye-chelny,153,naberezhnye_chelny,Набережные Челны,Республика Татарстан,548434,false,109,2,hyphen
+nadym,1091,nadym,Надым,Ямало-Ненецкий автономный округ,45973,false,22,2,exact
+nakhodka,221,nakhodka,Находка,Приморский край,139931,false,31,2,exact
+nalchik,48,nalchik,Нальчик,Кабардино-Балкарская Республика,247054,false,34,3,exact
+naro-fominsk,633,naro_fominsk,Наро-Фоминск,Московская область,71121,false,9,0,hyphen
+nazran,44,nazran,Назрань,Республика Ингушетия,122350,false,3,0,exact
+neftegorsk,853,neftegorsk,Нефтегорск,Самарская область,18076,false,5,0,exact
+neftekamsk,5,neftekamsk,Нефтекамск,Республика Башкортостан,131942,false,30,0,exact
+nefteyugansk,1074,nefteyugansk,Нефтеюганск,Ханты-Мансийский Автономный округ - Югра,124732,false,37,0,exact
+neryungri,90,neryungri,Нерюнгри,Республика Саха /Якутия/,53409,false,23,0,exact
+nevinnomyssk,229,nevinnomyssk,Невинномысск,Ставропольский край,117562,false,11,0,exact
+nizhnekamsk,154,nizhnekamsk,Нижнекамск,Республика Татарстан,241479,false,30,1,exact
+nizhnevartovsk,1075,nizhnevartovsk,Нижневартовск,Ханты-Мансийский Автономный округ - Югра,283256,false,24,1,exact
+nizhny-novgorod,701,nizhny_novgorod,Нижний Новгород,Нижегородская область,1226076,true,235,8,hyphen
+nizhny-tagil,916,nizhny_tagil,Нижний Тагил,Свердловская область,338966,false,55,2,hyphen
+noginsk,634,noginsk,Ногинск,Московская область,103891,false,5,0,exact
+norilsk,219,norilsk,Норильск,Красноярский край,174453,false,40,1,exact
+novoaltaysk,171,novoaltaysk,Новоалтайск,Алтайский край,73049,false,31,0,exact
+novocheboksarsk,145,novocheboksarsk,Новочебоксарск,Чувашская Республика,120375,false,16,0,exact
+novocherkassk,812,novocherkassk,Новочеркасск,Ростовская область,163674,false,15,0,exact
+novokuybyshevsk,836,novokuybyshevsk,Новокуйбышевск,Самарская область,98306,false,17,0,exact
+novokuznetsk,487,novokuznetsk,Новокузнецк,Кемеровская область - Кузбасс,537480,false,40,2,exact
+novomoskovsk,986,novomoskovsk,Новомосковск,Тульская область,119697,false,19,0,exact
+novorossiysk,177,novorossiysk,Новороссийск,Краснодарский край,262293,false,111,2,exact
+novoshakhtinsk,814,novoshakhtinsk,Новошахтинск,Ростовская область,103480,false,24,1,exact
+novosibirsk,719,novosibirsk,Новосибирск,Новосибирская область,1633595,true,196,7,exact
+novotroitsk,741,novotroitsk,Новотроицк,Оренбургская область,75960,false,24,0,exact
+novy-urengoy,1092,novy_urengoy,Новый Уренгой,Ямало-Ненецкий автономный округ,107251,false,25,0,hyphen
+noyabrsk,1093,noyabrsk,Ноябрьск,Ямало-Ненецкий автономный округ,100188,false,53,1,exact
+nyagan,1076,nyagan,Нягань,Ханты-Мансийский Автономный округ - Югра,63034,false,35,2,exact
+obninsk,452,obninsk,Обнинск,Калужская область,125376,false,38,1,exact
+odintsovo,635,odintsovo,Одинцово,Московская область,180530,false,16,0,exact
+oktyabrsk,852,oktyabrsk,Октябрьск,Самарская область,20703,false,0,0,exact
+oktyabrsky,6,oktyabrsky,Октябрьский,Республика Башкортостан,115557,false,13,0,exact
+omsk,733,omsk,Омск,Омская область,1125695,false,39,0,exact
+orekhovo-zuyevo,637,orekhovo_zuyevo,Орехово-Зуево,Московская область,105745,false,33,2,hyphen
+orenburg,739,orenburg,Оренбург,Оренбургская область,543654,false,162,8,exact
+orsk,740,orsk,Орск,Оренбургская область,189195,false,14,1,exact
+oryol,751,oryol,Орёл,Орловская область,303169,false,85,2,exact
+otradny,839,otradny,Отрадный,Самарская область,46984,false,16,0,exact
+ozersk,1033,ozyorsk,Озёрск,Челябинская область,76896,false,10,1,alias
+penza,765,penza,Пенза,Пензенская область,501109,false,98,0,exact
+pereslavl-zalessky,1057,pereslavl_zalessky,Переславль-Залесский,Ярославская область,37738,false,37,2,hyphen
+perm,769,perm,Пермь,Пермский край,1034002,false,271,3,exact
+pervouralsk,921,pervouralsk,Первоуральск,Свердловская область,114450,false,41,0,exact
+petropavlovsk-kamchatsky,475,petropavlovsk_kamchatsky,Петропавловск-Камчатский,Камчатский край,164900,false,39,0,hyphen
+petrozavodsk,61,petrozavodsk,Петрозаводск,Республика Карелия,234897,false,96,4,exact
+podolsk,640,podolsk,Подольск,Московская область,314934,false,29,0,exact
+pokhvistnevo,851,pokhvistnevo,Похвистнево,Самарская область,27333,false,6,0,exact
+prokopyevsk,490,prokopyevsk,Прокопьевск,Кемеровская область - Кузбасс,177819,false,17,0,exact
+pskov,804,pskov,Псков,Псковская область,193082,false,35,0,exact
+pushkino,642,pushkino,Пушкино,Московская область,110868,false,23,0,exact
+pyatigorsk,227,pyatigorsk,Пятигорск,Ставропольский край,146473,false,43,3,exact
+pyt-yakh,1078,pyt_yakh,Пыть-Ях,Ханты-Мансийский Автономный округ - Югра,40180,false,22,1,hyphen
+raduzhny,1081,raduzhny,Радужный,Ханты-Мансийский Автономный округ - Югра,43577,false,13,0,exact
+ramenskoye,644,ramenskoye,Раменское,Московская область,114537,false,14,0,exact
+rostov-on-don,808,rostov_on_don,Ростов-на-Дону,Ростовская область,1142162,false,277,4,hyphen
+rubtsovsk,172,rubtsovsk,Рубцовск,Алтайский край,126834,false,54,0,exact
+ryazan,821,ryazan,Рязань,Рязанская область,528599,false,282,6,exact
+rybinsk,1056,rybinsk,Рыбинск,Ярославская область,177295,false,47,0,exact
+saint-petersburg,571,saint-petersburg,Санкт-Петербург,Санкт-Петербург,5601911,true,112,3,exact
+saki,,,,,,,10,0,missing
+salavat,7,salavat,Салават,Республика Башкортостан,148575,false,23,0,exact
+salekhard,1094,salekhard,Салехард,Ямало-Ненецкий автономный округ,47910,false,39,0,exact
+samara,833,samara,Самара,Самарская область,1173299,true,179,2,exact
+saransk,108,saransk,Саранск,Республика Мордовия,314871,false,72,5,exact
+sarapul,134,sarapul,Сарапул,Удмуртская Республика,91115,false,12,2,exact
+saratov,854,saratov,Саратов,Саратовская область,901361,false,210,5,exact
+sarov,704,sarov,Саров,Нижегородская область,93357,false,21,1,exact
+sergiyev-posad,648,sergiyev_posad,Сергиев Посад,Московская область,101756,false,15,0,hyphen
+serov,926,serov,Серов,Свердловская область,94211,false,12,1,exact
+serpukhov,649,serpukhov,Серпухов,Московская область,133793,false,53,0,exact
+sevastopol,,,,,,,66,6,missing
+severodvinsk,273,severodvinsk,Северодвинск,Архангельская область,157213,false,62,5,exact
+severomorsk,679,severomorsk,Североморск,Мурманская область,43327,false,4,0,exact
+seversk,983,seversk,Северск,Томская область,106648,false,2,0,exact
+shadrinsk,532,shadrinsk,Шадринск,Курганская область,68609,false,41,1,exact
+shakhty,810,shakhty,Шахты,Ростовская область,226452,false,16,3,exact
+shchyolkino,,,Щёлкино,Республика Крым,,,2,0,static
+shchyolkovo,660,shchyolkovo,Щёлково,Московская область,134211,false,8,0,exact
+sibay,8,sibay,Сибай,Республика Башкортостан,56514,false,14,1,exact
+simferopol,,,,,,,28,1,missing
+slavyansk-na-kubani,181,slavyansk_na_kubani,Славянск-на-Кубани,Краснодарский край,62985,false,4,0,hyphen
+smolensk,933,smolensk,Смоленск,Смоленская область,316570,false,121,1,exact
+sochi,176,sochi,Сочи,Краснодарский край,466078,false,265,3,exact
+sol-iletsk,745,sol_iletsk,Соль-Илецк,Оренбургская область,26149,false,12,0,hyphen
+solikamsk,771,solikamsk,Соликамск,Пермский край,89473,false,14,0,exact
+sorochinsk,744,sorochinsk,Сорочинск,Оренбургская область,28478,false,13,0,exact
+sosnovy-bor,575,sosnovy_bor,Сосновый Бор,Ленинградская область,65367,false,15,0,hyphen
+stary-krym,,,,,,,1,0,missing
+stary-oskol,292,stary_oskol,Старый Оскол,Белгородская область,221676,false,80,4,hyphen
+stavropol,226,stavropol,Ставрополь,Ставропольский край,547443,false,66,1,exact
+sterlitamak,9,sterlitamak,Стерлитамак,Республика Башкортостан,277410,false,40,0,exact
+sudak,,,,,,,20,4,missing
+surgut,1080,surgut,Сургут,Ханты-Мансийский Автономный округ - Югра,396443,false,131,2,exact
+syktyvkar,74,syktyvkar,Сыктывкар,Республика Коми,220580,false,69,1,exact
+syzran,835,syzran,Сызрань,Самарская область,165725,false,60,2,exact
+taganrog,809,taganrog,Таганрог,Ростовская область,245120,false,132,8,exact
+tambov,948,tambov,Тамбов,Тамбовская область,261803,false,85,1,exact
+tarko-sale,1095,tarko_sale,Тарко-Сале,Ямало-Ненецкий автономный округ,19900,false,41,2,hyphen
+tikhoretsk,185,tikhoretsk,Тихорецк,Краснодарский край,55686,false,10,1,exact
+tobolsk,1006,tobolsk,Тобольск,Тюменская область,100352,false,59,1,exact
+tolyatti,834,tolyatti,Тольятти,Самарская область,684709,false,110,1,exact
+tomsk,979,tomsk,Томск,Томская область,556478,false,100,0,exact
+tuapse,182,tuapse,Туапсе,Краснодарский край,61571,false,24,1,exact
+tula,985,tula,Тула,Тульская область,473622,false,158,2,exact
+tuymazy,10,tuymazy,Туймазы,Республика Башкортостан,68349,false,9,0,exact
+tver,956,tver,Тверь,Тверская область,416219,false,87,3,exact
+tyumen,1007,tyumen,Тюмень,Тюменская область,847488,false,20,0,exact
+ufa,11,ufa,Уфа,Республика Башкортостан,1144809,true,147,5,exact
+ukhta,75,ukhta,Ухта,Республика Коми,79899,false,88,6,exact
+ulan-ude,19,ulan_ude,Улан-Удэ,Республика Бурятия,437565,false,117,2,hyphen
+ulyanovsk,1009,ulyanovsk,Ульяновск,Ульяновская область,617352,false,46,1,exact
+uray,1082,uray,Урай,Ханты-Мансийский Автономный округ - Югра,41315,false,28,3,exact
+usolye-sibirskoye,424,usolye_sibirskoye,Усолье-Сибирское,Иркутская область,74762,false,23,1,hyphen
+ussuriysk,224,ussuriysk,Уссурийск,Приморский край,180393,false,295,2,exact
+ust-ilimsk,425,ust_ilimsk,Усть-Илимск,Иркутская область,79570,false,22,3,hyphen
+velikie-luki,794,velikiye_luki,Великие Луки,Псковская область,86711,false,14,0,alias
+veliky-novgorod,699,veliky_novgorod,Великий Новгород,Новгородская область,224286,false,13,0,hyphen
+vladikavkaz,111,vladikavkaz,Владикавказ,Республика Северная Осетия - Алания,295830,false,69,2,exact
+vladimir,308,vladimir,Владимир,Владимирская область,349951,false,111,5,exact
+vladivostok,244,vladivostok,Владивосток,Приморский край,603519,false,233,0,exact
+volgodonsk,811,volgodonsk,Волгодонск,Ростовская область,168048,false,25,1,exact
+volgograd,341,volgograd,Волгоград,Волгоградская область,1028036,false,180,7,exact
+vologda,363,vologda,Вологда,Вологодская область,313944,false,36,3,exact
+volsk,858,volsk,Вольск,Саратовская область,55035,false,26,0,exact
+volzhsky,342,volzhsky,Волжский,Волгоградская область,321479,false,37,0,exact
+vorkuta,76,vorkuta,Воркута,Республика Коми,56985,false,21,0,exact
+voronezh,375,voronezh,Воронеж,Воронежская область,1057681,false,236,8,exact
+votkinsk,135,votkinsk,Воткинск,Удмуртская Республика,97471,false,11,1,exact
+vsevolozhsk,546,vsevolozhsk,Всеволожск,Ленинградская область,79038,false,6,0,exact
+vyborg,549,vyborg,Выборг,Ленинградская область,72530,false,31,0,exact
+vyksa,708,vyksa,Выкса,Нижегородская область,45240,false,22,0,exact
+yakutsk,97,yakutsk,Якутск,Республика Саха /Якутия/,355443,false,20,0,exact
+yalta,,,,,,,38,10,missing
+yalutorovsk,1008,yalutorovsk,Ялуторовск,Тюменская область,38853,false,14,0,exact
+yaroslavl,1055,yaroslavl,Ярославль,Ярославская область,577279,false,40,1,exact
+yasny,750,yasny,Ясный,Оренбургская область,15471,false,3,0,exact
+yelabuga,122,yelabuga,Елабуга,Республика Татарстан,73630,false,10,0,exact
+yelets,581,yelets,Елец,Липецкая область,99875,false,40,2,exact
+yeysk,179,yeysk,Ейск,Краснодарский край,82943,false,19,0,exact
+yoshkar-ola,104,yoshkar_ola,Йошкар-Ола,Республика Марий Эл,281248,false,58,6,hyphen
+yurga,495,yurga,Юрга,Кемеровская область - Кузбасс,79693,false,26,1,exact
+yuzhno-sakhalinsk,885,yuzhno_sakhalinsk,Южно-Сахалинск,Сахалинская область,181587,false,96,2,hyphen
+zavodoukovsk,1004,zavodoukovsk,Заводоуковск,Тюменская область,27100,false,12,0,exact
+zelenodolsk,124,zelenodolsk,Зеленодольск,Республика Татарстан,99137,false,19,0,exact
+zheleznogorsk,537,zheleznogorsk_kurskaya,Железногорск,Курская область,97038,false,43,2,alias
+zheleznovodsk,253,zheleznovodsk,Железноводск,Ставропольский край,22863,false,2,0,exact
+zhigulyovsk,838,zhigulyovsk,Жигулёвск,Самарская область,50466,false,13,0,exact
+zhukovsky,609,zhukovsky,Жуковский,Московская область,111222,false,8,0,exact
+zlatoust,1020,zlatoust,Златоуст,Челябинская область,161774,false,31,0,exact
