@@ -25,7 +25,7 @@ export function apiNotice(error: unknown, retryHref: string): ApiNotice {
   if (error.code === 'not_configured') {
     return {
       title: 'Сервис ещё не подключён',
-      message: 'Адрес API не задан в настройках сайта. Каталог и заявки временно недоступны.',
+      message: 'Адрес API не задан в настройках сайта. Каталог исполнителей и кабинеты временно недоступны.',
       retryHref,
       loginHref: null,
     };

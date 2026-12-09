@@ -20,7 +20,7 @@ open http://localhost:8000/api/docs
 Если порты заняты, поднимите стек на свободных:
 `POSTGRES_HOST_PORT=55432 API_HOST_PORT=8100 WEB_HOST_PORT=8090 SITE_HOST_PORT=4390 docker compose up -d --build`.
 
-Сервис `site` в compose передаёт только `CMS_BASE_URL`/`CMS_API_KEY` (из `W1DO_*`), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`, `SITE_MARKDOWN_AUTOLINK`; для каталога, заявок и кабинетов добавьте в compose `API_BASE_URL` и `W1DO_BASE_URL`/`W1DO_API_KEY` (см. §3) — без них сайт отдаёт страницы, а каталог и формы показывают «сервис не подключён».
+Сервис `site` в compose передаёт `CMS_BASE_URL`/`CMS_API_KEY`, `W1DO_BASE_URL`/`W1DO_API_KEY` (оба имени — адрес и ключ одной платформы), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`, `SITE_MARKDOWN_AUTOLINK`; для каталога и кабинетов добавьте в compose `API_BASE_URL` (см. §3) — без него сайт отдаёт страницы, а каталог и кабинеты показывают «сервис не подключён». Приём заявок с `/request` от `API_BASE_URL` не зависит: форма уходит на `/api/leads`, тот — в платформу w1do (§12).
 
 ## 2. Локально без Docker
 
@@ -44,13 +44,13 @@ uv run uvicorn app.main:app --reload --port 8000
 | `CMS_API_KEY` | ключ проекта с правом чтения контента, уходит заголовком `X-Api-Key` |
 | `CMS_CACHE_TTL_SECONDS` | TTL кэша ответов CMS в памяти процесса, по умолчанию 300 |
 | `CMS_TIMEOUT_MS` | таймаут запроса к CMS, по умолчанию 8000 |
-| `API_BASE_URL` | база нашего FastAPI, например `http://127.0.0.1:8000`; пусто — каталог, заявки и кабинеты выключены |
+| `API_BASE_URL` | база нашего FastAPI, например `http://127.0.0.1:8000`; пусто — каталог и кабинеты выключены, на приём заявок не влияет |
 | `API_TIMEOUT_MS` | таймаут запроса к API, по умолчанию 8000 |
 | `API_SESSION_COOKIE` | имя httpOnly-cookie сессии (`zr_session`) |
 | `SITE_URL` | публичный адрес для canonical, OG и sitemap, по умолчанию `https://za-rulem.org` |
 | `SITE_NOINDEX` | `true` — все страницы `noindex,nofollow`, `Disallow` в robots.txt (тестовый хост) |
 | `SITE_MARKDOWN_AUTOLINK` | `1` — включить на проде страховку рендера: голые внутренние пути в текстах CMS оборачиваются в ссылки; включать только при нуле замечаний `npm run check:cms` |
-| `W1DO_BASE_URL`, `W1DO_API_KEY` | платформа приёма заявок: `POST ${W1DO_BASE_URL}/api/v1/leads`, ключ `X-Api-Key`; пусто — `/api/leads` отвечает `503 leads_unavailable` |
+| `W1DO_BASE_URL`, `W1DO_API_KEY` | платформа приёма заявок: `POST ${W1DO_BASE_URL}/api/v1/leads`, ключ `X-Api-Key`; пусто — берутся `CMS_BASE_URL`/`CMS_API_KEY` (тот же адрес и ключ платформы), пусты все четыре — `/api/leads` отвечает `503 leads_unavailable` |
 | `LEGACY_API_ORIGIN` | старый `api.za-rulem.org` для чата; пусто — чат-заглушка |
 | `HOST`, `PORT` | адрес и порт standalone-сервера; в compose `0.0.0.0:4321` |
 
@@ -77,7 +77,7 @@ HOST=127.0.0.1 PORT=4390 npm run preview
 curl -sI http://127.0.0.1:4390/ | head -1
 ```
 
-Проверки сайта: `npm run check` (Astro + TypeScript), `npm run lint`, `npm run test` (490 тестов в 48 файлах), `npm run build`; `npm run check:cms` проверяет text-slug связи CMS, голые внутренние пути в текстах (нужны markdown-ссылки с анкором) и коллизии слагов постов `trassy` с трассами, требует `CMS_BASE_URL` и `CMS_API_KEY`. То же в CI — джоб `check:site` (`.gitlab-ci.yml`), `check:cms` там выполняется только при заданных переменных.
+Проверки сайта: `npm run check` (Astro + TypeScript), `npm run lint`, `npm run test` (500 тестов в 49 файлах), `npm run build`; `npm run check:cms` проверяет text-slug связи CMS, голые внутренние пути в текстах (нужны markdown-ссылки с анкором) и коллизии слагов постов `trassy` с трассами, требует `CMS_BASE_URL` и `CMS_API_KEY`. То же в CI — джоб `check:site` (`.gitlab-ci.yml`), `check:cms` там выполняется только при заданных переменных.
 
 ## 4. Миграции и начальные данные
 
@@ -218,9 +218,9 @@ curl -sS -X POST "http://127.0.0.1:4390/api/leads" \
   -w '\nHTTP %{http_code}\n'
 ```
 
-Успех — `201` и `{"ok": true, "id": <номер>}`. Заполненный `honeypot` даёт `200 {"ok":true,"id":null}` без отправки; `502` — платформа недоступна или не приняла тело, `503` — не заданы `W1DO_BASE_URL`/`W1DO_API_KEY`, `429` — частые отправки, `422` — валидация платформы (текст в `error.message`).
+Успех — `201` и `{"ok": true, "id": <номер>}`. Заполненный `honeypot` даёт `200 {"ok":true,"id":null}` без отправки; `502` — платформа недоступна или не приняла тело, `503` — не заданы ни `W1DO_BASE_URL`/`W1DO_API_KEY`, ни `CMS_BASE_URL`/`CMS_API_KEY`, `429` — частые отправки (платформа может прислать `Retry-After`), `422` — отказ платформы по полям (текст в `error.message`, поля в `error.details`).
 
-Где найти: консоль CMS w1do проекта ZaRulem → раздел «Заявки»; через MCP — `leads_list` (фильтр по источнику `runbook`) и `leads_show` по номеру. Если заявки нет, проверьте логи сайта (`[site] /api/leads: платформа ответила <код>`) и ключ `W1DO_API_KEY` (право приёма заявок).
+Где найти: консоль CMS w1do проекта ZaRulem → раздел «Заявки»; через MCP — `leads_list` (фильтр по источнику `runbook`) и `leads_show` по номеру. Если заявки нет, проверьте логи сайта (`[site] /api/leads: платформа ответила <код>`) и ключ `W1DO_API_KEY` либо `CMS_API_KEY` (право приёма заявок).
 
 ## 13. Где смотреть HTTP-коды и логи
 
@@ -233,8 +233,8 @@ curl -sS -X POST "http://127.0.0.1:4390/api/leads" \
 ## 14. Если недоступна CMS или API
 
 - **CMS недоступна.** Загрузчики `site/src/lib/cms/load.ts` ловят ошибку и отдают пустой срез: страницы и хабы рендерятся без данных, записи — 404, главная — только hero. В логах `[site] <раздел>: данные CMS недоступны — ...`. Проверка: `curl -s -o /dev/null -w '%{http_code}\n' -H "X-Api-Key: $CMS_API_KEY" "$CMS_BASE_URL/api/v1/content/collections/faq/entries?per_page=1"` — 200; 401/403 — ключ, 5xx — платформа. `sitemap.xml` при недоступной CMS собирается без записей CMS (`[site] sitemap без данных CMS`).
-- **API (FastAPI) недоступен или не задан.** `API_BASE_URL` пусто — `ApiConfigError`, страницы каталога, заявки и кабинетов показывают «Сервис ещё не подключён» (`site/src/lib/api/notices.ts`); сеть/таймаут — «Сервис недоступен» с кнопкой повтора; 401 — вход по ссылке. Проверка: `curl -s localhost:8000/healthz` и `curl -s "$API_BASE_URL/api/v1/public/meta" | head -c 200`.
-- **Заявки не доходят.** Смотрите `W1DO_BASE_URL`, `W1DO_API_KEY` и ответ `/api/leads` (§12); ключ и адрес в браузер не попадают, поэтому проверяются только на сервере сайта.
+- **API (FastAPI) недоступен или не задан.** `API_BASE_URL` пусто — `ApiConfigError`, страницы каталога и кабинетов показывают «Сервис ещё не подключён» (`site/src/lib/api/notices.ts`); сеть/таймаут — «Сервис недоступен» с кнопкой повтора; 401 — вход по ссылке. Проверка: `curl -s localhost:8000/healthz` и `curl -s "$API_BASE_URL/api/v1/public/meta" | head -c 200`.
+- **Заявки с `/request` не доходят.** Страница и форма рендерятся, но отправка зависает или отвечает ошибкой: `/api/leads` не зависит от `API_BASE_URL`, поэтому смотреть надо платформу — `W1DO_BASE_URL`/`W1DO_API_KEY`, а при их пустоте `CMS_BASE_URL`/`CMS_API_KEY` (ключ нужен с правом приёма заявок). Проверка — `curl -X POST` из §12: `201 {"ok":true,"id":…}` — норма, `503 leads_unavailable` — пусты все четыре переменные, `422` — отказ платформы по полям (список в `error.details`), `429` — слишком частые отправки (в ответе `Retry-After`), `502` — платформа недоступна или ответила не тем кодом (в логе `[site] /api/leads: платформа ответила <код>`). Ключ и адрес в браузер не попадают, поэтому проверяются только на сервере сайта.
 - **Чат пустой.** Это ожидаемо: `LEGACY_API_ORIGIN` пуст или старый API отвечает 404, страница показывает заглушку, `noindex, follow`, в sitemap её нет — так и задумано (§9.8 tasks #41).
 
 ## 15. Проверки перед коммитом
