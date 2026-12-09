@@ -1,8 +1,7 @@
 ---
 import Container from '@/components/ui/Container.astro';
 import Icon from '@/components/ui/Icon.astro';
-import MediaImage from '@/components/ui/MediaImage.astro';
-import { media } from '@/lib/media/assets';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
 import type { MenuGroup, MenuLink } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
@@ -15,116 +14,283 @@ export interface Props {
 
 const { siteName, groups, account } = Astro.props;
 const year = new Date().getFullYear();
+
+/**
+ * Соцсети — только ссылки, которые уже есть на сайте (страница исполнителей).
+ * Пустой список скрывает блок: придуманных адресов в футере не бывает.
+ */
+const SOCIAL_LINKS: readonly MenuLink[] = [
+  { href: 'https://t.me/zarulem72', label: 'Telegram' },
+  { href: 'https://vk.ru/za_rulem72', label: 'ВКонтакте' },
+];
+
+const columns = groups.slice(0, 2);
+const aside = groups.slice(2);
 ---
 
 <footer class="site-footer">
+  <RulerDivider inverse />
   <Container>
-    <div class="site-footer__top">
-      <div class="site-footer__about">
-        <a class="site-footer__logo" href={routes.home()}>
-          <MediaImage {...media.brand} alt="" size={22} />
-          {siteName}
-        </a>
-        <p class="site-footer__text">
-          Справочник помощи водителям: техпомощь на дороге, доставка топлива, цены на бензин и трассы.
-          Данные и цены — из каталога сайта.
-        </p>
-        <a class="site-footer__cta" href={routes.contacts()}>
-          Оставить заявку
-          <Icon name="arrow-right" size={16} />
-        </a>
+    <div class="site-footer__inner">
+      <div class="site-footer__top">
+        <div class="site-footer__about">
+          <a class="site-footer__logo" href={routes.home()}>
+            <Icon name="target" size={34} />
+            <span>{siteName}</span>
+          </a>
+          <p class="site-footer__text">
+            Справочник помощи водителям: техпомощь на дороге, доставка топлива, цены на бензин и трассы.
+            Данные и цены — из каталога сайта.
+          </p>
+        </div>
+
+        {
+          SOCIAL_LINKS.length > 0 ? (
+            <ul class="site-footer__socials">
+              {SOCIAL_LINKS.map((link) => (
+                <li>
+                  <a class="site-footer__social" href={link.href} rel="noopener noreferrer" target="_blank">
+                    {link.label}
+                    <Icon name="arrow-up-right" size={14} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null
+        }
       </div>
 
-      <nav class="site-footer__columns" aria-label="Разделы сайта">
-        {
-          groups.map((group) => (
-            <section class="site-footer__column">
-              <h2 class="site-footer__title">{group.title}</h2>
-              <ul class="site-footer__links">
-                {group.links.map((link) => (
-                  <li>
-                    <a href={link.href}>{link.label}</a>
-                  </li>
-                ))}
-                {group.more !== null ? (
-                  <li>
-                    <a class="site-footer__more" href={group.more.href}>
-                      {group.more.label}
-                    </a>
-                  </li>
-                ) : null}
-              </ul>
-            </section>
-          ))
-        }
-      </nav>
-    </div>
+      <div class="site-footer__grid">
+        <div class="site-footer__mark" aria-hidden="true">
+          <span class="site-footer__watermark">
+            <span class="site-footer__watermark-core"></span>
+          </span>
+        </div>
 
-    <div class="site-footer__bottom">
-      <span class="site-footer__copyright">© {year} {siteName}</span>
-      <ul class="site-footer__legal">
-        <li><a href={account.href}>{account.label}</a></li>
-        <li><a href={routes.cmsPage('privacy-policy')}>Политика конфиденциальности</a></li>
-        <li><a href={routes.cmsPage('terms')}>Условия использования</a></li>
-        <li><a href={routes.contacts()}>Контакты</a></li>
-      </ul>
+        <div class="site-footer__main">
+          <a class="site-footer__request" href={routes.request()}>
+            Оставить заявку
+            <Icon name="arrow-up-right" size={24} />
+          </a>
+
+          <nav class="site-footer__columns" aria-label="Разделы сайта">
+            {
+              columns.map((group) => (
+                <section class="site-footer__column">
+                  <h2 class="site-footer__title">{group.title}</h2>
+                  <ul class="site-footer__links">
+                    {group.links.map((link) => (
+                      <li>
+                        <a href={link.href}>{link.label}</a>
+                      </li>
+                    ))}
+                    {group.more !== null ? (
+                      <li>
+                        <a class="site-footer__more" href={group.more.href}>
+                          {group.more.label}
+                        </a>
+                      </li>
+                    ) : null}
+                  </ul>
+                </section>
+              ))
+            }
+          </nav>
+        </div>
+
+        <div class="site-footer__aside">
+          {
+            aside.map((group) => (
+              <section class="site-footer__column">
+                <h2 class="site-footer__title">{group.title}</h2>
+                <ul class="site-footer__links">
+                  {group.links.map((link) => (
+                    <li>
+                      <a href={link.href}>{link.label}</a>
+                    </li>
+                  ))}
+                  {group.more !== null ? (
+                    <li>
+                      <a class="site-footer__more" href={group.more.href}>
+                        {group.more.label}
+                      </a>
+                    </li>
+                  ) : null}
+                </ul>
+              </section>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="site-footer__bottom">
+        <span class="site-footer__copyright">© {year} {siteName}</span>
+        <ul class="site-footer__legal">
+          <li><a href={account.href}>{account.label}</a></li>
+          <li><a href={routes.cmsPage('privacy-policy')}>Политика конфиденциальности</a></li>
+          <li><a href={routes.cmsPage('terms')}>Условия использования</a></li>
+          <li><a href={routes.contacts()}>Контакты</a></li>
+        </ul>
+      </div>
     </div>
   </Container>
 </footer>
 
 <style>
   .site-footer {
-    margin-block-start: var(--space-8);
-    background: var(--color-surface);
-    border-block-start: 1px solid var(--color-border);
+    background: var(--color-footer-bg);
+    color: var(--color-on-accent);
+  }
+
+  .site-footer__inner {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-7) var(--space-5);
   }
 
   .site-footer__top {
-    display: grid;
-    grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
-    gap: var(--space-8);
-    padding-block: var(--space-8) var(--space-7);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-5);
   }
 
   .site-footer__about {
     display: grid;
     gap: var(--space-3);
-    align-content: start;
+    max-inline-size: 52ch;
   }
 
   .site-footer__logo {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    gap: var(--space-3);
+    color: var(--color-on-accent);
+    font-size: var(--font-size-h3);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
   }
 
   .site-footer__logo:hover {
-    color: var(--color-text);
+    color: var(--color-on-accent);
   }
 
+  /* Мелкий текст футера — только белый: #b2caec на #004dc0 не проходит AA */
   .site-footer__text {
-    color: var(--color-muted);
-    font-size: 14px;
+    color: var(--color-on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
     line-height: 1.6;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
   }
 
-  .site-footer__cta {
+  .site-footer__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .site-footer__social {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    margin-block-start: var(--space-2);
-    color: var(--color-accent-dark);
-    font-size: 14px;
-    font-weight: 600;
+    color: var(--color-on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  /* Сетка 3 колонки: линии — оттенок фона, пустая ячейка занята водяным знаком */
+  .site-footer__grid {
+    display: grid;
+    grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.1fr) minmax(220px, 1fr);
+    border: 1px solid var(--color-footer-line);
+  }
+
+  .site-footer__mark {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: var(--space-5);
+    border-inline-end: 1px solid var(--color-footer-line);
+  }
+
+  /* Водяной знак-«прицел»: кольцо и перекрестье, декоративный слой */
+  .site-footer__watermark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: clamp(140px, 20vw, 260px);
+    aspect-ratio: 1;
+    border: clamp(6px, 0.7vw, 12px) solid var(--color-footer-mark);
+    border-radius: var(--radius-pill);
+  }
+
+  .site-footer__watermark::before,
+  .site-footer__watermark::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    background: var(--color-footer-mark);
+  }
+
+  .site-footer__watermark::before {
+    inline-size: calc(100% + 56px);
+    block-size: clamp(6px, 0.7vw, 12px);
+  }
+
+  .site-footer__watermark::after {
+    inline-size: clamp(6px, 0.7vw, 12px);
+    block-size: calc(100% + 56px);
+  }
+
+  .site-footer__watermark-core {
+    position: relative;
+    z-index: 1;
+    display: block;
+    inline-size: 34%;
+    block-size: 34%;
+    border: clamp(6px, 0.7vw, 12px) solid var(--color-footer-mark);
+    border-radius: var(--radius-pill);
+  }
+
+  .site-footer__main {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    padding: var(--space-5);
+  }
+
+  /* Крупный текст: единственное место, где приглушённый цвет проходит AA */
+  .site-footer__request {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-footer-text);
+    font-size: clamp(24px, 2vw, 30px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: var(--letter-spacing-heading);
   }
 
   .site-footer__columns {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-6);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .site-footer__aside {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+    padding: var(--space-5);
+    border-inline-start: 1px solid var(--color-footer-line);
   }
 
   .site-footer__column {
@@ -134,30 +300,52 @@ const year = new Date().getFullYear();
   }
 
   .site-footer__title {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.07em;
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--color-footer-line);
+    color: var(--color-on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: var(--letter-spacing-mono);
     text-transform: uppercase;
-    color: var(--color-muted);
   }
 
   .site-footer__links {
     display: grid;
-    gap: 6px;
-    font-size: 14px;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+    text-transform: uppercase;
   }
 
   .site-footer__links a {
-    color: var(--color-text);
-  }
-
-  .site-footer__links a:hover {
-    color: var(--color-accent-dark);
+    color: var(--color-on-accent);
   }
 
   .site-footer__more {
-    font-weight: 600;
-    color: var(--color-accent-dark);
+    color: var(--color-on-accent);
+    text-decoration: underline;
+    text-decoration-color: var(--color-footer-line);
+    text-underline-offset: 3px;
+  }
+
+  /* На синем фоне глобальные ховер и фокус дают синий цвет — здесь он белый */
+  .site-footer a:hover,
+  .site-footer a:focus-visible {
+    color: var(--color-on-accent);
+  }
+
+  .site-footer a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-footer-text);
+    text-underline-offset: 3px;
+  }
+
+  .site-footer a:focus-visible {
+    outline-color: var(--color-on-accent);
   }
 
   .site-footer__bottom {
@@ -166,10 +354,12 @@ const year = new Date().getFullYear();
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3) var(--space-5);
-    padding-block: var(--space-5);
-    border-block-start: 1px solid var(--color-border);
-    color: var(--color-muted);
-    font-size: 14px;
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--color-footer-line);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
   }
 
   .site-footer__legal {
@@ -178,32 +368,25 @@ const year = new Date().getFullYear();
     gap: var(--space-2) var(--space-5);
   }
 
-  .site-footer__legal a {
-    color: var(--color-muted);
-  }
-
-  .site-footer__legal a:hover {
-    color: var(--color-accent-dark);
-  }
-
   @media (max-width: 1024px) {
-    .site-footer__top {
-      grid-template-columns: 1fr;
-      gap: var(--space-6);
-      padding-block: var(--space-7) var(--space-6);
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .site-footer__mark {
+      border-inline-end: 0;
+      border-block-end: 1px solid var(--color-footer-line);
+    }
+
+    .site-footer__aside {
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--color-footer-line);
     }
   }
 
   @media (max-width: 760px) {
     .site-footer__columns {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-5);
-    }
-  }
-
-  @media (max-width: 480px) {
-    .site-footer__columns {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

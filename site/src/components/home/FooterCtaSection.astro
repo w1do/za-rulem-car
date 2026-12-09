@@ -1,7 +1,9 @@
 ---
-import Section from '@/components/ui/Section.astro';
 import Icon from '@/components/ui/Icon.astro';
 import type { IconName } from '@/components/ui/Icon.astro';
+import Container from '@/components/ui/Container.astro';
+import DecorBackground from '@/components/ui/DecorBackground.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
 import { DEFAULT_CITY_SLUG } from '@/lib/cities';
 import { readText } from '@/lib/cms/values';
 import { routes } from '@/lib/routes';
@@ -73,52 +75,101 @@ const links: readonly HubLink[] = [
 ];
 ---
 
-<Section eyebrow="Разделы" title={section.title} subtitle={subtitle}>
-  <ul class="hubs">
-    {
-      links.map((link) => (
-        <li>
-          <a class="hubs__link" href={link.href}>
-            <span class="hubs__icon">
-              <Icon name={link.icon} size={22} />
-            </span>
-            <span class="hubs__text">
-              <span class="hubs__title">{link.label}</span>
-              <span class="hubs__note">{link.note}</span>
-            </span>
-            <Icon name="arrow-right" size={18} />
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-  {note !== null ? <p class="hubs__footnote">{note}</p> : null}
-</Section>
+<section class="hubs" aria-labelledby="hubs-title">
+  <DecorBackground variant="mesh" />
+  <Container>
+    <div class="hubs__inner">
+      <header class="hubs__header">
+        <MonoLabel tone="soft">Разделы</MonoLabel>
+        <h2 class="hubs__title" id="hubs-title">{section.title}</h2>
+        {subtitle !== null ? <p class="hubs__subtitle">{subtitle}</p> : null}
+      </header>
+
+      <ul class="hubs__grid">
+        {
+          links.map((link) => (
+            <li>
+              <a class="hubs__card" href={link.href}>
+                <span class="hubs__icon">
+                  <Icon name={link.icon} size={22} />
+                </span>
+                <span class="hubs__text">
+                  <span class="hubs__label">{link.label}</span>
+                  <span class="hubs__note">{link.note}</span>
+                </span>
+                <span class="hubs__arrow" aria-hidden="true">
+                  <Icon name="arrow-up-right" size={18} />
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      {note !== null ? <p class="hubs__footnote">{note}</p> : null}
+    </div>
+  </Container>
+</section>
 
 <style>
   .hubs {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--section-space);
+    background: var(--color-surface-muted);
+  }
+
+  .hubs__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .hubs__header {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 720px;
+  }
+
+  .hubs__title {
+    font-size: var(--font-size-h2);
+  }
+
+  .hubs__subtitle {
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  .hubs__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: var(--space-3);
   }
 
-  .hubs__link {
+  .hubs__card {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
     block-size: 100%;
     padding: var(--space-4);
-    background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
     transition:
       border-color var(--transition),
       box-shadow var(--transition),
       transform var(--transition);
   }
 
-  .hubs__link:hover {
+  .hubs__card:hover {
     border-color: var(--color-accent);
     box-shadow: var(--shadow-card);
     transform: translateY(-2px);
@@ -131,9 +182,9 @@ const links: readonly HubLink[] = [
     justify-content: center;
     inline-size: 44px;
     block-size: 44px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-dark);
+    border-radius: var(--radius-pill);
+    background: var(--color-icon-bg);
+    color: var(--color-text);
   }
 
   .hubs__text {
@@ -142,7 +193,7 @@ const links: readonly HubLink[] = [
     min-inline-size: 0;
   }
 
-  .hubs__title {
+  .hubs__label {
     font-weight: 600;
   }
 
@@ -151,18 +202,25 @@ const links: readonly HubLink[] = [
     font-size: 14px;
   }
 
-  .hubs__link :global(.icon:last-child) {
-    color: var(--color-muted);
-    transition: color var(--transition);
+  .hubs__arrow {
+    display: inline-flex;
+    color: var(--color-accent);
+    transition: transform var(--transition);
   }
 
-  .hubs__link:hover :global(.icon:last-child) {
-    color: var(--color-accent-dark);
+  .hubs__card:hover .hubs__arrow {
+    transform: translate(2px, -2px);
   }
 
   .hubs__footnote {
     max-inline-size: 74ch;
-    color: var(--color-muted);
+    color: var(--color-text-soft);
     font-size: 15px;
+  }
+
+  @media (max-width: 480px) {
+    .hubs__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

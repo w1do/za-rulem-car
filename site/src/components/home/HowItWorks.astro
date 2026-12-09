@@ -1,5 +1,7 @@
 ---
-import Section from '@/components/ui/Section.astro';
+import Container from '@/components/ui/Container.astro';
+import Icon from '@/components/ui/Icon.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
 import { readText } from '@/lib/cms/values';
 import { markdownSteps } from '@/lib/home';
 import type { HomeSectionProps } from './props';
@@ -21,55 +23,285 @@ const steps =
         'Исполнитель называет цену и время подачи',
         'Оплата после работ',
       ];
+
+/**
+ * Строки заголовка: слова делятся на 2–3 строки с балансом по длине, чтобы
+ * столбик был ровным при любом заголовке из CMS. Первая строка приглушённая.
+ */
+function headingLines(text: string): readonly string[] {
+  const words = text.split(/\s+/).filter((word) => word !== '');
+  if (words.length < 2) return [text];
+
+  const lineCount = Math.min(3, words.length);
+  const target = Math.ceil(text.length / lineCount);
+  const lines: string[] = [];
+  let current: string[] = [];
+  let length = 0;
+
+  for (const word of words) {
+    const grown = current.length === 0 ? word.length : length + word.length + 1;
+    if (current.length > 0 && grown > target && lines.length < lineCount - 1) {
+      lines.push(current.join(' '));
+      current = [word];
+      length = word.length;
+      continue;
+    }
+    current.push(word);
+    length = grown;
+  }
+  lines.push(current.join(' '));
+
+  return lines;
+}
+
+const titleLines = headingLines(section.title);
+
+/** Сетка кругов-«точек маршрута»: 4 сверху, 5 со сдвигом снизу. Только декор. */
+const CIRCLES_TOP = ['accent', 'empty', 'dark', 'empty'] as const;
+const CIRCLES_BOTTOM = ['empty', 'soft', 'ring', 'soft', 'empty'] as const;
 ---
 
-<Section eyebrow="Порядок" title={section.title} subtitle={subtitle}>
-  <ol class="steps">
-    {
-      steps.map((step, index) => (
-        <li class="steps__item">
-          <span class="steps__number">{String(index + 1).padStart(2, '0')}</span>
-          <p class="steps__text">{step}</p>
-        </li>
-      ))
-    }
-  </ol>
-</Section>
+<section class="how" aria-labelledby="how-title">
+  <Container>
+    <div class="how__inner">
+      <div class="how__lead">
+        <span class="how__mark" aria-hidden="true">
+          <Icon name="target" size={88} />
+        </span>
+        <div class="how__text">
+          <MonoLabel>Порядок</MonoLabel>
+          <h2 class="how__title" id="how-title">
+            {
+              titleLines.map((line, index) => (
+                <span class:list={['how__line', { 'how__line--dim': index === 0 && titleLines.length > 1 }]}>
+                  {line}{' '}
+                </span>
+              ))
+            }
+          </h2>
+          {subtitle !== null ? <p class="how__subtitle">{subtitle}</p> : null}
+        </div>
+      </div>
+
+      <div class="how__side">
+        <div class="how__circles" aria-hidden="true">
+          <div class="how__circle-row">
+            {CIRCLES_TOP.map((tone) => <span class:list={['how__circle', `how__circle--${tone}`]} />)}
+          </div>
+          <div class="how__circle-row how__circle-row--offset">
+            {CIRCLES_BOTTOM.map((tone) => <span class:list={['how__circle', `how__circle--${tone}`]} />)}
+          </div>
+        </div>
+
+        <ol class="how__steps">
+          {
+            steps.map((step, index) => (
+              <li class="how__step">
+                <span class="how__step-number mono-label">{String(index + 1).padStart(2, '0')}</span>
+                <span class="how__step-text">{step}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </Container>
+</section>
 
 <style>
-  .steps {
+  .how {
+    padding-block: var(--section-space);
+    background: var(--color-surface);
+  }
+
+  .how__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    column-gap: clamp(24px, 6vw, 96px);
+    row-gap: var(--space-7);
+    align-items: start;
+  }
+
+  .how__lead {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-6);
+    row-gap: var(--space-3);
+    align-items: start;
+  }
+
+  .how__mark {
+    display: inline-flex;
+    color: var(--color-accent);
+  }
+
+  .how__text {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .how__title {
+    display: grid;
+    font-size: var(--font-size-h2);
+  }
+
+  .how__line {
+    color: var(--color-text);
+  }
+
+  /* Первая строка приглушена: серый вместо #9aa0a6 — он не проходит AA */
+  .how__line--dim {
+    color: var(--color-muted);
+  }
+
+  .how__subtitle {
+    max-inline-size: 52ch;
+    color: var(--color-muted);
+    font-size: 15px;
+    line-height: var(--line-height-body);
+  }
+
+  .how__side {
+    display: grid;
+    gap: var(--space-7);
+    justify-items: end;
+  }
+
+  .how__circles {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: end;
+  }
+
+  .how__circle-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+  }
+
+  /* Второй ряд мельче и со сдвигом: ритм кругов как на референсе */
+  .how__circle-row--offset {
+    margin-inline-end: var(--space-8);
+  }
+
+  .how__circle {
+    display: block;
+    inline-size: 84px;
+    block-size: 84px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+  }
+
+  .how__circle-row--offset .how__circle {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+
+  .how__circle--accent {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+
+  .how__circle--dark {
+    border-color: var(--color-dark);
+    background: var(--color-dark);
+  }
+
+  .how__circle--soft {
+    background: var(--color-surface-muted);
+  }
+
+  .how__circle--ring {
+    border-color: var(--color-accent);
+  }
+
+  .how__steps {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--space-4);
-  }
-
-  .steps__item {
-    position: relative;
-    display: grid;
     gap: var(--space-2);
-    align-content: start;
-    padding: var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    justify-items: stretch;
+    inline-size: 100%;
   }
 
-  .steps__number {
+  .how__step {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 40px;
-    block-size: 40px;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 12px 20px;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-dark);
+    background: var(--color-surface);
+    color: var(--color-text);
     font-size: 14px;
-    font-weight: 700;
+    line-height: 1.4;
   }
 
-  .steps__text {
-    color: var(--color-text);
-    font-size: 15px;
-    line-height: 1.6;
+  .how__step-number {
+    flex: none;
+    color: var(--color-accent);
+  }
+
+  .how__step-text {
+    min-inline-size: 0;
+  }
+
+  @media (max-width: 1024px) {
+    .how__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .how__side {
+      justify-items: start;
+    }
+
+    .how__circles {
+      justify-items: start;
+    }
+
+    .how__circle-row--offset {
+      margin-inline: var(--space-6) 0;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .how__circle {
+      inline-size: 60px;
+      block-size: 60px;
+    }
+
+    .how__circle-row--offset .how__circle {
+      inline-size: 44px;
+      block-size: 44px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .how__lead {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .how__mark :global(svg) {
+      inline-size: 56px;
+      block-size: 56px;
+    }
+
+    .how__circle-row {
+      gap: var(--space-3);
+    }
+
+    .how__circle {
+      inline-size: 48px;
+      block-size: 48px;
+    }
+
+    .how__circle-row--offset .how__circle {
+      inline-size: 36px;
+      block-size: 36px;
+    }
+
+    .how__steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
