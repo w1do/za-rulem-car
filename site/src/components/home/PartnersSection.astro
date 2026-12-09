@@ -114,7 +114,8 @@ const partners = content.partners.slice(0, 8);
 
   .partners {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    /* auto-fit: на широком экране карточки тянутся на всю ширину, а не кучкуются слева */
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: var(--space-4);
   }
 

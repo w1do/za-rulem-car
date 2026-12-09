@@ -121,7 +121,8 @@ const cases = content.cases.slice(0, 6);
 
   .cases {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    /* auto-fit: на широком экране карточки тянутся на всю ширину, а не кучкуются слева */
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: var(--space-4);
   }
 
