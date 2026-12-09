@@ -75,9 +75,15 @@ export interface SiteEnv {
   readonly apiSessionCookie: string;
   /** Источник старого API (чат водителей); пусто — интерактив старого сайта выключен. */
   readonly legacyApiOrigin: string | null;
-  /** База платформы w1do, например `https://backend.w1do.ru`; `null` — не задана. */
+  /**
+   * База платформы w1do, например `https://backend.w1do.ru`; `null` — не задана.
+   * `CMS_BASE_URL` — тот же адрес платформы, поэтому он годится как запасной источник.
+   */
   readonly w1doBaseUrl: string | null;
-  /** Ключ проекта w1do с правом приёма заявок; уходит заголовком `X-Api-Key`. */
+  /**
+   * Ключ проекта w1do с правом приёма заявок; уходит заголовком `X-Api-Key`.
+   * `CMS_API_KEY` — ключ того же проекта: им же работает путь заявок.
+   */
   readonly w1doApiKey: string | null;
 }
 
@@ -94,7 +100,7 @@ export function getSiteEnv(): SiteEnv {
     apiTimeoutMs: readPositiveInt('API_TIMEOUT_MS', DEFAULT_API_TIMEOUT_MS),
     apiSessionCookie: readEnv('API_SESSION_COOKIE') ?? DEFAULT_API_SESSION_COOKIE,
     legacyApiOrigin: readEnv('LEGACY_API_ORIGIN')?.replace(/\/+$/, '') ?? null,
-    w1doBaseUrl: readEnv('W1DO_BASE_URL')?.replace(/\/+$/, '') ?? null,
-    w1doApiKey: readEnv('W1DO_API_KEY') ?? null,
+    w1doBaseUrl: (readEnv('W1DO_BASE_URL') ?? readEnv('CMS_BASE_URL'))?.replace(/\/+$/, '') ?? null,
+    w1doApiKey: readEnv('W1DO_API_KEY') ?? readEnv('CMS_API_KEY') ?? null,
   };
 }

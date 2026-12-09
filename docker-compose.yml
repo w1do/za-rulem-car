@@ -66,6 +66,8 @@ services:
     environment:
       CMS_BASE_URL: ${W1DO_BASE_URL}
       CMS_API_KEY: ${W1DO_API_KEY}
+      W1DO_BASE_URL: ${W1DO_BASE_URL}
+      W1DO_API_KEY: ${W1DO_API_KEY}
       CMS_CACHE_TTL_SECONDS: ${CMS_CACHE_TTL_SECONDS:-300}
       LEGACY_API_ORIGIN: ${LEGACY_API_ORIGIN:-}
       SITE_URL: ${SITE_URL:-https://za-rulem.org}

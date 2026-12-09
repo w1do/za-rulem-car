@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly API_BASE_URL?: string;
   readonly API_TIMEOUT_MS?: string;
   readonly API_SESSION_COOKIE?: string;
+  readonly W1DO_BASE_URL?: string;
+  readonly W1DO_API_KEY?: string;
   readonly SITE_URL?: string;
   readonly SITE_NOINDEX?: string;
 }

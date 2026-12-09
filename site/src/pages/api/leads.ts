@@ -26,6 +26,7 @@ export interface LeadPayload {
   readonly message: string;
   readonly phone: string;
   readonly email: string | null;
+  readonly telegram: string | null;
   readonly pageUrl: string | null;
   readonly details: Record<string, unknown>;
   /** Ловушка для роботов: заполненное поле гасит отправку без ошибки. */
@@ -73,6 +74,7 @@ export function parseLeadPayload(body: unknown): Parsed {
     const phone = readString(body['phone'], 'phone', 5, 40);
     const email = readOptional(body['email'], 'email', 254);
     if (email !== null && !EMAIL_PATTERN.test(email)) return { ok: false, message: 'Поле «email»: недопустимый адрес.' };
+    const telegram = readOptional(body['telegram'], 'telegram', 200);
 
     const pageUrl = readOptional(body['pageUrl'], 'pageUrl', 2048);
     if (pageUrl !== null && !/^https?:\/\//.test(pageUrl)) {
@@ -90,39 +92,58 @@ export function parseLeadPayload(body: unknown): Parsed {
 
     const honeypot = readOptional(body['honeypot'], 'honeypot', 200);
 
-    return { ok: true, payload: { source, requestId, subject, message, phone, email, pageUrl, details, honeypot } };
+    return {
+      ok: true,
+      payload: { source, requestId, subject, message, phone, email, telegram, pageUrl, details, honeypot },
+    };
   } catch (error) {
     return { ok: false, message: error instanceof LeadFieldError ? error.message : 'Тело запроса не разобрано.' };
   }
 }
 
-function jsonResponse(body: unknown, status: number): Response {
+function jsonResponse(body: unknown, status: number, headers: Readonly<Record<string, string>> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
   });
 }
 
-function errorResponse(status: number, code: string, message: string): Response {
-  return jsonResponse({ error: { code, message } }, status);
+interface ErrorExtras {
+  /** Полевые ошибки платформы: имя поля → текст для показа рядом с полем. */
+  readonly details?: Readonly<Record<string, string>>;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+function errorResponse(status: number, code: string, message: string, extras: ErrorExtras = {}): Response {
+  const error: Record<string, unknown> = { code, message };
+  if (extras.details !== undefined) error['details'] = extras.details;
+  return jsonResponse({ error }, status, extras.headers);
 }
 
 const UNAVAILABLE_MESSAGE = 'Приём заявок временно недоступен. Позвоните в сервис или попробуйте позже.';
 const VALIDATION_MESSAGE = 'Проверьте заполненные поля и отправьте заявку ещё раз.';
 
-/** Текст отказа платформы: поле из `details` или общее сообщение конверта. */
-function platformMessage(body: unknown): string {
+/** Полевые ошибки отказа платформы: `details` конверта — по первому тексту на поле. */
+function platformFieldErrors(body: unknown): Record<string, string> {
+  const messages: Record<string, string> = {};
   const error = isRecord(body) ? body['error'] : null;
-  if (!isRecord(error)) return VALIDATION_MESSAGE;
+  if (!isRecord(error)) return messages;
 
   const details = error['details'];
-  if (isRecord(details)) {
-    for (const value of Object.values(details)) {
-      const first = Array.isArray(value) ? value[0] : value;
-      if (typeof first === 'string' && first !== '') return first;
-    }
+  if (!isRecord(details)) return messages;
+  for (const [field, value] of Object.entries(details)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (typeof first === 'string' && first !== '') messages[field] = first;
   }
+  return messages;
+}
 
+/** Текст отказа платформы: поле из `details` или общее сообщение конверта. */
+function platformMessage(body: unknown): string {
+  const first = Object.values(platformFieldErrors(body))[0];
+  if (first !== undefined) return first;
+  const error = isRecord(body) ? body['error'] : null;
+  if (!isRecord(error)) return VALIDATION_MESSAGE;
   const message = error['message'];
   return typeof message === 'string' && message !== '' ? message : VALIDATION_MESSAGE;
 }
@@ -147,9 +168,12 @@ function platformBody(payload: LeadPayload): string {
   return JSON.stringify({
     phone: payload.phone,
     email: payload.email,
+    telegram: payload.telegram,
     subject: payload.subject,
     source: payload.source,
     message: payload.message,
+    // Ловушка платформы: до платформы доходят только заявки с пустым полем.
+    website: '',
     payload: {
       request_id: payload.requestId,
       page_url: payload.pageUrl,
@@ -212,9 +236,14 @@ export const POST: APIRoute = async ({ request }) => {
   if (upstream.status === 201) {
     return jsonResponse({ ok: true, id: platformLeadId(result) }, 201);
   }
-  if (upstream.status === 422) return errorResponse(422, 'validation_failed', platformMessage(result));
+  if (upstream.status === 422) {
+    return errorResponse(422, 'validation_failed', platformMessage(result), { details: platformFieldErrors(result) });
+  }
   if (upstream.status === 429) {
-    return errorResponse(429, 'too_many_leads', 'Слишком много заявок подряд. Подождите минуту и отправьте ещё раз.');
+    const retryAfter = upstream.headers.get('retry-after');
+    return errorResponse(429, 'too_many_leads', 'Слишком много заявок подряд. Подождите минуту и отправьте ещё раз.', {
+      headers: retryAfter === null ? {} : { 'Retry-After': retryAfter },
+    });
   }
 
   console.warn('[site] /api/leads: платформа ответила', upstream.status);

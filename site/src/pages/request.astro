@@ -1,51 +1,28 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
-import ApiError from '@/components/api/ApiError.astro';
 import RequestForm from '@/components/api/RequestForm';
-import { apiNotice } from '@/lib/api/notices';
-import type { ApiNotice } from '@/lib/api/notices';
-import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
-import { cityChoices } from '@/lib/api/city-centers';
-import type { Me, PublicMeta, ServiceType } from '@/lib/api/types';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
 
-/** `/request` — заявка на доставку топлива или техпомощь: гость или клиент с сессией. */
-const token = sessionTokenFrom(Astro.cookies);
-
-let meta: PublicMeta | null = null;
-let me: Me | null = null;
-let notice: ApiNotice | null = null;
-try {
-  const api = getServerApi(token);
-  [meta, me] = await Promise.all([api.meta(), api.me().catch(() => null)]);
-} catch (error) {
-  notice = apiNotice(error, routes.request());
-}
-
-const requestService = Astro.url.searchParams.get('service');
-const initialService: ServiceType | undefined =
-  requestService === 'fuel_delivery' || requestService === 'tech_help' ? requestService : undefined;
-
+/**
+ * `/request` — приём заявки на доставку топлива или техпомощь.
+ * Форма уходит в серверный `/api/leads`, страница собирается без каталога.
+ */
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },
   { name: 'Заявка', path: routes.request() },
 ];
+
+const city = Astro.locals.city?.name ?? null;
 ---
 
 <PageLayout
   title="Оставить заявку на доставку топлива или техпомощь — За Рулём"
-  description="Укажите услугу, город и точку на карте — исполнители увидят заявку и предложат цену. Заявка бесплатная, контакты передаются после выбора исполнителя."
+  description="Оставьте заявку на доставку топлива или техпомощь: телефон, город и место, где стоит машина. Сервис свяжется с вами по указанному номеру."
   canonical={routes.request()}
   breadcrumbs={breadcrumbs}
   h1="Оставить заявку"
-  lead="Опишите ситуацию и точку — ближайшие исполнители откликнутся с ценой. Телефон видит только выбранный исполнитель."
+  lead="Опишите ситуацию и точку на дороге — заявку примет сервис и свяжется по телефону."
 >
-  {
-    notice !== null ? (
-      <ApiError notice={notice} />
-    ) : meta !== null ? (
-      <RequestForm client:load meta={meta} cities={cityChoices(meta.cities)} signedIn={me !== null} initialService={initialService} />
-    ) : null
-  }
+  <RequestForm client:load city={city} />
 </PageLayout>

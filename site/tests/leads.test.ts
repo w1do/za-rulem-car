@@ -28,6 +28,7 @@ const validLead = {
   message: 'Клиент просит перезвонить.',
   phone: '+7 900 000-00-00',
   email: null,
+  telegram: '@client',
   pageUrl: 'https://za-rulem.org/contacts',
   details: { intent: null },
 };
@@ -78,6 +79,10 @@ describe('эндпоинт /api/leads', () => {
 
     const wrongSource = await call(request({ ...validLead, source: 'Контакты!' }));
     expect(wrongSource.status).toBe(400);
+
+    const { requestId: _requestId, ...withoutRequestId } = validLead;
+    const noRequestId = await call(request(withoutRequestId));
+    expect(noRequestId.status).toBe(400);
   });
 
   it('ограничивает размер тела', async () => {
@@ -106,11 +111,48 @@ describe('эндпоинт /api/leads', () => {
     expect(sent).toMatchObject({
       source: 'contacts',
       phone: '+7 900 000-00-00',
+      telegram: '@client',
       subject: 'Заявка со страницы контактов',
       message: 'Клиент просит перезвонить.',
+      website: '',
     });
     expect(sent['payload']).toMatchObject({ request_id: 'lead-1', page_url: 'https://za-rulem.org/contacts' });
     expect(sent).not.toHaveProperty('secret');
+  });
+
+  it('берёт номер заявки из ответа платформы `data.id`', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({ data: { id: '01a25b2e-d651-725d-adae-de617a499db4', status: 'new' } }),
+            { status: 201 },
+          ),
+        ),
+      ),
+    );
+
+    const response = await call(request(validLead));
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ ok: true, id: '01a25b2e-d651-725d-adae-de617a499db4' });
+  });
+
+  it('сохраняет успех 201, если платформа не вернула номер', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{"data":{"status":"new"}}', { status: 201 }))),
+    );
+
+    const response = await call(request(validLead));
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ ok: true, id: null });
   });
 
   it('гасит заявку с заполненной ловушкой, не обращаясь к платформе', async () => {
@@ -125,7 +167,7 @@ describe('эндпоинт /api/leads', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('пробрасывает отказ валидации платформы текстом поля', async () => {
+  it('пробрасывает отказ валидации платформы текстом поля и его details', async () => {
     process.env['W1DO_BASE_URL'] = PLATFORM;
     process.env['W1DO_API_KEY'] = API_KEY;
     vi.stubGlobal(
@@ -144,22 +186,32 @@ describe('эндпоинт /api/leads', () => {
 
     const response = await call(request(validLead));
     expect(response.status).toBe(422);
-    const payload = (await response.json()) as { error: { code: string; message: string } };
+    const payload = (await response.json()) as {
+      error: { code: string; message: string; details: Record<string, string> };
+    };
     expect(payload.error.code).toBe('validation_failed');
     expect(payload.error.message).toBe('Нужен телефон или почта.');
+    expect(payload.error.details).toEqual({ contact: 'Нужен телефон или почта.' });
   });
 
-  it('отвечает 429, когда платформа ограничила частоту', async () => {
+  it('отвечает 429 и передаёт Retry-After платформы', async () => {
     process.env['W1DO_BASE_URL'] = PLATFORM;
     process.env['W1DO_API_KEY'] = API_KEY;
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(new Response('{"error":{"code":"too_many_leads"}}', { status: 429 }))),
+      vi.fn(() =>
+        Promise.resolve(
+          new Response('{"error":{"code":"too_many_attempts"}}', { status: 429, headers: { 'Retry-After': '45' } }),
+        ),
+      ),
     );
 
     const response = await call(request(validLead));
     expect(response.status).toBe(429);
-    expect(((await response.json()) as { error: { code: string } }).error.code).toBe('too_many_leads');
+    expect(response.headers.get('retry-after')).toBe('45');
+    const payload = (await response.json()) as { error: { code: string; message: string } };
+    expect(payload.error.code).toBe('too_many_leads');
+    expect(payload.error.message.length).toBeGreaterThan(0);
   });
 
   it('отвечает 502, когда платформа недоступна', async () => {

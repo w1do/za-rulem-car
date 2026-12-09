@@ -1,186 +1,165 @@
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
-import { createBrowserApi } from '@/lib/api/browser';
-import type { CityChoice } from '@/lib/api/city-centers';
-import { isApiError } from '@/lib/api/errors';
-import { formatMoneyMinor, urgencyLabel } from '@/lib/api/labels';
-import type { PublicMeta, ServiceType, UrgencyLevel } from '@/lib/api/types';
+import { LeadSubmitError, leadErrorMessage, leadMessage, leadRequestId, submitLead } from '@/lib/leads';
+import type { LeadRequest } from '@/lib/leads';
 import './RequestForm.css';
 
+const SUBJECT = 'Заявка с сайта';
+const SOURCE = 'request-page';
+const DEFAULT_MESSAGE = 'Клиент просит перезвонить.';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export interface Props {
-  meta: PublicMeta;
-  cities: readonly CityChoice[];
-  signedIn: boolean;
-  initialService?: ServiceType | undefined;
+  /** Город страницы из middleware: подставляется в поле, человек может его поправить. */
+  city?: string | null;
 }
 
 interface Values {
-  serviceType: ServiceType;
-  urgency: UrgencyLevel;
-  city: string;
-  lat: string;
-  lon: string;
-  name: string;
-  phone: string;
-  email: string;
-  comment: string;
+  readonly name: string;
+  readonly phone: string;
+  readonly email: string;
+  readonly telegram: string;
+  readonly city: string;
+  /** Точка или АЗС свободным текстом: каталога на этой странице нет. */
+  readonly point: string;
+  readonly message: string;
+  /** Ловушка для роботов: человек это поле не видит и не заполняет. */
+  readonly website: string;
 }
 
-type FieldErrors = Readonly<Record<string, string>>;
+type FieldName = 'phone' | 'email' | 'telegram' | 'message';
 
-const FIELD_NAMES: Readonly<Record<string, keyof Values>> = {
-  service_type: 'serviceType',
-  urgency: 'urgency',
-  contact_name: 'name',
-  contact_phone: 'phone',
-  contact_email: 'email',
-  comment: 'comment',
-  lat: 'lat',
-  lon: 'lon',
+type FieldErrors = Readonly<Partial<Record<FieldName, string>>>;
+
+type Status = 'idle' | 'sending' | 'success' | 'error';
+
+/** Поля заявки, к которым привязывается отказ сервиса: ключи — поля тела заявки. */
+const LEAD_FIELDS: Readonly<Record<string, FieldName>> = {
+  phone: 'phone',
+  email: 'email',
+  telegram: 'telegram',
+  message: 'message',
 };
 
-function initialValues(meta: PublicMeta, initialService?: ServiceType): Values {
-  const first = meta.service_types[0]?.value;
-  const fallback: ServiceType = first === 'tech_help' ? 'tech_help' : 'fuel_delivery';
+function initialValues(city: string | null | undefined): Values {
+  return { name: '', phone: '', email: '', telegram: '', city: city ?? '', point: '', message: '', website: '' };
+}
+
+/** Тело заявки из полей формы: контакты, точка и текст ситуации. */
+export function buildLeadRequest(values: Values): LeadRequest {
+  const name = values.name.trim();
+  const email = values.email.trim();
+  const telegram = values.telegram.trim();
+  const city = values.city.trim();
+  const point = values.point.trim();
+  const text = values.message.trim();
+
   return {
-    serviceType: initialService ?? fallback,
-    urgency: 'standard',
-    city: '',
-    lat: '',
-    lon: '',
-    name: '',
-    phone: '',
-    email: '',
-    comment: '',
+    source: SOURCE,
+    requestId: leadRequestId(),
+    subject: SUBJECT,
+    message: leadMessage(text === '' ? DEFAULT_MESSAGE : text, [
+      name === '' ? null : `Имя: ${name}`,
+      city === '' ? null : `Город: ${city}`,
+      point === '' ? null : `Точка: ${point}`,
+    ]),
+    phone: values.phone.trim(),
+    email: email === '' ? null : email,
+    telegram: telegram === '' ? null : telegram,
+    details: {
+      ...(name === '' ? {} : { name }),
+      ...(city === '' ? {} : { city }),
+      ...(point === '' ? {} : { point }),
+    },
+    honeypot: values.website,
   };
 }
 
-function isLatitude(value: string): boolean {
-  const parsed = Number(value);
-  return value.trim() !== '' && Number.isFinite(parsed) && parsed >= -90 && parsed <= 90;
+function validate(values: Values): FieldErrors {
+  const errors: Partial<Record<FieldName, string>> = {};
+  if (values.phone.trim().length < 5) errors.phone = 'Телефон для связи — минимум 5 знаков';
+  if (values.email.trim() !== '' && !EMAIL_PATTERN.test(values.email.trim())) {
+    errors.email = 'Некорректный адрес почты';
+  }
+  return errors;
 }
 
-function isLongitude(value: string): boolean {
-  const parsed = Number(value);
-  return value.trim() !== '' && Number.isFinite(parsed) && parsed >= -180 && parsed <= 180;
+function mapFieldErrors(details: Readonly<Record<string, string>>): FieldErrors {
+  const mapped: Partial<Record<FieldName, string>> = {};
+  for (const [field, text] of Object.entries(details)) {
+    const target = LEAD_FIELDS[field];
+    if (target !== undefined) mapped[target] = text;
+  }
+  return mapped;
 }
 
-/** Форма заявки: клиентский остров, ходит через same-origin прокси `/api/platform`. */
-export default function RequestForm({ meta, cities, signedIn, initialService }: Props) {
-  const [values, setValues] = useState<Values>(() => initialValues(meta, initialService));
+function isFieldName(field: keyof Values): field is FieldName {
+  return field === 'phone' || field === 'email' || field === 'telegram' || field === 'message';
+}
+
+/**
+ * Форма заявки на `/request`: поля отправляются в серверный `/api/leads`,
+ * который передаёт заявку в приём заявок w1do. Ключ платформы в браузер не попадает.
+ */
+export default function RequestForm({ city = null }: Props) {
+  const [values, setValues] = useState<Values>(() => initialValues(city));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [status, setStatus] = useState<Status>('idle');
   const [formError, setFormError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [createdId, setCreatedId] = useState<number | null>(null);
 
-  const city = cities.find((item) => item.value === values.city) ?? null;
-  const urgencyOption = meta.urgency_levels.find((item) => item.value === values.urgency);
-
-  const clearFieldError = (key: keyof Values): void => {
+  const update = (field: keyof Values, value: string): void => {
+    setValues((previous) => ({ ...previous, [field]: value }));
+    if (!isFieldName(field)) return;
     setFieldErrors((previous) => {
-      const fieldName = Object.entries(FIELD_NAMES).find(([, target]) => target === key)?.[0];
-      if (fieldName === undefined || previous[fieldName] === undefined) return previous;
+      if (previous[field] === undefined) return previous;
       const rest = { ...previous };
-      delete rest[fieldName];
+      delete rest[field];
       return rest;
     });
   };
 
-  const update = (key: keyof Values, value: string): void => {
-    setValues((previous) => ({ ...previous, [key]: value }));
-    clearFieldError(key);
-  };
-
-  const chooseCity = (value: string): void => {
-    const selected = cities.find((item) => item.value === value);
-    setValues((previous) => ({
-      ...previous,
-      city: value,
-      lat: selected?.lat === null || selected?.lat === undefined ? previous.lat : String(selected.lat),
-      lon: selected?.lon === null || selected?.lon === undefined ? previous.lon : String(selected.lon),
-    }));
-    clearFieldError('lat');
-    clearFieldError('lon');
-  };
-
-  const validate = (): FieldErrors => {
-    const errors: Record<string, string> = {};
-    if (values.name.trim().length < 2) errors['contact_name'] = 'Как к вам обращаться — минимум 2 знака';
-    if (values.phone.trim().length < 5) errors['contact_phone'] = 'Телефон для связи — минимум 5 знаков';
-    if (values.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      errors['contact_email'] = 'Некорректный адрес почты';
-    }
-    if (!isLatitude(values.lat)) errors['lat'] = 'Широта от -90 до 90';
-    if (!isLongitude(values.lon)) errors['lon'] = 'Долгота от -180 до 180';
-    return errors;
-  };
-
   const submit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    const errors = validate();
+    if (status === 'sending') return;
+
+    const errors = validate(values);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      setStatus('error');
       setFormError('Проверьте выделенные поля и отправьте ещё раз.');
       return;
     }
 
-    setSubmitting(true);
+    setStatus('sending');
     setFormError('');
     setFieldErrors({});
     try {
-      const created = await createBrowserApi().createRequest({
-        service_type: values.serviceType,
-        urgency: values.urgency,
-        lat: Number(values.lat),
-        lon: Number(values.lon),
-        contact_name: values.name.trim(),
-        contact_phone: values.phone.trim(),
-        contact_email: values.email.trim() === '' ? null : values.email.trim(),
-        comment: values.comment.trim() === '' ? null : values.comment.trim(),
-      });
-      setCreatedId(created.id);
+      await submitLead(buildLeadRequest(values));
+      setStatus('success');
     } catch (error) {
-      if (isApiError(error)) {
-        const fromApi = error.fieldErrors;
-        if (Object.keys(fromApi).length > 0) {
-          const mapped: Record<string, string> = {};
-          for (const [field, message] of Object.entries(fromApi)) {
-            const target = FIELD_NAMES[field];
-            mapped[target === undefined ? field : String(target)] = message;
-          }
-          setFieldErrors(mapped);
-          setFormError('API отклонил часть полей — проверьте их и отправьте снова.');
-        } else if (error.status === 429) {
-          setFormError(
-            error.retryAfterSeconds === null
-              ? 'Слишком много заявок подряд. Подождите минуту и отправьте ещё раз.'
-              : `Слишком много заявок подряд. Повторите через ${String(error.retryAfterSeconds)} с.`,
-          );
-        } else if (error.status >= 500 || error.isTransport) {
-          setFormError('Сервис заявок временно недоступен. Попробуйте ещё раз через минуту.');
-        } else {
-          setFormError(error.message);
-        }
-      } else {
-        setFormError('Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.');
-      }
-    } finally {
-      setSubmitting(false);
+      setStatus('error');
+      setFormError(leadErrorMessage(error));
+      if (error instanceof LeadSubmitError) setFieldErrors(mapFieldErrors(error.details));
     }
   };
 
-  if (createdId !== null) {
+  if (status === 'success') {
     return (
       <div className="request-form__success" role="status">
-        <h2>Заявка №{createdId} создана</h2>
-        <p>
-          Исполнители увидят её в ленте и смогут откликнуться. Следить за откликами можно в кабинете —
-          вход по ссылке на почту.
-        </p>
+        <h2>Заявка отправлена</h2>
+        <p>Заявка ушла в сервис. Свяжемся по указанному телефону, чтобы уточнить детали.</p>
         <div className="request-form__success-actions">
-          <a className="request-form__link" href="/account">Открыть кабинет</a>
-          <button type="button" className="request-form__secondary" onClick={() => setCreatedId(null)}>
-            Создать ещё одну
+          <button
+            type="button"
+            className="request-form__secondary"
+            onClick={() => {
+              setValues(initialValues(city));
+              setFieldErrors({});
+              setFormError('');
+              setStatus('idle');
+            }}
+          >
+            Отправить ещё одну
           </button>
         </div>
       </div>
@@ -189,130 +168,119 @@ export default function RequestForm({ meta, cities, signedIn, initialService }: 
 
   return (
     <form className="request-form" method="POST" noValidate onSubmit={(event) => void submit(event)}>
-      {signedIn ? <p className="request-form__signed-in">Вы вошли: заявка привяжется к вашему кабинету.</p> : null}
-
       <div className="request-form__grid">
-        <label className="request-form__field">
-          <span>Услуга</span>
-          <select value={values.serviceType} onChange={(event) => update('serviceType', event.target.value)}>
-            {meta.service_types.map((item) => (
-              <option key={item.value} value={item.value}>{item.label}</option>
-            ))}
-          </select>
-          {fieldErrors['service_type'] !== undefined ? <em>{fieldErrors['service_type']}</em> : null}
-        </label>
-
-        <label className="request-form__field">
-          <span>Срочность</span>
-          <select value={values.urgency} onChange={(event) => update('urgency', event.target.value)}>
-            {meta.urgency_levels.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-                {item.amount_minor > 0 ? ` (+${formatMoneyMinor(item.amount_minor)})` : ''}
-              </option>
-            ))}
-          </select>
-          {urgencyOption !== undefined && urgencyOption.amount_minor > 0 ? (
-            <em className="request-form__hint">
-              Надбавка за {urgencyLabel(urgencyOption.value as UrgencyLevel).toLowerCase()} срочность —
-              {` ${formatMoneyMinor(urgencyOption.amount_minor)}`}
-            </em>
-          ) : null}
-        </label>
-
-        <label className="request-form__field">
-          <span>Город</span>
-          <select value={values.city} onChange={(event) => chooseCity(event.target.value)}>
-            <option value="">Выберите город</option>
-            {cities.map((item) => (
-              <option key={item.value} value={item.value}>{item.label}</option>
-            ))}
-          </select>
-          {city === null ? (
-            <em className="request-form__hint">Город подставит координаты центра — точку можно поправить.</em>
-          ) : null}
-        </label>
-
-        <label className="request-form__field">
-          <span>Широта</span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={values.lat}
-            placeholder="55.7558"
-            onChange={(event) => update('lat', event.target.value)}
-            aria-invalid={fieldErrors['lat'] !== undefined}
-          />
-          {fieldErrors['lat'] !== undefined ? <em>{fieldErrors['lat']}</em> : null}
-        </label>
-
-        <label className="request-form__field">
-          <span>Долгота</span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={values.lon}
-            placeholder="37.6173"
-            onChange={(event) => update('lon', event.target.value)}
-            aria-invalid={fieldErrors['lon'] !== undefined}
-          />
-          {fieldErrors['lon'] !== undefined ? <em>{fieldErrors['lon']}</em> : null}
-        </label>
-
         <label className="request-form__field">
           <span>Ваше имя</span>
           <input
             type="text"
+            name="name"
             autoComplete="name"
             value={values.name}
             onChange={(event) => update('name', event.target.value)}
-            aria-invalid={fieldErrors['contact_name'] !== undefined}
           />
-          {fieldErrors['contact_name'] !== undefined ? <em>{fieldErrors['contact_name']}</em> : null}
         </label>
 
         <label className="request-form__field">
           <span>Телефон</span>
           <input
             type="tel"
+            name="phone"
             autoComplete="tel"
+            required
             value={values.phone}
             placeholder="+7 999 000-00-00"
             onChange={(event) => update('phone', event.target.value)}
-            aria-invalid={fieldErrors['contact_phone'] !== undefined}
+            aria-invalid={fieldErrors.phone !== undefined}
           />
-          {fieldErrors['contact_phone'] !== undefined ? <em>{fieldErrors['contact_phone']}</em> : null}
+          {fieldErrors.phone !== undefined ? <em>{fieldErrors.phone}</em> : null}
         </label>
 
         <label className="request-form__field">
-          <span>Почта для доступа к кабинету</span>
+          <span>Почта</span>
           <input
             type="email"
+            name="email"
             autoComplete="email"
             value={values.email}
             placeholder="you@example.ru"
             onChange={(event) => update('email', event.target.value)}
-            aria-invalid={fieldErrors['contact_email'] !== undefined}
+            aria-invalid={fieldErrors.email !== undefined}
           />
-          {fieldErrors['contact_email'] !== undefined ? <em>{fieldErrors['contact_email']}</em> : null}
+          {fieldErrors.email !== undefined ? <em>{fieldErrors.email}</em> : null}
+        </label>
+
+        <label className="request-form__field">
+          <span>Telegram</span>
+          <input
+            type="text"
+            name="telegram"
+            autoComplete="off"
+            value={values.telegram}
+            placeholder="@nickname"
+            onChange={(event) => update('telegram', event.target.value)}
+            aria-invalid={fieldErrors.telegram !== undefined}
+          />
+          {fieldErrors.telegram !== undefined ? <em>{fieldErrors.telegram}</em> : null}
+        </label>
+
+        <label className="request-form__field">
+          <span>Город</span>
+          <input
+            type="text"
+            name="city"
+            autoComplete="address-level2"
+            value={values.city}
+            placeholder="Симферополь"
+            onChange={(event) => update('city', event.target.value)}
+          />
+        </label>
+
+        <label className="request-form__field">
+          <span>Точка или АЗС</span>
+          <input
+            type="text"
+            name="point"
+            autoComplete="off"
+            value={values.point}
+            placeholder="Адрес, километр трассы или название АЗС"
+            onChange={(event) => update('point', event.target.value)}
+          />
         </label>
 
         <label className="request-form__field request-form__field--wide">
           <span>Что случилось</span>
           <textarea
+            name="message"
             rows={4}
-            value={values.comment}
-            placeholder="Марка авто, адрес, что нужно привезти или починить"
-            onChange={(event) => update('comment', event.target.value)}
+            value={values.message}
+            placeholder="Марка авто, что нужно привезти или починить"
+            onChange={(event) => update('message', event.target.value)}
+            aria-invalid={fieldErrors.message !== undefined}
           />
-          {fieldErrors['comment'] !== undefined ? <em>{fieldErrors['comment']}</em> : null}
+          {fieldErrors.message !== undefined ? <em>{fieldErrors.message}</em> : null}
         </label>
       </div>
 
-      {formError !== '' ? <p className="request-form__error" role="alert">{formError}</p> : null}
+      <label className="request-form__trap" aria-hidden="true">
+        <span>Сайт</span>
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={values.website}
+          onChange={(event) => update('website', event.target.value)}
+        />
+      </label>
 
-      <button className="request-form__submit" type="submit" disabled={submitting}>
-        {submitting ? 'Отправляем…' : 'Создать заявку'}
+      {formError !== '' ? (
+        <p className="request-form__error" role="alert">
+          {formError}
+        </p>
+      ) : null}
+
+      <button className="request-form__submit" type="submit" disabled={status === 'sending'}>
+        {status === 'sending' ? 'Отправляем…' : 'Отправить заявку'}
       </button>
     </form>
   );
