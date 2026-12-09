@@ -2,7 +2,7 @@
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
-import { findCityByPublicSlug, servicesInCity } from '@/lib/catalog';
+import { cityServiceList, findCityByPublicSlug } from '@/lib/catalog';
 import { SERVICE_GROUPS } from '@/lib/cms/collections';
 import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
@@ -24,17 +24,21 @@ if (city === null) {
 
 const name = cityLabel(city);
 const meta = cityServicesPageMeta(city);
-const links = servicesInCity(data.serviceCity, data.services, publicSlug);
+const catalog = cityServiceList(data.serviceCity, data.services, publicSlug);
 const groups = SERVICE_GROUPS.map((group) => ({
   group,
-  items: links
-    .filter((link) => link.group === group)
-    .map<LinkItem>((link) => ({
-      href: routes.serviceInCity(publicSlug, group, link.service.slug),
-      label: readText(link.service.values.name) ?? link.service.title,
-      note: readText(link.entry.values.intro) ?? readText(link.service.values.description),
+  items: catalog.items
+    .filter((item) => item.group === group)
+    .map<LinkItem>((item) => ({
+      href: item.href,
+      label: readText(item.service.values.name) ?? item.service.title,
+      note:
+        item.entry === null
+          ? readText(item.service.values.description)
+          : (readText(item.entry.values.intro) ?? readText(item.service.values.description)),
     })),
 }));
+const fallback = catalog.fallback ? 'all-services' : null;
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },
   { name, path: routes.city(publicSlug) },
@@ -54,7 +58,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   {
     groups.map(({ group, items }) =>
       items.length > 0 ? (
-        <Block title={serviceGroupLabel(group)}>
+        <Block title={serviceGroupLabel(group)} dataFallback={fallback}>
           <LinkGrid items={items} />
         </Block>
       ) : null,

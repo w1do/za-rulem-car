@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cityServiceList,
   findCityByPublicSlug,
   findServiceCityEntry,
   resolveFaq,
@@ -91,6 +92,38 @@ describe('услуги города и перелинковка', () => {
     expect(serviceCanonicalPath('moscow', 'tehpomosch', 'prikurit-avto')).toBe(
       '/moscow/services/tehpomosch/prikurit-avto',
     );
+  });
+});
+
+describe('услуги города: фолбэк на общий справочник', () => {
+  it('город с записями service-city получает региональный список без фолбэка', () => {
+    const report = cityServiceList(serviceCity, services, 'moscow');
+    expect(report.fallback).toBe(false);
+    expect(report.items.map((item) => item.href)).toEqual([
+      '/moscow/services/tehpomosch/prikurit-avto',
+      '/moscow/services/toplivo/podvoz-benzina',
+    ]);
+    expect(report.items.every((item) => item.entry !== null)).toBe(true);
+  });
+
+  it('город без записей показывает все услуги справочника с адресами города', () => {
+    const report = cityServiceList(serviceCity, services, 'kazan');
+    expect(report.fallback).toBe(true);
+    expect(report.items.map((item) => [item.group, item.href])).toEqual([
+      ['tehpomosch', '/kazan/services/tehpomosch/prikurit-avto'],
+      ['toplivo', '/kazan/services/toplivo/podvoz-benzina'],
+    ]);
+    expect(report.items.every((item) => item.entry === null)).toBe(true);
+  });
+
+  it('пустой справочник даёт пустой список, а не исключение', () => {
+    expect(cityServiceList(serviceCity, [], 'kazan')).toEqual({ fallback: true, items: [] });
+    expect(cityServiceList([], [], 'kazan')).toEqual({ fallback: true, items: [] });
+  });
+
+  it('услуги без известной ветки в фолбэк не попадают', () => {
+    const withoutGroup = [makeEntry('services', 'bez-vetki', { name: 'Без ветки' })];
+    expect(cityServiceList([], withoutGroup, 'kazan').items).toEqual([]);
   });
 });
 

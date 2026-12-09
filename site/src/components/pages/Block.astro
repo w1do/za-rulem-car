@@ -1,12 +1,14 @@
 ---
 export interface Props {
   title: string;
+  /** Метка списка в разметке: отличает общий контент от регионального. */
+  dataFallback?: string | null;
 }
 
-const { title } = Astro.props;
+const { title, dataFallback = null } = Astro.props;
 ---
 
-<section class="block">
+<section class="block" data-fallback={dataFallback ?? undefined}>
   <h2>{title}</h2>
   <slot />
 </section>

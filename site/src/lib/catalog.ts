@@ -141,6 +141,53 @@ export function serviceCatalog(services: readonly ServiceEntry[]): readonly Serv
   return items;
 }
 
+export interface CityServiceItem {
+  readonly service: ServiceEntry;
+  readonly group: ServiceGroup;
+  /** Городская запись; `null` — услуга из общего списка, без регионального контента. */
+  readonly entry: ServiceCityEntry | null;
+  readonly href: string;
+}
+
+export interface CityServiceList {
+  /** У города нет записей `service-city` — показан общий справочник услуг. */
+  readonly fallback: boolean;
+  readonly items: readonly CityServiceItem[];
+}
+
+/**
+ * Услуги хаба города: связи `service-city`, а если у города их нет — общий
+ * справочник `services` с адресами `/{city}/services/{group}/{service}`.
+ * Пустой справочник тоже даёт пустой список: контент не выдумывается.
+ */
+export function cityServiceList(
+  entries: readonly ServiceCityEntry[],
+  services: readonly ServiceEntry[],
+  citySlug: string,
+): CityServiceList {
+  const hasCityEntries = entries.some((entry) => entryCitySlug(entry) === citySlug);
+  if (hasCityEntries) {
+    return {
+      fallback: false,
+      items: servicesInCity(entries, services, citySlug).map((link) => ({
+        service: link.service,
+        group: link.group,
+        entry: link.entry,
+        href: routes.serviceInCity(citySlug, link.group, link.service.slug),
+      })),
+    };
+  }
+  return {
+    fallback: true,
+    items: serviceCatalog(services).map((item) => ({
+      service: item.service,
+      group: item.group,
+      entry: null,
+      href: routes.serviceInCity(citySlug, item.group, item.service.slug),
+    })),
+  };
+}
+
 /** Остальные услуги города: перелинковка блока «другие услуги в городе». */
 export function otherServicePages(
   services: readonly ServiceEntry[],

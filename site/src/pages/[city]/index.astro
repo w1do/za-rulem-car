@@ -2,7 +2,7 @@
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
-import { findCityByPublicSlug, servicesInCity } from '@/lib/catalog';
+import { cityServiceList, findCityByPublicSlug } from '@/lib/catalog';
 import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
@@ -26,11 +26,14 @@ if (city === null) {
 
 const name = cityLabel(city);
 const meta = cityPageMeta(city);
-const services = servicesInCity(data.serviceCity, data.services, publicSlug);
-const serviceItems: LinkItem[] = services.map(({ entry, service, group }) => ({
-  href: routes.serviceInCity(publicSlug, group, service.slug),
+const catalog = cityServiceList(data.serviceCity, data.services, publicSlug);
+const serviceItems: LinkItem[] = catalog.items.map(({ entry, service, href }) => ({
+  href,
   label: readText(service.values.name) ?? service.title,
-  note: readText(entry.values.intro) ?? readText(service.values.description),
+  note:
+    entry === null
+      ? readText(service.values.description)
+      : (readText(entry.values.intro) ?? readText(service.values.description)),
 }));
 const hubItems: LinkItem[] = [
   {
@@ -75,7 +78,7 @@ const region = readText(city.region_name);
 >
   {
     serviceItems.length > 0 ? (
-      <Block title="Услуги в городе">
+      <Block title="Услуги в городе" dataFallback={catalog.fallback ? 'all-services' : null}>
         <LinkGrid items={serviceItems} />
       </Block>
     ) : null
