@@ -1,7 +1,10 @@
 ---
 import Button from '@/components/ui/Button.astro';
+import DecorBackground from '@/components/ui/DecorBackground.astro';
+import FloatingCard from '@/components/ui/FloatingCard.astro';
 import Icon from '@/components/ui/Icon.astro';
 import MediaImage from '@/components/ui/MediaImage.astro';
+import MediaMask from '@/components/ui/MediaMask.astro';
 import { DEFAULT_CITY_SLUG, publicCitySlug } from '@/lib/cities';
 import type { HomeSectionEntry } from '@/lib/cms/collections';
 import type { SiteContent } from '@/lib/cms/content';
@@ -19,38 +22,70 @@ const { section, content } = Astro.props;
 
 const FALLBACK_LEAD =
   'Справочник по городам: услуги техпомощи, подвоз бензина и дизеля, цены на топливо и трассы.';
-const title = section?.title || 'Помощь на дороге и доставка топлива';
+/** Надзаголовок первого экрана: короткая подпись раздела, как на референсе. */
+const EYEBROW = 'Помощь на дороге';
+const FALLBACK_TITLE = 'Помощь на дороге и доставка топлива';
+
+const title = section?.title || FALLBACK_TITLE;
 const lead =
   (section === null ? null : (readText(section.values.subtitle) ?? readText(section.values.body))) ??
   FALLBACK_LEAD;
+const body = section === null ? null : readText(section.values.body);
+/** Слоган синей карточки — тело записи CMS; без него карточка остаётся с одной кнопкой. */
+const slogan = body === null || body === lead ? null : body;
 
 const cities = content.cities.slice(0, 14);
 const hasCities = cities.length > 0;
+const cityCount = content.cities.length;
 const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : routes.goroda();
 ---
 
 <section class="hero">
+  <DecorBackground variant="hero-gradient" />
+
   <div class="hero__inner">
-    <div class="hero__text">
-      <p class="hero__eyebrow">
-        <span class="hero__eyebrow-dot" aria-hidden="true"></span>
-        Справочник помощи водителям
-      </p>
-      <h1>{title}</h1>
-      <p class="hero__lead">{lead}</p>
-      <div class="hero__actions">
-        <Button href={routes.contacts()} size="lg">Оставить заявку</Button>
-        <Button href={allServicesHref} variant="secondary" size="lg">Выбрать услугу</Button>
-      </div>
-      <ul class="hero__notes">
-        <li><Icon name="map-pin" size={16} /><a href={routes.goroda()}>Города и услуги в каталоге</a></li>
-        <li><Icon name="calculator" size={16} /><a href={routes.calculator()}>Расчёт доставки топлива</a></li>
-        <li><Icon name="road" size={16} /><a href={routes.routeHub()}>Помощь на трассе</a></li>
-      </ul>
+    <div class="hero__intro">
+      <p class="hero__eyebrow mono-label">{EYEBROW}</p>
+      <span class="hero__arrow" aria-hidden="true">
+        <Icon name="arrow-up-right" size={64} />
+      </span>
     </div>
 
-    <div class="hero__media">
-      <MediaImage {...media.home.hero} priority class="hero__image" />
+    <div class="hero__headline">
+      <h1 class="hero__title">{title}</h1>
+      <p class="hero__lead">{lead}</p>
+    </div>
+  </div>
+
+  <div class="hero__stage">
+    <div class="hero__frame">
+      <MediaMask shape="rounded">
+        <img
+          class="hero__pattern"
+          src={media.home.heroBackground.src}
+          alt=""
+          width={media.home.heroBackground.width}
+          height={media.home.heroBackground.height}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
+        <MediaImage {...media.illustrations.mapNavigation} priority class="hero__art" />
+      </MediaMask>
+
+      <FloatingCard tone="accent" position="bottom-start">
+        {slogan === null ? null : <p class="hero__slogan">{slogan}</p>}
+        <Button href={allServicesHref} variant="arrow">Выбрать услугу</Button>
+      </FloatingCard>
+
+      {
+        hasCities ? (
+          <FloatingCard tone="surface" position="bottom-end">
+            <p class="hero__fact-label mono-label">Городов в справочнике</p>
+            <p class="hero__fact-value">{cityCount}</p>
+          </FloatingCard>
+        ) : null
+      }
     </div>
   </div>
 
@@ -84,114 +119,136 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
   .hero {
     position: relative;
     overflow: hidden;
-    background:
-      radial-gradient(120% 110% at 100% 0%, var(--color-accent-soft) 0%, transparent 58%),
-      radial-gradient(80% 90% at 0% 100%, var(--color-surface) 0%, transparent 62%),
-      var(--color-surface);
     border-block-end: 1px solid var(--color-border);
-  }
-
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: radial-gradient(var(--color-text) 1px, transparent 1px);
-    background-size: 22px 22px;
-    opacity: var(--pattern-opacity-grid);
-    mask-image: linear-gradient(105deg, transparent 42%, #000 100%);
-    pointer-events: none;
   }
 
   .hero__inner {
     position: relative;
+    z-index: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: clamp(24px, 4vw, 56px);
-    align-items: center;
+    grid-template-columns: minmax(0, 0.3fr) minmax(0, 0.7fr);
+    gap: clamp(24px, 5vw, 64px);
     width: 100%;
     max-width: var(--container-max);
     margin-inline: auto;
-    padding: clamp(32px, 4.6vw, 72px) var(--container-padding) var(--space-6);
+    padding: clamp(28px, 3.6vw, 52px) var(--container-padding) 0;
+    align-items: start;
   }
 
-  .hero__text {
+  /* Левая колонка: моно-надзаголовок сверху, стрелка ниже — как на референсе */
+  .hero__intro {
     display: grid;
-    gap: var(--space-5);
     justify-items: start;
+    gap: clamp(40px, 11vw, 168px);
   }
 
   .hero__eyebrow {
+    max-inline-size: 16ch;
+    color: var(--color-text-soft);
+  }
+
+  .hero__arrow {
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 6px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-accent-dark);
-    font-size: 13px;
-    font-weight: 600;
+    color: var(--color-accent);
   }
 
-  .hero__eyebrow-dot {
-    inline-size: 7px;
-    block-size: 7px;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
+  .hero__headline {
+    display: grid;
+    gap: clamp(16px, 1.6vw, 28px);
+    justify-items: start;
   }
 
-  .hero h1 {
-    max-inline-size: 19ch;
+  .hero__title {
+    font-size: var(--font-size-hero);
+    line-height: var(--line-height-heading);
+    letter-spacing: var(--letter-spacing-heading);
   }
 
+  /* Моно-абзац капсом под заголовком */
   .hero__lead {
-    max-inline-size: 54ch;
-    color: var(--color-muted);
-    font-size: var(--font-size-lead);
+    max-inline-size: 46ch;
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    font-weight: 500;
     line-height: 1.6;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
   }
 
-  .hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
+  .hero__stage {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: clamp(24px, 3vw, 40px) var(--container-padding) 0;
   }
 
-  .hero__notes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    color: var(--color-muted);
-    font-size: 13px;
+  .hero__frame {
+    position: relative;
   }
 
-  .hero__notes li {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
+  .hero__frame :global(.media-mask) {
+    aspect-ratio: 12 / 5;
+    background: var(--color-surface-muted);
   }
 
-  .hero__notes :global(.icon) {
-    color: var(--color-accent-dark);
+  /* Декоративный паттерн лежит под иллюстрацией и не участвует в LCP */
+  .hero__pattern {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    opacity: var(--pattern-opacity-scatter);
   }
 
-  .hero__media {
-    display: flex;
-    justify-content: center;
-  }
-
-  .hero__image {
-    inline-size: min(100%, 460px);
-    block-size: auto;
-    aspect-ratio: 1 / 1;
+  .hero__frame :global(.hero__art) {
+    position: absolute;
+    /* Иллюстрация «как фото»: крупно, с подрезкой по правому краю панели */
+    inset-block-end: -12%;
+    inset-inline-end: -6%;
+    inline-size: auto;
+    block-size: 128%;
     object-fit: contain;
+    /* Белая подложка иллюстрации растворяется в паттерне */
+    mix-blend-mode: multiply;
+    border-radius: 0;
+  }
+
+  .hero__slogan {
+    font-size: clamp(17px, 1.5vw, 21px);
+    font-weight: 500;
+    line-height: var(--line-height-title);
+    letter-spacing: -0.01em;
+  }
+
+  .hero__fact-label {
+    color: var(--color-muted);
+  }
+
+  .hero__fact-value {
+    margin-block-start: var(--space-1);
+    font-size: var(--font-size-h2);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: var(--letter-spacing-heading);
   }
 
   .hero__cities {
     position: relative;
+    z-index: 1;
     overflow: hidden;
+    margin-block-start: var(--space-5);
     border-block-start: 1px solid var(--color-border);
-    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-text) 4%,
+      var(--color-text) 96%,
+      transparent
+    );
   }
 
   .hero__track {
@@ -244,25 +301,59 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
   @media (max-width: 1024px) {
     .hero__inner {
       grid-template-columns: 1fr;
-      gap: var(--space-6);
+      gap: var(--space-4);
     }
 
-    .hero h1 {
-      max-inline-size: 24ch;
+    /* На узких экранах стрелка встаёт рядом с надзаголовком, а не под ним */
+    .hero__intro {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
     }
 
-    .hero__image {
-      inline-size: min(100%, 320px);
+    .hero__arrow :global(.icon) {
+      inline-size: 40px;
+      block-size: 40px;
+    }
+
+    .hero__title {
+      max-inline-size: 20ch;
+    }
+
+    .hero__frame :global(.media-mask) {
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  @media (max-width: 768px) {
+    /* Карточки уходят в поток: на узком фото они перекрыли бы друг друга */
+    .hero__frame :global(.floating-card--bottom-start),
+    .hero__frame :global(.floating-card--bottom-end) {
+      position: static;
+      inline-size: 100%;
+      max-inline-size: none;
+      margin-block-start: var(--space-3);
+    }
+
+    .hero__frame :global(.media-mask) {
+      aspect-ratio: 4 / 3;
+    }
+
+    .hero__frame :global(.hero__art) {
+      inset-block: 8%;
+      block-size: 84%;
+      inset-inline-end: 4%;
     }
   }
 
   @media (max-width: 520px) {
-    .hero__actions {
-      inline-size: 100%;
+    .hero__title {
+      max-inline-size: none;
     }
 
-    .hero__actions :global(.button) {
-      flex: 1 1 auto;
+    .hero__lead {
+      max-inline-size: none;
     }
   }
 

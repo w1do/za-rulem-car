@@ -13,9 +13,30 @@ export interface Props {
   cities: readonly MenuLink[];
   /** Ссылка входа: «Кабинет» при сессии, «Войти» без неё. */
   account: MenuLink;
+  /**
+   * Телефон проекта из настроек CMS для моно-подписи «Звонок: …».
+   * Нет номера — блок не рендерится: выдуманных контактов на сайте нет.
+   */
+  phone?: string | null;
 }
 
-const { siteName, groups, cities, account } = Astro.props;
+const { siteName, groups, cities, account, phone = null } = Astro.props;
+
+const pathname = Astro.url.pathname;
+const phoneHref = phone === null ? null : `tel:${phone.replace(/[^\d+]/g, '')}`;
+
+/** Пункты меню справа: активный получает серую таблетку, как на референсе. */
+const links = [
+  { href: routes.blog(), label: 'Блог' },
+  { href: routes.toplivnyeKarty(), label: 'Топливные карты' },
+  { href: routes.voprosy(), label: 'Вопросы' },
+] as const;
+
+/** Сравнение без завершающего слэша: маршруты сайта живут в одной форме. */
+function isActive(href: string): boolean {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return path === href;
+}
 ---
 
 <header class="site-header">
@@ -23,19 +44,36 @@ const { siteName, groups, cities, account } = Astro.props;
     <div class="site-header__inner">
       <a class="site-header__logo" href={routes.home()}>
         <span class="site-header__mark">
-          <Icon name="car" size={20} />
+          <Icon name="target" size={30} />
         </span>
         <span class="site-header__name">{siteName}</span>
       </a>
 
-      <nav class="site-header__nav" aria-label="Основная навигация">
-        <MegaMenu groups={groups} />
-        <a class="site-header__link" href={routes.blog()}>Блог</a>
-        <a class="site-header__link" href={routes.toplivnyeKarty()}>Топливные карты</a>
-        <a class="site-header__link" href={routes.voprosy()}>Вопросы</a>
-      </nav>
+      {
+        phoneHref !== null ? (
+          <p class="site-header__phone mono-label">
+            <span>Звонок:</span>
+            <a class="site-header__phone-link" href={phoneHref}>
+              {phone}
+            </a>
+          </p>
+        ) : null
+      }
 
       <div class="site-header__aside">
+        <nav class="site-header__nav" aria-label="Основная навигация">
+          <MegaMenu groups={groups} />
+          {
+            links.map((link) => (
+              <a
+                class:list={['site-header__link', { 'site-header__link--active': isActive(link.href) }]}
+                href={link.href}
+              >
+                {link.label}
+              </a>
+            ))
+          }
+        </nav>
         <CityPicker cities={cities} />
         <a class="site-header__account" href={account.href}>{account.label}</a>
         <a class="site-header__cta" href={routes.contacts()}>Оставить заявку</a>
@@ -53,12 +91,13 @@ const { siteName, groups, cities, account } = Astro.props;
     top: 0;
     z-index: 30;
     /* Без backdrop-filter: он создаёт containing block и ломает fixed-панель мобильного меню. */
-    background: var(--color-surface);
+    background: var(--color-header);
     border-block-end: 1px solid var(--color-border);
   }
 
   .site-header__inner {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-5);
     min-block-size: 72px;
@@ -68,7 +107,7 @@ const { siteName, groups, cities, account } = Astro.props;
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    flex: none;
+    grid-column: 1;
   }
 
   .site-header__logo:hover {
@@ -79,17 +118,37 @@ const { siteName, groups, cities, account } = Astro.props;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: 38px;
-    block-size: 38px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+    inline-size: 34px;
+    block-size: 34px;
+    color: var(--color-text);
   }
 
   .site-header__name {
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Центр шапки: «Звонок: …» моно-подписью, как на референсе */
+  .site-header__phone {
+    grid-column: 2;
+    justify-self: center;
+    gap: var(--space-2);
+    color: var(--color-text-soft);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .site-header__phone-link {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .site-header__phone-link:hover {
+    color: var(--color-accent-dark);
   }
 
   .site-header__nav {
@@ -100,9 +159,9 @@ const { siteName, groups, cities, account } = Astro.props;
   }
 
   .site-header__link {
-    padding: 8px 12px;
+    padding: 9px 14px;
     border-radius: var(--radius-pill);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     transition:
       background-color var(--transition),
@@ -110,7 +169,13 @@ const { siteName, groups, cities, account } = Astro.props;
   }
 
   .site-header__link:hover {
-    background: var(--color-surface-muted);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  .site-header__link--active,
+  .site-header__link--active:hover {
+    background: var(--color-tab);
     color: var(--color-text);
   }
 
@@ -118,7 +183,8 @@ const { siteName, groups, cities, account } = Astro.props;
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin-inline-start: auto;
+    grid-column: 3;
+    justify-self: end;
   }
 
   .site-header__account {
@@ -131,9 +197,9 @@ const { siteName, groups, cities, account } = Astro.props;
   .site-header__cta {
     display: inline-flex;
     align-items: center;
-    padding: 11px 20px;
+    padding: 12px 22px;
     border-radius: var(--radius-pill);
-    background: var(--color-accent);
+    background: var(--color-dark-button);
     color: var(--color-on-accent);
     font-size: 14px;
     font-weight: 600;
@@ -144,7 +210,7 @@ const { siteName, groups, cities, account } = Astro.props;
   }
 
   .site-header__cta:hover {
-    background: var(--color-accent-strong);
+    background: var(--color-dark);
     color: var(--color-on-accent);
     transform: translateY(-1px);
   }
@@ -169,6 +235,24 @@ const { siteName, groups, cities, account } = Astro.props;
       gap: var(--space-3);
     }
 
+    .site-header__logo {
+      gap: var(--space-2);
+    }
+
+    .site-header__mark {
+      inline-size: 28px;
+      block-size: 28px;
+    }
+
+    .site-header__name {
+      font-size: 17px;
+    }
+
+    .site-header__aside {
+      gap: var(--space-2);
+    }
+
+    .site-header__phone,
     .site-header__cta {
       display: none;
     }
