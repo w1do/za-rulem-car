@@ -1,6 +1,8 @@
 import type { FuelCardEntry, FuelTypeEntry } from './cms/collections';
 import { readBoolean, readText } from './cms/values';
+import { routes } from './routes';
 import type { FaqItem } from './seo';
+import { canonicalPath } from './seo';
 
 /**
  * Роутер `/{city}/ceny-na-benzin/{slug}`: сначала марка топлива, затем бренд АЗС
@@ -116,4 +118,21 @@ export function resolveFuelBrandLanding(
   slug: string,
 ): FuelCardEntry | null {
   return fuelCards.find((entry) => entry.slug === slug) ?? null;
+}
+
+/**
+ * Canonical `/{city}/ceny-na-benzin/{slug}`: `seo_canonical` карточки ведёт на
+ * глобальную страницу `/toplivnye-karty/{slug}`, поэтому городские страницы цен
+ * с этим значением склеиваются с ней; без значения — собственный адрес страницы.
+ */
+export function fuelPriceCanonicalPath(
+  citySlug: string,
+  entry: FuelTypeEntry | FuelCardEntry,
+): string {
+  return canonicalPath(routes.fuelPrices(citySlug, entry.slug), readText(entry.values.seo_canonical));
+}
+
+/** Canonical `/toplivnye-karty/{slug}`: значение CMS карточки или собственный адрес. */
+export function fuelCardCanonicalPath(card: FuelCardEntry): string {
+  return canonicalPath(routes.fuelCard(card.slug), readText(card.values.seo_canonical));
 }

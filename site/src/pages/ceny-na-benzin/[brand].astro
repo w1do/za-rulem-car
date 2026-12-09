@@ -28,7 +28,9 @@ if (card === undefined || card === null) {
 
 const name = readText(card.values.name) ?? card.title;
 const meta = fuelBrandLandingMeta(card);
-const canonical = canonicalPath(routes.cenyNaBenzinBrand(slug), readText(card.values.seo_canonical));
+// `seo_canonical` карточки описывает глобальную `/toplivnye-karty/{slug}`, а не хаб:
+// своего значения у хаба нет, поэтому canonical — его собственный адрес.
+const canonical = canonicalPath(routes.cenyNaBenzinBrand(slug));
 // Бренд-хаб уникален для бренда (в отличие от городских страниц): индексируется,
 // если карточка не закрыта вручную и содержит текст.
 const noindex = !isFuelBrandHubIndexable(card);

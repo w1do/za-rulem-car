@@ -31,20 +31,18 @@ export function cmsPath(value: string): string {
 }
 
 /**
- * Канонический адрес страницы задаёт сайт: маршрут из `routes.ts`. Значение
- * `seo.canonical` из CMS описывает адреса самой CMS (`/cities/moscow`,
- * `/docs/about`), поэтому принимается, только если совпадает с маршрутом;
- * расхождение — повод поправить данные и пишется в лог.
+ * Канонический адрес страницы: значение `seo.canonical` из CMS, если оно задано,
+ * иначе маршрут из `routes.ts`. Значение принимается и абсолютным URL, и путём
+ * CMS (`/cities/moscow`) и нормализуется в путь сайта: ведущий слэш, без
+ * завершающего слэша кроме корня, без query и фрагмента.
+ * Расхождение с маршрутом — штатная склейка дублей (городские страницы цен
+ * сходятся с глобальной картой), поэтому в лог оно не пишется.
  */
 export function canonicalPath(routePath: string, cmsCanonical?: string | null): string {
-  const route = normalizePath(routePath);
-  if (cmsCanonical === null || cmsCanonical === undefined || cmsCanonical.trim() === '') return route;
-  if (cmsPath(cmsCanonical) !== route) {
-    console.warn(
-      `[seo] seo.canonical «${cmsCanonical}» не совпадает с маршрутом «${route}» — canonical строим по маршруту`,
-    );
+  if (cmsCanonical === null || cmsCanonical === undefined || cmsCanonical.trim() === '') {
+    return normalizePath(routePath);
   }
-  return route;
+  return cmsPath(cmsCanonical.trim());
 }
 
 /** Адрес для `<link rel="canonical">`; `null` — страницу не канонизируем (404, noindex-ответ). */

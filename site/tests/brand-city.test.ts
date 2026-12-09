@@ -117,3 +117,32 @@ describe('sitemap: бренды', () => {
     expect(locations).not.toContain(`${SITE_URL}/toplivnye-karty/kondor`);
   });
 });
+
+describe('sitemap: городские страницы цен с canonical на глобальную карту', () => {
+  const glued: readonly FuelCardEntry[] = [
+    makeEntry('fuel-cards', 'rosneft', {
+      name: 'Роснефть',
+      kind: 'station',
+      price_page_enabled: true,
+      description: 'Сеть АЗС Роснефть',
+      seo_canonical: 'https://za-rulem.org/toplivnye-karty/rosneft',
+    }),
+  ];
+  const locations = collectSitemapEntries(
+    {
+      ...emptySiteContent(),
+      fuelCards: glued,
+      cities: [makeCity('moscow', 'Москва', 13_010_112)],
+    },
+    SITE_URL,
+  ).map((item) => item.loc);
+
+  it('городская страница с чужим canonical в карту не входит', () => {
+    expect(locations).not.toContain(`${SITE_URL}/moscow/ceny-na-benzin/rosneft`);
+  });
+
+  it('глобальная карточка и бренд-хаб остаются в карте', () => {
+    expect(locations).toContain(`${SITE_URL}/toplivnye-karty/rosneft`);
+    expect(locations).toContain(`${SITE_URL}/ceny-na-benzin/rosneft`);
+  });
+});

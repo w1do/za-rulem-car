@@ -1,7 +1,7 @@
 ---
 import { getSiteEnv } from '@/lib/env';
 import { media } from '@/lib/media/assets';
-import { absoluteUrl, canonicalLinkUrl, sanitizeJsonLd, serializeJsonLd, SITE_NAME } from '@/lib/seo';
+import { absoluteUrl, canonicalLinkUrl, canonicalPath, sanitizeJsonLd, serializeJsonLd, SITE_NAME } from '@/lib/seo';
 import type { JsonLdObject } from '@/lib/seo';
 
 export interface Props {
@@ -28,8 +28,9 @@ const {
 } = Astro.props;
 
 const env = getSiteEnv();
-// Canonical строит сайт из маршрута: абсолютный, без query (utm, сортировки) и без CMS-сегментов.
-const pagePath = canonical === null ? null : (canonical ?? Astro.url.pathname);
+// Canonical один на весь сайт: значение страницы проходит через `canonicalPath`
+// (CMS-значение или маршрут), абсолютный адрес строится по `SITE_URL`.
+const pagePath = canonical === null ? null : canonicalPath(canonical ?? Astro.url.pathname);
 const canonicalUrl = canonicalLinkUrl(pagePath, env.siteUrl);
 const robotsContent = noindex || env.siteNoindex ? 'noindex,nofollow' : (robots ?? 'index,follow');
 // Обложка из CMS важнее картинки по умолчанию: og:image есть всегда, но своя не теряется.

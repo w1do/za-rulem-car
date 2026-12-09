@@ -13,6 +13,7 @@ import { readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
 import {
   fuelBrandFaq,
+  fuelPriceCanonicalPath,
   isFuelBrandCityIndexable,
   isFuelBrandHubIndexable,
   resolveFuelPricePage,
@@ -23,7 +24,7 @@ import { renderMarkdown } from '@/lib/markdown';
 import { fuelBrandPageMeta, fuelTypePageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
-import { canonicalPath, faqPageJsonLd } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
 
 const publicSlug = Astro.params['city'] ?? '';
 const slug = Astro.params['slug'] ?? '';
@@ -43,10 +44,7 @@ if (page === null) {
 
 const name = cityLabel(city);
 const meta = page.kind === 'fuel' ? fuelTypePageMeta(city, page.entry) : fuelBrandPageMeta(city, page.entry);
-const canonical = canonicalPath(
-  routes.fuelPrices(publicSlug, slug),
-  readText(page.entry.values.seo_canonical),
-);
+const canonical = fuelPriceCanonicalPath(publicSlug, page.entry);
 // Марка топлива и сеть АЗС с открытой страницей цен индексируются, только если
 // адрес был на старом сайте (реестр старых URL). Топливная карта (`kind=card`)
 // цен по городу не имеет: её городская страница остаётся `noindex`, а

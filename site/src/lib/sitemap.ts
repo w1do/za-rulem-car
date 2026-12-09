@@ -10,7 +10,7 @@ import type { SiteContent } from './cms/content';
 import { SERVICE_GROUPS } from './cms/collections';
 import { readBoolean } from './cms/values';
 import type { City, Page } from './cms/types';
-import { isFuelBrandHubIndexable } from './fuel';
+import { fuelCardCanonicalPath, fuelPriceCanonicalPath, isFuelBrandHubIndexable } from './fuel';
 import {
   isAzsKindIndexable,
   isBlogPostIndexable,
@@ -58,6 +58,9 @@ function entry(path: string, siteUrl: string, lastmod?: string | null): SitemapE
  * и страницу отдают, но в карте их нет.
  * Городские варианты с canonical на хаб (`/{city}/queue`, `/{city}/calculator`)
  * и адреса из 301 (`/{city}/azs`, `/{city}/about`) сюда не добавляются.
+ * Адрес, canonical которого ведёт на другую страницу (`/{city}/ceny-na-benzin/{brand}`
+ * с `seo_canonical` на `/toplivnye-karty/{brand}`), в карту не входит: его роль —
+ * навигация, а склейку дублей задаёт `<link rel="canonical">`.
  */
 export function collectSitemapEntries(
   content: SiteContent,
@@ -109,16 +112,21 @@ export function collectSitemapEntries(
   for (const fuel of content.fuelTypes) {
     for (const citySlug of citySlugs) {
       if (!isFuelPricePageIndexable(citySlug, { kind: 'fuel', entry: fuel })) continue;
-      add(routes.fuelPrices(citySlug, fuel.slug));
+      const path = routes.fuelPrices(citySlug, fuel.slug);
+      if (fuelPriceCanonicalPath(citySlug, fuel) !== path) continue;
+      add(path);
     }
   }
 
   for (const card of content.fuelCards) {
-    if (isFuelCardPageIndexable(card)) add(routes.fuelCard(card.slug));
+    const cardPath = routes.fuelCard(card.slug);
+    if (isFuelCardPageIndexable(card) && fuelCardCanonicalPath(card) === cardPath) add(cardPath);
     if (isFuelBrandHubIndexable(card)) add(routes.cenyNaBenzinBrand(card.slug));
     for (const citySlug of citySlugs) {
       if (!isFuelPricePageIndexable(citySlug, { kind: 'brand', entry: card })) continue;
-      add(routes.fuelPrices(citySlug, card.slug));
+      const path = routes.fuelPrices(citySlug, card.slug);
+      if (fuelPriceCanonicalPath(citySlug, card) !== path) continue;
+      add(path);
     }
   }
 

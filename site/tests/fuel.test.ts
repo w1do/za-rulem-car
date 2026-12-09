@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FuelCardEntry, FuelTypeEntry } from '../src/lib/cms/collections';
 import {
+  fuelCardCanonicalPath,
+  fuelPriceCanonicalPath,
   isFuelPriceBrandPageEnabled,
   resolveFuelBrandLanding,
   resolveFuelPricePage,
@@ -55,5 +57,27 @@ describe('бренд по городам /ceny-na-benzin/{brand}', () => {
 
   it('неизвестный бренд — null (404)', () => {
     expect(resolveFuelBrandLanding(fuelCards, 'xxx')).toBeNull();
+  });
+});
+
+describe('canonical страницы цен', () => {
+  const tatneft: FuelCardEntry = makeEntry('fuel-cards', 'tatneft', {
+    name: 'Татнефть',
+    kind: 'station',
+    price_page_enabled: true,
+    seo_canonical: 'https://za-rulem.org/toplivnye-karty/tatneft',
+  });
+
+  it('у городской страницы бренда — canonical глобальной карты из CMS', () => {
+    expect(fuelPriceCanonicalPath('voronezh', tatneft)).toBe('/toplivnye-karty/tatneft');
+  });
+
+  it('у марки топлива без значения CMS — собственный адрес страницы', () => {
+    expect(fuelPriceCanonicalPath('voronezh', fuelTypes[0]!)).toBe('/voronezh/ceny-na-benzin/ai95');
+  });
+
+  it('глобальная карточка канонизируется на свой адрес', () => {
+    expect(fuelCardCanonicalPath(tatneft)).toBe('/toplivnye-karty/tatneft');
+    expect(fuelCardCanonicalPath(fuelCards[1]!)).toBe('/toplivnye-karty/lukoil');
   });
 });

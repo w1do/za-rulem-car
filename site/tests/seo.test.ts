@@ -14,21 +14,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('canonical из маршрута сайта', () => {
-  it('игнорирует путь CMS и берёт маршрут', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(canonicalPath('/moscow', 'https://za-rulem.org/cities/moscow')).toBe('/moscow');
+describe('canonical из CMS', () => {
+  it('возвращает путь из CMS, когда значение задано, а не маршрут', () => {
+    expect(canonicalPath('/moscow', 'https://za-rulem.org/cities/moscow')).toBe('/cities/moscow');
+    expect(canonicalPath('/voronezh/ceny-na-benzin/tatneft', 'https://za-rulem.org/toplivnye-karty/tatneft')).toBe(
+      '/toplivnye-karty/tatneft',
+    );
   });
 
-  it('игнорирует путь CMS у вложенной страницы', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(canonicalPath('/about', '/docs/about')).toBe('/about');
-  });
-
-  it('принимает CMS-значение, совпавшее с маршрутом', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('нормализует значение CMS: абсолютный URL, хвостовой слэш, query', () => {
     expect(canonicalPath('/moscow/services', 'https://za-rulem.org/moscow/services/')).toBe('/moscow/services');
-    expect(warn).not.toHaveBeenCalled();
+    expect(canonicalPath('/x', '/toplivnye-karty/tatneft/')).toBe('/toplivnye-karty/tatneft');
+    expect(canonicalPath('/x', 'https://za-rulem.org/toplivnye-karty/tatneft?utm_source=test')).toBe(
+      '/toplivnye-karty/tatneft',
+    );
   });
 
   it('без CMS-значения отдаёт маршрут без завершающего слэша', () => {
@@ -36,6 +35,14 @@ describe('canonical из маршрута сайта', () => {
     expect(canonicalPath('/')).toBe('/');
     expect(canonicalPath('/blog', null)).toBe('/blog');
     expect(canonicalPath('/blog', '  ')).toBe('/blog');
+  });
+
+  it('расхождение CMS-значения с маршрутом не пишет предупреждений в лог', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(canonicalPath('/moscow/ceny-na-benzin/lukoil', 'https://za-rulem.org/toplivnye-karty/lukoil')).toBe(
+      '/toplivnye-karty/lukoil',
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 
