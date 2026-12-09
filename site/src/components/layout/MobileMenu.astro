@@ -1,0 +1,77 @@
+---
+import type { MenuGroup } from '@/lib/navigation';
+import { routes } from '@/lib/routes';
+import './MobileMenu.css';
+
+export interface Props {
+  /** Те же группы разделов, что в мега-меню: разметку готовит Astro-шапка. */
+  readonly groups: readonly MenuGroup[];
+}
+
+const { groups } = Astro.props;
+---
+
+<div class="mobile-menu" data-mobile-menu>
+  <button
+    type="button"
+    class="mobile-menu__toggle"
+    aria-expanded="false"
+    aria-controls="mobile-menu-panel"
+    data-mobile-menu-toggle
+  >
+    Меню
+  </button>
+  <div class="mobile-menu__panel" id="mobile-menu-panel" hidden data-mobile-menu-panel>
+    <a class="mobile-menu__cta" href={routes.contacts()}>Оставить заявку</a>
+    {
+      groups.map((group) => (
+        <details class="mobile-menu__group">
+          <summary class="mobile-menu__summary">{group.title}</summary>
+          <ul class="mobile-menu__links">
+            {group.links.map((link) => (
+              <li>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))}
+            {group.more === null ? null : (
+              <li>
+                <a class="mobile-menu__more" href={group.more.href}>
+                  {group.more.label}
+                </a>
+              </li>
+            )}
+          </ul>
+        </details>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  /**
+   * Панель мобильного меню: открывает кнопка, закрывают ссылка внутри панели,
+   * повторный клик и Escape. Скрипт общий для всех экземпляров в шапке.
+   */
+  for (const root of document.querySelectorAll<HTMLElement>('[data-mobile-menu]')) {
+    const toggle = root.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
+    const panel = root.querySelector<HTMLElement>('[data-mobile-menu-panel]');
+    if (toggle === null || panel === null) continue;
+
+    const setOpen = (open: boolean): void => {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Закрыть' : 'Меню';
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+
+    toggle.addEventListener('click', () => {
+      setOpen(panel.hidden);
+    });
+    panel.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a') !== null) setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !panel.hidden) setOpen(false);
+    });
+  }
+</script>

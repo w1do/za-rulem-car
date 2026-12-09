@@ -112,7 +112,7 @@ export default function ServicesCarousels({ rows }: Props) {
               ))}
               {row.items.map((item) => (
                 <li className="services-carousel__cell" key={`${item.slug}-clone`} aria-hidden="true">
-                  <ServiceCardView item={item} />
+                  <ServiceCardView item={item} duplicate />
                 </li>
               ))}
             </ul>
@@ -147,7 +147,17 @@ export default function ServicesCarousels({ rows }: Props) {
   );
 }
 
-function ServiceCardView({ item }: { readonly item: ServiceCard }) {
+/**
+ * Карточка ленты. В дубле ленты (`duplicate`) ссылка не фокусируется: дубль
+ * скрыт от дерева доступности, и фокус не должен уходить в невидимую копию.
+ */
+function ServiceCardView({
+  item,
+  duplicate = false,
+}: {
+  readonly item: ServiceCard;
+  readonly duplicate?: boolean;
+}) {
   const body = (
     <>
       <span className="services-carousel__media" aria-hidden="true">
@@ -178,7 +188,7 @@ function ServiceCardView({ item }: { readonly item: ServiceCard }) {
   return item.href === null ? (
     <span className="services-carousel__card">{body}</span>
   ) : (
-    <a className="services-carousel__card" href={item.href}>
+    <a className="services-carousel__card" href={item.href} tabIndex={duplicate ? -1 : undefined}>
       {body}
     </a>
   );

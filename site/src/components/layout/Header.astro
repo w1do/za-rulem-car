@@ -3,7 +3,7 @@ import Container from '@/components/ui/Container.astro';
 import Icon from '@/components/ui/Icon.astro';
 import CityPicker from './CityPicker.astro';
 import MegaMenu from './MegaMenu.astro';
-import MobileMenu from './MobileMenu';
+import MobileMenu from './MobileMenu.astro';
 import type { MenuGroup, MenuLink } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
@@ -78,7 +78,7 @@ function isActive(href: string): boolean {
         <a class="site-header__account" href={account.href}>{account.label}</a>
         <a class="site-header__cta" href={routes.contacts()}>Оставить заявку</a>
         <div class="site-header__mobile">
-          <MobileMenu client:media="(max-width: 1180px)" groups={groups} />
+          <MobileMenu groups={groups} />
         </div>
       </div>
     </div>

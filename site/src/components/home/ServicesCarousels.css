@@ -139,10 +139,10 @@
   line-height: var(--line-height-title);
 }
 
-/* Индекс декоративный: цвет --color-heading-dim допустим только здесь */
+/* Индекс видимый и крупный: --color-muted даёт 4.99:1 на белом (AA) */
 .services-carousel__index {
   flex: none;
-  color: var(--color-heading-dim);
+  color: var(--color-muted);
   font-size: clamp(22px, 1.9vw, 30px);
   font-weight: 500;
   letter-spacing: var(--letter-spacing-heading);

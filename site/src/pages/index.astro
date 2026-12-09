@@ -7,6 +7,7 @@ import { emptySiteContent, loadSiteContent } from '@/lib/cms/content';
 import type { SiteContent } from '@/lib/cms/content';
 import { getSiteEnv } from '@/lib/env';
 import { homeFaqItems, homeSectionPlan } from '@/lib/home';
+import { media } from '@/lib/media/assets';
 import { faqPageJsonLd, organizationJsonLd, SITE_NAME, websiteJsonLd } from '@/lib/seo';
 import type { JsonLdObject } from '@/lib/seo';
 
@@ -32,9 +33,12 @@ if (faqItems.length > 0) jsonLd.push(faqPageJsonLd(faqItems));
 const title = `${SITE_NAME} — помощь водителям на дороге`;
 const description =
   'Техпомощь на дороге, доставка топлива, цены на бензин и трассы: справочник по городам, партнёры и ответы на частые вопросы.';
+// Фон первого экрана браузер иначе находит только после раскладки: preload
+// ставит его в очередь загрузки сразу, ещё до первого байта CSS.
+const heroBackground = [media.home.heroBackground.src];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} preloadImages={heroBackground}>
   {hasHero ? null : <HeroSection section={null} content={content} />}
   {plan.map((item) => <SectionRenderer section={item.section} content={content} />)}
 </BaseLayout>

@@ -22,6 +22,11 @@ export interface Props {
   robots?: string | null;
   jsonLd?: readonly JsonLdObject[];
   noindex?: boolean;
+  /**
+   * Картинки первого экрана, которые браузер должен начать грузить сразу:
+   * без этого ресурс находится уже после раскладки и задерживает LCP.
+   */
+  preloadImages?: readonly string[];
 }
 
 const {
@@ -32,6 +37,7 @@ const {
   robots = null,
   jsonLd = [],
   noindex = false,
+  preloadImages = [],
 } = Astro.props;
 
 const emptyMenu: MenuContent = { services: [], fuelTypes: [], fuelCards: [], cities: [] };
@@ -71,6 +77,9 @@ const account: MenuLink = { href: accountHref(signedIn), label: signedIn ? 'Ка
       type="font/woff2"
       crossorigin
     />
+    {preloadImages.map((href) => (
+      <link rel="preload" as="image" href={href} fetchpriority="high" />
+    ))}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
