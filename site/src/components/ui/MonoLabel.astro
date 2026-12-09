@@ -1,0 +1,51 @@
+---
+import Icon from './Icon.astro';
+
+/**
+ * Моно-подпись секции: капс, разрядка +0.04em, метка-«прицел» и необязательный
+ * счётчик вида «/01». Текст настоящий: подпись читается поисковиком и
+ * вспомогательными технологиями, декоративна только метка.
+ */
+export interface Props {
+  /** Метка-«прицел» слева от текста. */
+  mark?: boolean;
+  /** Счётчик справа: «/01», «/12». */
+  counter?: string | null;
+  /**
+   * Цвет по фону: `soft` — белый и светлый (4.5:1 и выше), `muted` — только
+   * белый, `inverse` — тёмный и синий, `accent` — синий акцент.
+   */
+  tone?: 'soft' | 'muted' | 'inverse' | 'accent';
+  class?: string;
+}
+
+const { mark = true, counter = null, tone = 'soft', class: className } = Astro.props;
+---
+
+<p class:list={['mono-label', `mono-mark--${tone}`, className]}>
+  {mark ? <Icon name="target" size={16} /> : null}
+  <span><slot /></span>
+  {counter === null ? null : <span class="mono-mark__counter">{counter}</span>}
+</p>
+
+<style>
+  .mono-mark--soft {
+    color: var(--color-text-soft);
+  }
+
+  .mono-mark--muted {
+    color: var(--color-muted);
+  }
+
+  .mono-mark--inverse {
+    color: var(--color-on-accent);
+  }
+
+  .mono-mark--accent {
+    color: var(--color-accent);
+  }
+
+  .mono-mark__counter {
+    margin-inline-start: var(--space-2);
+  }
+</style>

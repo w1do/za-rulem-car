@@ -1,0 +1,104 @@
+---
+/**
+ * Плавающая карточка поверх фото: синяя, белая или «стекло» с blur.
+ * Позиционируется пропсом `position` от углов родителя с `position: relative`
+ * либо остаётся в потоке (`none`) и ставится слотом-обёрткой. На узких экранах
+ * карточка уходит в поток и не перекрывает текст.
+ */
+export interface Props {
+  tone?: 'accent' | 'surface' | 'glass';
+  /** Угол родителя; `none` — карточка в потоке. */
+  position?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end' | 'none';
+  class?: string;
+}
+
+const { tone = 'surface', position = 'none', class: className } = Astro.props;
+---
+
+<div
+  class:list={[
+    'floating-card',
+    `floating-card--${tone}`,
+    position === 'none' ? null : `floating-card--${position}`,
+    className,
+  ]}
+>
+  <slot />
+</div>
+
+<style>
+  .floating-card {
+    max-inline-size: 320px;
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .floating-card--accent {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .floating-card--surface {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  .floating-card--glass {
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+    color: var(--color-text);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  /* Без backdrop-filter стекло становится плотной белой карточкой */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .floating-card--glass {
+      background: var(--color-surface);
+    }
+  }
+
+  .floating-card--top-start,
+  .floating-card--top-end,
+  .floating-card--bottom-start,
+  .floating-card--bottom-end {
+    position: absolute;
+    z-index: 2;
+    inline-size: min(320px, calc(100% - var(--space-6)));
+  }
+
+  .floating-card--top-start {
+    inset-block-start: var(--space-5);
+    inset-inline-start: var(--space-5);
+  }
+
+  .floating-card--top-end {
+    inset-block-start: var(--space-5);
+    inset-inline-end: var(--space-5);
+  }
+
+  .floating-card--bottom-start {
+    inset-block-end: var(--space-5);
+    inset-inline-start: var(--space-5);
+  }
+
+  .floating-card--bottom-end {
+    inset-block-end: var(--space-5);
+    inset-inline-end: var(--space-5);
+  }
+
+  /* Узкий экран: карточка встаёт в поток и не перекрывает текст фото */
+  @media (max-width: 480px) {
+    .floating-card--top-start,
+    .floating-card--top-end,
+    .floating-card--bottom-start,
+    .floating-card--bottom-end {
+      position: static;
+      inline-size: auto;
+      max-inline-size: none;
+      margin-block-start: var(--space-3);
+    }
+  }
+</style>

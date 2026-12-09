@@ -1,0 +1,286 @@
+---
+import BaseLayout from '@/components/layout/BaseLayout.astro';
+import Container from '@/components/ui/Container.astro';
+import Button from '@/components/ui/Button.astro';
+import DecorBackground from '@/components/ui/DecorBackground.astro';
+import FloatingCard from '@/components/ui/FloatingCard.astro';
+import GiantWord from '@/components/ui/GiantWord.astro';
+import MediaMask from '@/components/ui/MediaMask.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
+import { media } from '@/lib/media/assets';
+
+/**
+ * `/dev/primitives` — витрина примитивов редизайна для визуальной приёмки.
+ * Служебная страница: `noindex`, в карту сайта не попадает (sitemap строится
+ * из CMS и статических хабов, а не из каталога страниц).
+ */
+const decorVariants = [
+  'hero-gradient',
+  'footer-gradient',
+  'blue-light-03',
+  'blue-light-08',
+  'sky-dark-02',
+  'mesh',
+  'grid',
+  'dots',
+  'tools-scatter',
+] as const;
+---
+
+<BaseLayout
+  title="Примитивы дизайн-системы — За рулём"
+  description="Служебная страница: примитивы редизайна главной."
+  canonical={null}
+  noindex
+>
+  <Container>
+    <header class="intro">
+      <MonoLabel counter="/dev">Служебная страница</MonoLabel>
+      <h1>Примитивы дизайн-системы</h1>
+      <p class="intro__lead">
+        Витрина компонентов группы 2: линейка, маски фото, плавающие карточки, моно-подписи,
+        кнопка-стрелка, гигантское слово и фоновый слой. Страница закрыта от индексации.
+      </p>
+    </header>
+
+    <section class="block">
+      <MonoLabel counter="/01">Линейка</MonoLabel>
+      <h2>RulerDivider</h2>
+      <RulerDivider class="demo-ruler" />
+      <div class="demo-dark">
+        <RulerDivider inverse />
+      </div>
+      <div class="demo-footer">
+        <RulerDivider inverse />
+      </div>
+    </section>
+
+    <section class="block">
+      <MonoLabel counter="/02">Моно-подписи</MonoLabel>
+      <h2>MonoLabel</h2>
+      <div class="demo-row">
+        <MonoLabel>soft на светлом</MonoLabel>
+        <MonoLabel tone="muted">muted на белом</MonoLabel>
+        <MonoLabel tone="accent">accent</MonoLabel>
+        <MonoLabel counter="/01">со счётчиком</MonoLabel>
+        <MonoLabel mark={false}>без метки</MonoLabel>
+      </div>
+      <div class="demo-dark demo-stack">
+        <MonoLabel tone="inverse">inverse на тёмном</MonoLabel>
+        <MonoLabel tone="inverse" counter="/07">счётчик на тёмном</MonoLabel>
+      </div>
+    </section>
+
+    <section class="block">
+      <MonoLabel counter="/03">Кнопки</MonoLabel>
+      <h2>Button</h2>
+      <div class="demo-row">
+        <Button href="#">primary</Button>
+        <Button href="#" variant="secondary">secondary</Button>
+        <Button href="#" variant="ghost">ghost</Button>
+        <Button href="#" variant="arrow">Выбрать услугу</Button>
+        <Button href="#" variant="arrow" size="lg">Оставить заявку</Button>
+      </div>
+    </section>
+
+    <section class="block">
+      <MonoLabel counter="/04">Маски фото</MonoLabel>
+      <h2>MediaMask</h2>
+      <div class="demo-grid">
+        <div class="demo-photo"><MediaMask shape="rounded" media={media.backgrounds.sections} /></div>
+        <div class="demo-photo"><MediaMask shape="stadium" media={media.backgrounds.footer} /></div>
+        <div class="demo-photo"><MediaMask shape="top" media={media.backgrounds.dark} /></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <MonoLabel counter="/05">Плавающие карточки</MonoLabel>
+      <h2>FloatingCard</h2>
+      <div class="demo-stage">
+        <div class="demo-stage__photo">
+          <MediaMask shape="rounded" media={media.illustrations.phoneNavigation} />
+        </div>
+        <FloatingCard tone="accent" position="bottom-start">
+          <p class="demo-card__title">Помощь на дороге — рядом</p>
+          <Button href="#" variant="arrow">Выбрать услугу</Button>
+        </FloatingCard>
+        <FloatingCard tone="glass" position="top-end">
+          <p class="demo-card__mono">(24/7)</p>
+          <p class="demo-card__note">Круглосуточно в 180 городах</p>
+        </FloatingCard>
+      </div>
+      <div class="demo-row">
+        <FloatingCard tone="surface" class="demo-card-static">
+          <p class="demo-card__mono">Белая карточка</p>
+          <p class="demo-card__note">Обводка 1px, в потоке</p>
+        </FloatingCard>
+      </div>
+    </section>
+
+    <section class="block">
+      <MonoLabel counter="/06">Гигантское слово</MonoLabel>
+      <h2>GiantWord</h2>
+      <GiantWord text="ЗА РУЛЁМ" />
+      <div class="demo-stage">
+        <div class="demo-stage__photo">
+          <MediaMask shape="rounded" media={media.illustrations.globeMap} />
+        </div>
+        <div class="demo-scrim"></div>
+        <div class="demo-overlay">
+          <GiantWord text="ЗА РУЛЁМ" inverse />
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <MonoLabel counter="/07">Фоновый слой</MonoLabel>
+      <h2>DecorBackground</h2>
+      <div class="demo-grid demo-grid--decor">
+        {
+          decorVariants.map((variant) => (
+            <div class="demo-tile">
+              <DecorBackground variant={variant} />
+              <p class="demo-tile__label">{variant}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </Container>
+</BaseLayout>
+
+<style>
+  .intro {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-7) var(--space-6);
+  }
+
+  .intro__lead {
+    max-inline-size: 720px;
+    color: var(--color-text-soft);
+  }
+
+  .block {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .demo-ruler {
+    background-color: var(--color-surface);
+  }
+
+  .demo-dark,
+  .demo-footer {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-dark);
+  }
+
+  .demo-footer {
+    background: var(--color-footer-bg);
+  }
+
+  .demo-stack {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+
+  .demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .demo-grid--decor {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .demo-photo,
+  .demo-stage__photo {
+    aspect-ratio: 4 / 3;
+  }
+
+  .demo-photo :global(.media-mask),
+  .demo-stage__photo :global(.media-mask) {
+    block-size: 100%;
+  }
+
+  .demo-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-photo);
+  }
+
+  .demo-overlay {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: 1;
+  }
+
+  /* Затемнение низа фото: белое слово читаемо поверх светлой картинки */
+  .demo-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 45%, var(--color-dark) 100%);
+  }
+
+  .demo-card__title {
+    margin-block-end: var(--space-4);
+    font-size: var(--font-size-h3);
+    font-weight: 500;
+    line-height: var(--line-height-title);
+  }
+
+  .demo-card__mono {
+    font-family: var(--font-mono);
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  .demo-card__note {
+    color: var(--color-text-soft);
+    font-size: 14px;
+  }
+
+  .demo-tile {
+    position: relative;
+    display: grid;
+    align-content: end;
+    min-block-size: 180px;
+    padding: var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .demo-tile__label {
+    position: relative;
+    z-index: 1;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 768px) {
+    .demo-grid,
+    .demo-grid--decor {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

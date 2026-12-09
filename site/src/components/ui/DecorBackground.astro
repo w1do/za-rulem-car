@@ -1,0 +1,105 @@
+---
+import { media } from '@/lib/media/assets';
+import type { MediaAsset } from '@/lib/media/assets';
+
+/**
+ * Фоновый слой секции: градиент или SVG-паттерн. Декоративный — `aria-hidden`,
+ * `pointer-events: none`, лежит абсолютом на весь родитель и не участвует в
+ * раскладке. Первый экран — только CSS-градиент (LCP-зона без файла), картинки
+ * ниже первого экрана грузятся лениво. Родителю нужен `position: relative`,
+ * контенту внутри — `position: relative`/`z-index: 1`, иначе слой его накроет.
+ */
+export type DecorVariant =
+  | 'hero-gradient'
+  | 'footer-gradient'
+  | 'blue-light-03'
+  | 'blue-light-08'
+  | 'sky-dark-02'
+  | 'mesh'
+  | 'grid'
+  | 'dots'
+  | 'tools-scatter';
+
+export interface Props {
+  variant: DecorVariant;
+  class?: string;
+}
+
+const { variant, class: className } = Astro.props;
+
+/** Паттерны из реестра: путь и размеры известны до загрузки, alt пустой. */
+const IMAGE_BY_VARIANT: Partial<Record<DecorVariant, MediaAsset>> = {
+  'blue-light-03': media.backgrounds.footer,
+  'blue-light-08': media.backgrounds.sections,
+  'sky-dark-02': media.backgrounds.dark,
+  mesh: media.backgrounds.mesh,
+  grid: media.backgrounds.gridAxes,
+  'tools-scatter': media.backgrounds.toolsScatter,
+};
+
+const image = IMAGE_BY_VARIANT[variant] ?? null;
+---
+
+<div class:list={['decor-bg', `decor-bg--${variant}`, className]} aria-hidden="true">
+  {
+    image === null ? null : (
+      <img
+        src={image.src}
+        alt=""
+        width={image.width}
+        height={image.height}
+        loading="lazy"
+        decoding="async"
+        class="decor-bg__image"
+      />
+    )
+  }
+</div>
+
+<style>
+  .decor-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* Первый экран: чистый CSS из токенов, декоративный файл не конкурирует с LCP */
+  .decor-bg--hero-gradient {
+    background: linear-gradient(
+      180deg,
+      var(--color-header) 0%,
+      var(--color-surface-muted) 62%,
+      var(--color-surface) 100%
+    );
+  }
+
+  .decor-bg--footer-gradient {
+    background: linear-gradient(180deg, var(--color-footer-bg) 0%, var(--color-accent-strong) 100%);
+  }
+
+  .decor-bg__image {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  /* Сетки и точки — не ярче 0.08, россыпь — не ярче 0.06 */
+  .decor-bg--grid {
+    opacity: var(--pattern-opacity-grid);
+  }
+
+  .decor-bg--tools-scatter {
+    opacity: var(--pattern-opacity-scatter);
+  }
+
+  .decor-bg--dots {
+    background-image: radial-gradient(var(--color-accent) 1px, transparent 1px);
+    background-size: 20px 20px;
+    opacity: var(--pattern-opacity-grid);
+  }
+</style>

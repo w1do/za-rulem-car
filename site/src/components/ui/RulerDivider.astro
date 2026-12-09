@@ -1,0 +1,36 @@
+---
+/**
+ * Линейка-«штрихкод»: разделитель между секциями из вертикальных штрихов 1px.
+ * Рисуется CSS-паттерном (шаг и высота — из токенов `--ruler-*`), поэтому
+ * не грузит файл и не попадает в дерево доступности. Внутри секции ширина
+ * задаётся классом снаружи, на layout компонент не влияет.
+ */
+export interface Props {
+  /** Белые штрихи для тёмной секции и футера. */
+  inverse?: boolean;
+  class?: string;
+}
+
+const { inverse = false, class: className } = Astro.props;
+---
+
+<div class:list={['ruler', { 'ruler--inverse': inverse }, className]} aria-hidden="true"></div>
+
+<style>
+  .ruler {
+    --ruler-tone: var(--ruler-color);
+
+    block-size: var(--ruler-height);
+    inline-size: 100%;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--ruler-tone) 0 1px,
+      transparent 1px var(--ruler-gap)
+    );
+    pointer-events: none;
+  }
+
+  .ruler--inverse {
+    --ruler-tone: var(--ruler-color-inverse);
+  }
+</style>

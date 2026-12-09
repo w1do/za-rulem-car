@@ -1,0 +1,43 @@
+---
+/**
+ * Гигантское слово-лента: настоящий текст, но декоративный слой — `aria-hidden`,
+ * уровней h1–h6 не занимает. Обрезается собственным контейнером, поэтому
+ * горизонтального скролла не создаёт; белый вариант — поверх фото.
+ */
+export interface Props {
+  text: string;
+  /** Белый текст для фото и тёмного фона. */
+  inverse?: boolean;
+  class?: string;
+}
+
+const { text, inverse = false, class: className } = Astro.props;
+---
+
+<div class:list={['giant-word', { 'giant-word--inverse': inverse }, className]} aria-hidden="true">
+  <span class="giant-word__text">{text}</span>
+</div>
+
+<style>
+  .giant-word {
+    display: block;
+    overflow: hidden;
+    max-inline-size: 100%;
+    color: var(--color-heading-dim);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .giant-word--inverse {
+    color: var(--color-surface);
+  }
+
+  .giant-word__text {
+    display: block;
+    font-size: clamp(72px, 14vw, 180px);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: var(--letter-spacing-heading);
+    white-space: nowrap;
+  }
+</style>

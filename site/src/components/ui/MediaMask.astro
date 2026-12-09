@@ -1,0 +1,53 @@
+---
+import MediaImage from './MediaImage.astro';
+import type { MediaAsset } from '@/lib/media/assets';
+
+/**
+ * Маска фото: скруглённые углы, «стадион» или карточка со скруглённым верхом.
+ * Пропорции и высоту задаёт класс-обёртка снаружи (aspect-ratio, min-height),
+ * маска только срезает углы и не даёт картинке вылезти за них.
+ */
+export interface Props {
+  shape?: 'rounded' | 'stadium' | 'top';
+  /** Картинка из реестра медиа; без неё в маску вкладывается слот. */
+  media?: MediaAsset | null;
+  /** Первый экран: грузим сразу и приоритетно. */
+  priority?: boolean;
+  class?: string;
+}
+
+const { shape = 'rounded', media = null, priority = false, class: className } = Astro.props;
+---
+
+<div class:list={['media-mask', `media-mask--${shape}`, className]}>
+  {media === null ? <slot /> : <MediaImage {...media} priority={priority} />}
+</div>
+
+<style>
+  .media-mask {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+
+  .media-mask--rounded {
+    border-radius: var(--radius-photo);
+  }
+
+  .media-mask--stadium {
+    border-radius: var(--radius-pill);
+  }
+
+  .media-mask--top {
+    border-radius: var(--radius-photo) var(--radius-photo) 0 0;
+  }
+
+  .media-mask :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    /* Своё скругление картинки внутри маски не нужно: углы режет обёртка */
+    border-radius: 0;
+  }
+</style>
