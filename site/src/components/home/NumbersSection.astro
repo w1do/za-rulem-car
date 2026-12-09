@@ -1,85 +1,291 @@
 ---
-import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
+import FloatingCard from '@/components/ui/FloatingCard.astro';
 import Icon from '@/components/ui/Icon.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
 import { readText } from '@/lib/cms/values';
 import { homeNumbers } from '@/lib/home';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
+/**
+ * Цифры проекта: белая плавающая карточка на тёмном фоне, как в референсе.
+ * Значение и подпись — подсчёт опубликованных записей CMS (`homeNumbers`),
+ * выдуманных чисел нет. Столбики — декоративная шкала (`aria-hidden`),
+ * аватары — инициалы авторов опубликованных отзывов, счётчик — число цифр.
+ */
 export type Props = HomeSectionProps;
 
+const BAR_TOTAL = 16;
+const BAR_FILLED = 10;
+
 const { section, content } = Astro.props;
+const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
 const note = readText(section.values.body);
-// Цифры считаются по опубликованным записям CMS: выдуманных значений здесь нет.
-const numbers = homeNumbers(content);
+const [headline, ...rest] = homeNumbers(content);
 const formatter = new Intl.NumberFormat('ru-RU');
+const reviewsCount = content.reviews.length;
+const counter = `/${String(rest.length + 1).padStart(2, '0')}`;
+
+/** «1 отзыв», «2 отзыва», «5 отзывов»: подпись согласуется с числом. */
+function reviewCountLabel(count: number): string {
+  const rest100 = count % 100;
+  const last = rest100 % 10;
+  const word =
+    last === 1 && rest100 !== 11
+      ? 'отзыв'
+      : last >= 2 && last <= 4 && (rest100 < 12 || rest100 > 14)
+        ? 'отзыва'
+        : 'отзывов';
+  return `${formatter.format(count)} ${word}`;
+}
+
+/** Инициалы автора отзыва: два первых слова имени, без отчества. */
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
+const avatars =
+  reviewsCount === 0
+    ? []
+    : content.reviews
+        .slice(0, 3)
+        .map((review) => initials(readText(review.values.author) ?? review.title))
+        .filter((value) => value !== '');
 ---
 
 {
-  numbers.length > 0 ? (
-    <Section eyebrow="Цифры" title={section.title} subtitle={subtitle} muted>
-      <dl class="numbers">
-        {numbers.map((item) => (
-          <div class="numbers__item">
-            <dt class="numbers__value">{formatter.format(item.value)}</dt>
-            <dd class="numbers__label">{item.label}</dd>
+  headline === undefined ? null : (
+    <section class="numbers">
+      <div class="numbers__inner">
+        <FloatingCard tone="surface" class="numbers__card">
+          <div class="numbers__card-head">
+            <p class="numbers__value">{formatter.format(headline.value)}</p>
+            {avatars.length > 0 ? (
+              <ul class="numbers__avatars" aria-hidden="true">
+                {avatars.map((avatar) => (
+                  <li class="numbers__avatar">{avatar}</li>
+                ))}
+              </ul>
+            ) : null}
           </div>
-        ))}
-      </dl>
-      <div class="numbers__footer">
-        {note !== null ? <p class="numbers__note">{note}</p> : null}
-        <Button href={routes.goroda()} variant="secondary">
-          Справочник городов
-          <Icon name="arrow-right" size={16} />
-        </Button>
+          <p class="mono-label numbers__label">{headline.label}</p>
+          <div class="numbers__bars" aria-hidden="true">
+            {Array.from({ length: BAR_TOTAL }, (_, index) => (
+              <span class:list={['numbers__bar', { 'numbers__bar--filled': index < BAR_FILLED }]} />
+            ))}
+          </div>
+          {reviewsCount > 0 ? (
+            <p class="mono-label numbers__caption">
+              <Icon name="star" size={14} />
+              {reviewCountLabel(reviewsCount)}
+            </p>
+          ) : null}
+        </FloatingCard>
+
+        <div class="numbers__aside">
+          <MonoLabel tone="inverse" counter={counter}>
+            {title ?? 'Цифры'}
+          </MonoLabel>
+          {subtitle !== null ? <p class="numbers__lead">{subtitle}</p> : null}
+          {rest.length > 0 ? (
+            <dl class="numbers__list">
+              {rest.map((item) => (
+                <div class="numbers__row">
+                  <dt class="numbers__row-value">{formatter.format(item.value)}</dt>
+                  <dd class="numbers__row-label">{item.label}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {note !== null ? <p class="numbers__note">{note}</p> : null}
+          <div class="numbers__cta">
+            <Button href={routes.goroda()} variant="arrow">
+              Справочник городов
+            </Button>
+          </div>
+        </div>
       </div>
-    </Section>
-  ) : null
+    </section>
+  )
 }
 
 <style>
   .numbers {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--space-4);
+    background: var(--color-dark);
+    color: var(--color-on-accent);
+    padding-block: var(--section-space);
   }
 
-  .numbers__item {
+  .numbers__inner {
+    inline-size: 100%;
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-padding);
     display: grid;
-    gap: var(--space-1);
-    padding: var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    grid-template-columns: minmax(0, 466px) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: start;
+  }
+
+  /*
+   * Карточка шире примитива: на референсе она занимает треть блока.
+   * Селектор из двух классов перебивает стили FloatingCard без !important.
+   */
+  .numbers__inner :global(.numbers__card) {
+    display: grid;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: none;
+    padding: var(--space-6);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .numbers__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
   }
 
   .numbers__value {
-    color: var(--color-accent-dark);
-    font-size: clamp(28px, 3vw, 40px);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    font-size: clamp(40px, 4.6vw, 64px);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: 1;
+  }
+
+  .numbers__avatars {
+    display: flex;
+    flex: none;
+  }
+
+  .numbers__avatar {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    margin-inline-start: calc(-1 * var(--space-3));
+    border: 2px solid var(--color-surface);
+    border-radius: var(--radius-pill);
+    background: var(--color-icon-bg);
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-mono);
+  }
+
+  .numbers__avatar:first-child {
+    margin-inline-start: 0;
   }
 
   .numbers__label {
-    margin: 0;
     color: var(--color-muted);
-    font-size: 15px;
   }
 
-  .numbers__footer {
+  /* 16 столбиков: ширина делится поровну, карточку не распирает */
+  .numbers__bars {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    block-size: 52px;
+  }
+
+  .numbers__bar {
+    border-radius: var(--radius-pill);
+    background: var(--color-bar-empty);
+  }
+
+  .numbers__bar--filled {
+    background: var(--color-accent);
+  }
+
+  .numbers__caption {
+    color: var(--color-text-soft);
+  }
+
+  .numbers__aside {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+  }
+
+  .numbers__lead {
+    max-inline-size: 24ch;
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-title);
+  }
+
+  .numbers__list {
+    display: grid;
+  }
+
+  .numbers__row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--ruler-color-inverse);
+  }
+
+  .numbers__row:last-child {
+    border-block-end: 1px solid var(--ruler-color-inverse);
+  }
+
+  .numbers__row-value {
+    flex: none;
+    font-size: var(--font-size-lead);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-heading);
+  }
+
+  .numbers__row-label {
+    margin: 0;
+    color: color-mix(in srgb, var(--color-on-accent) 82%, transparent);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Кнопка по ширине текста, а не на всю колонку */
+  .numbers__cta {
+    justify-self: start;
   }
 
   .numbers__note {
-    max-inline-size: 62ch;
-    color: var(--color-muted);
-    font-size: 15px;
+    max-inline-size: 56ch;
+    color: color-mix(in srgb, var(--color-on-accent) 82%, transparent);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1024px) {
+    .numbers__inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    .numbers__inner :global(.numbers__card) {
+      max-inline-size: 466px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .numbers__inner :global(.numbers__card) {
+      max-inline-size: none;
+      padding: var(--space-5);
+    }
+
+    .numbers__bars {
+      gap: var(--space-1);
+      block-size: 44px;
+    }
   }
 </style>

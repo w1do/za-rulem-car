@@ -1,69 +1,195 @@
 ---
-import Section from '@/components/ui/Section.astro';
-import Icon from '@/components/ui/Icon.astro';
-import { readText } from '@/lib/cms/values';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import MediaMask from '@/components/ui/MediaMask.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
+import { readMedia, readText } from '@/lib/cms/values';
 import { markdownBullets } from '@/lib/home';
+import { media } from '@/lib/media/assets';
 import type { HomeSectionProps } from './props';
 
+/**
+ * Тёмная секция «Почему мы»: вход скруглённой «выемкой», белая линейка низкой
+ * непрозрачности, двухстрочный заголовок с моно-подписью и фото в маске-
+ * «стадионе». Заголовок и пункты — из записи CMS; фото — из медиа секции,
+ * без него в маску встаёт иллюстрация реестра.
+ */
 export type Props = HomeSectionProps;
 
 const { section } = Astro.props;
+const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
 const items = markdownBullets(readText(section.values.body));
+const photo = readMedia(section.values.image);
 ---
 
 {
   items.length > 0 ? (
-    <Section eyebrow="Проект" title={section.title} subtitle={subtitle}>
-      <ul class="why-us">
-        {items.map((item) => (
-          <li class="why-us__item">
-            <span class="why-us__icon">
-              <Icon name="check" size={20} />
-            </span>
-            {item.title !== null ? <h3 class="why-us__title">{item.title}</h3> : null}
-            {item.text !== '' ? <p class="why-us__text">{item.text}</p> : null}
-          </li>
-        ))}
-      </ul>
-    </Section>
+    <section class="why-us">
+      <span class="why-us__entry" aria-hidden="true" />
+      <div class="why-us__inner">
+        <RulerDivider inverse />
+        <header class="why-us__head">
+          {title !== null ? <h2 class="why-us__title">{title}</h2> : null}
+          <MonoLabel tone="inverse" class="why-us__label">
+            Почему мы
+          </MonoLabel>
+        </header>
+        {subtitle !== null ? <p class="why-us__subtitle">{subtitle}</p> : null}
+        <MediaMask
+          shape="stadium"
+          class:list={['why-us__photo', photo === null ? 'why-us__photo--placeholder' : null]}
+        >
+          {
+            photo === null ? (
+              <MediaImage {...media.illustrations.mapNavigation} />
+            ) : (
+              <img src={photo.url} alt={photo.alt ?? ''} loading="lazy" decoding="async" />
+            )
+          }
+        </MediaMask>
+        <ul class="why-us__items">
+          {
+            items.map((item) => (
+              <li class="why-us__item">
+                {item.title !== null ? <h3 class="why-us__item-title">{item.title}</h3> : null}
+                {item.text !== '' ? <p class="why-us__item-text">{item.text}</p> : null}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
   ) : null
 }
 
 <style>
   .why-us {
+    position: relative;
+    padding-block: var(--section-space);
+    background: var(--color-dark);
+    color: var(--color-on-accent);
+  }
+
+  /*
+   * «Выемка» на входе: полоса в тон предыдущей светлой секции, опущенная в
+   * тёмный блок. Углы — 9% ширины по горизонтали и вся высота полосы по
+   * вертикали, поэтому переход повторяет референс в любом масштабе.
+   */
+  .why-us__entry {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    inline-size: min(54%, 780px);
+    block-size: calc(var(--space-6) + var(--space-2));
+    border-end-start-radius: 9% 100%;
+    border-end-end-radius: 9% 100%;
+    background: var(--color-surface-muted);
+  }
+
+  .why-us__inner {
+    position: relative;
+    z-index: 1;
+    inline-size: 100%;
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-padding);
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .why-us__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  .why-us__title {
+    max-inline-size: 18ch;
+    font-size: var(--font-size-h2);
+  }
+
+  .why-us__subtitle {
+    max-inline-size: 42ch;
+    color: var(--color-on-accent);
+    font-size: var(--font-size-lead);
+  }
+
+  .why-us :global(.why-us__label) {
+    flex: none;
+  }
+
+  /* Фото занимает всю ширину контейнера, пропорции — как на референсе */
+  .why-us :global(.why-us__photo) {
+    aspect-ratio: 1343 / 510;
+  }
+
+  /* Без фото из CMS место занимает иллюстрация реестра в синем дуотоне */
+  .why-us :global(.why-us__photo--placeholder) {
+    background: linear-gradient(115deg, var(--color-accent-strong), var(--color-accent));
+  }
+
+  .why-us :global(.why-us__photo--placeholder img) {
+    mix-blend-mode: multiply;
+  }
+
+  /* Картинка позиционируется абсолютом: пропорции задаёт маска, не файл */
+  .why-us :global(.why-us__photo img) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  .why-us__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-5);
   }
 
   .why-us__item {
     display: grid;
     gap: var(--space-2);
     align-content: start;
-    padding: var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--ruler-color-inverse);
   }
 
-  .why-us__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-dark);
-  }
-
-  .why-us__title {
+  .why-us__item-title {
+    color: var(--color-on-accent);
     font-size: var(--font-size-h3);
   }
 
-  .why-us__text {
-    color: var(--color-muted);
+  .why-us__item-text {
+    color: var(--color-on-accent);
     font-size: 15px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1024px) {
+    .why-us__title {
+      max-inline-size: 20ch;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .why-us__head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-4);
+    }
+
+    .why-us__title {
+      max-inline-size: none;
+    }
+
+    .why-us :global(.why-us__photo) {
+      aspect-ratio: 4 / 3;
+    }
   }
 </style>

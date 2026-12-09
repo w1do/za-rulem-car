@@ -1,128 +1,431 @@
 ---
-import Section from '@/components/ui/Section.astro';
-import { readNumber, readText } from '@/lib/cms/values';
+import Icon from '@/components/ui/Icon.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import MediaMask from '@/components/ui/MediaMask.astro';
+import { readMedia, readNumber, readText } from '@/lib/cms/values';
 import { formatDate } from '@/lib/format';
 import { cityNameBySlug, serviceNameBySlug } from '@/lib/home';
 import { media } from '@/lib/media/assets';
+import { reviewSourceLabel } from '@/lib/reviews';
+import type { ReviewEntry } from '@/lib/cms/collections';
+import type { SiteContent } from '@/lib/cms/content';
 import type { HomeSectionProps } from './props';
 
+/**
+ * Отзывы — сплит 50/50: слева панель `--color-surface-muted` с двухтонной
+ * цитатой, характеристиками, мини-карточкой и стрелками, справа изображение
+ * во всю высоту с именем и моно-таблеткой города. Отзывы только из CMS;
+ * отзыв без текста показывать нечем — он в блок не попадает. Карусель без
+ * JavaScript: слайды на CSS scroll-snap, стрелки — ссылки на соседний слайд.
+ */
 export type Props = HomeSectionProps;
 
+interface ReviewSlide {
+  readonly anchor: string;
+  readonly author: string;
+  readonly lead: string;
+  readonly strong: string;
+  readonly facts: readonly string[];
+  readonly city: string | null;
+  readonly sourceUrl: string | null;
+  readonly source: string | null;
+  readonly photo: { readonly src: string; readonly alt: string } | null;
+  readonly previous: string;
+  readonly next: string;
+}
+
 const { section, content } = Astro.props;
+const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
 const note = readText(section.values.body);
-const reviews = content.reviews.slice(0, 6);
 
-const SOURCE_LABELS: Readonly<Record<string, string>> = {
-  site: 'Отзыв с сайта',
-  yandex: 'Яндекс Карты',
-  '2gis': '2ГИС',
-  vk: 'ВКонтакте',
-};
+/** Цитата двумя частями: первое предложение приглушённое, остальное — основное. */
+function splitQuote(text: string): { readonly lead: string; readonly strong: string } {
+  const sentences = text
+    .split(/(?<=[.!?…])\s+/u)
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  if (sentences.length > 1) {
+    return { lead: sentences[0] ?? '', strong: sentences.slice(1).join(' ') };
+  }
+  const words = text.split(/\s+/u).filter((word) => word !== '');
+  if (words.length < 4) return { lead: '', strong: text };
+  const cut = Math.min(words.length - 1, Math.max(1, Math.round(words.length * 0.55)));
+  return { lead: words.slice(0, cut).join(' '), strong: words.slice(cut).join(' ') };
+}
+
+function slide(
+  review: ReviewEntry,
+  reviewIndex: number,
+  all: readonly ReviewEntry[],
+  site: SiteContent,
+): ReviewSlide {
+  const text = readText(review.values.text) ?? '';
+  const quote = splitQuote(text);
+  const rating = readNumber(review.values.rating);
+  const city = cityNameBySlug(site.cities, readText(review.values.city));
+  const service = serviceNameBySlug(site.services, readText(review.values.service));
+  const date = formatDate(readText(review.values.date));
+  const source = reviewSourceLabel(readText(review.values.source));
+  const photo = readMedia(review.values.photo);
+  const facts = [
+    rating === null ? null : `Оценка ${rating} из 5`,
+    service,
+    source,
+    date,
+  ].filter((fact): fact is string => fact !== null);
+  const previous = all[(reviewIndex - 1 + all.length) % all.length];
+  const next = all[(reviewIndex + 1) % all.length];
+  return {
+    anchor: `review-${review.slug}`,
+    author: readText(review.values.author) ?? review.title,
+    lead: quote.lead,
+    strong: quote.strong,
+    facts: facts.slice(0, 3),
+    city,
+    sourceUrl: readText(review.values.source_url),
+    source,
+    photo: photo === null ? null : { src: photo.url, alt: photo.alt ?? '' },
+    previous: previous === undefined ? `review-${review.slug}` : `review-${previous.slug}`,
+    next: next === undefined ? `review-${review.slug}` : `review-${next.slug}`,
+  };
+}
+
+const reviews = content.reviews.filter((review) => readText(review.values.text) !== null).slice(0, 6);
+const slides = reviews.map((review, index) => slide(review, index, reviews, content));
 ---
 
 {
-  reviews.length > 0 ? (
-    <Section eyebrow="Отзывы" title={section.title} subtitle={subtitle} muted>
-      <ul class="reviews">
-        {reviews.map((review) => {
-          const rating = readNumber(review.values.rating);
-          const author = readText(review.values.author) ?? review.title;
-          const city = cityNameBySlug(content.cities, readText(review.values.city));
-          const service = serviceNameBySlug(content.services, readText(review.values.service));
-          const date = formatDate(readText(review.values.date));
-          const source = readText(review.values.source);
-          const place = [city, service].filter((value): value is string => value !== null).join(' · ');
-          return (
-            <li class="review">
-              <div class="review__head">
-                <img src={media.sections.reviews.src} alt="" width={24} height={24} loading="lazy" decoding="async" />
-                <span class="review__author">{author}</span>
-                {rating !== null ? (
-                  <span class="review__rating" aria-label={`Оценка ${rating} из 5`}>
-                    {rating} / 5
-                  </span>
+  slides.length > 0 ? (
+    <section class="reviews">
+      <h2 class="visually-hidden">{title ?? 'Отзывы'}</h2>
+      <div class="reviews__track" role="group" aria-label={title ?? 'Отзывы'} tabindex="0">
+        {slides.map((item) => (
+          <figure class="review" id={item.anchor}>
+            <div class="review__panel">
+              <blockquote class="review__quote">
+                <p>
+                  {item.lead === '' ? null : <span class="review__quote-lead">{item.lead} </span>}
+                  <span class="review__quote-strong">{item.strong}</span>
+                </p>
+              </blockquote>
+
+              {item.facts.length > 0 ? (
+                <ul class="review__facts">
+                  {item.facts.map((fact) => (
+                    <li class="mono-label review__fact">{fact}</li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <div class="review__bottom">
+                <div class="review__media">
+                  <MediaMask shape="rounded" class="review__media-mask">
+                    <MediaImage {...media.illustrations.globeMap} />
+                  </MediaMask>
+                  {item.sourceUrl === null ? null : (
+                    <a
+                      class="review__media-link"
+                      href={item.sourceUrl}
+                      aria-label={`Открыть отзыв: ${item.source ?? item.author}`}
+                    >
+                      <Icon name="arrow-up-right" size={18} />
+                    </a>
+                  )}
+                </div>
+
+                {slides.length > 1 ? (
+                  <div class="review__controls">
+                    <a class="review__arrow review__arrow--prev" href={`#${item.previous}`} aria-label="Предыдущий отзыв">
+                      <Icon name="arrow-right" size={18} />
+                    </a>
+                    <a class="review__arrow review__arrow--next" href={`#${item.next}`} aria-label="Следующий отзыв">
+                      <Icon name="arrow-right" size={18} />
+                    </a>
+                  </div>
                 ) : null}
               </div>
-              {place !== '' ? <p class="review__place">{place}</p> : null}
-              {readText(review.values.text) !== null ? <p class="review__text">{readText(review.values.text)}</p> : null}
-              <p class="review__meta">
-                {date !== null ? <span>{date}</span> : null}
-                {source !== null ? <span>{SOURCE_LABELS[source] ?? source}</span> : null}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-      {note !== null ? <p class="reviews__note">{note}</p> : null}
-    </Section>
+            </div>
+
+            <figcaption class="review__photo">
+              {item.photo === null ? (
+                <MediaImage {...media.illustrations.mapNavigation} />
+              ) : (
+                <img src={item.photo.src} alt={item.photo.alt} loading="lazy" decoding="async" />
+              )}
+              <span class="review__scrim" aria-hidden="true" />
+              <span class="review__author">
+                <span class="review__author-name">{item.author}</span>
+                {item.city === null ? null : <span class="mono-label review__pill">{item.city}</span>}
+              </span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {subtitle === null && note === null ? null : (
+        <div class="reviews__foot">
+          {subtitle === null ? null : <p class="reviews__note">{subtitle}</p>}
+          {note === null ? null : <p class="reviews__note">{note}</p>}
+        </div>
+      )}
+    </section>
   ) : null
 }
 
 <style>
   .reviews {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: var(--space-4);
+    background: var(--color-surface-muted);
+  }
+
+  /* Лента слайдов: прокрутка по горизонтали со снапом, без скриптов */
+  .reviews__track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+
+  .reviews__track::-webkit-scrollbar {
+    display: none;
   }
 
   .review {
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    scroll-snap-align: start;
     display: grid;
-    gap: var(--space-2);
-    align-content: start;
-    padding: var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-block-size: clamp(560px, 48vw, 720px);
+    margin: 0;
   }
 
-  .review__head {
+  .review__panel {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block: var(--space-8);
+    padding-inline: var(--container-padding);
+  }
+
+  /*
+   * Цитата крупным кеглем: приглушённая часть набрана --color-muted (4.27:1 на
+   * панели) — для AA это проходит только для крупного текста, поэтому 24px+.
+   */
+  .review__quote {
+    margin: 0;
+    font-size: clamp(24px, 2vw, 30px);
+    line-height: 1.25;
+    letter-spacing: var(--letter-spacing-heading);
+    overflow-wrap: break-word;
+  }
+
+  .review__quote-lead {
+    color: var(--color-muted);
+  }
+
+  .review__quote-strong {
+    color: var(--color-text);
+  }
+
+  /* Характеристики отзыва: моно-капс через вертикальные разделители */
+  .review__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) 0;
+  }
+
+  .review__fact {
+    padding-inline: var(--space-4);
+    border-inline-start: 1px solid var(--color-border);
+    color: var(--color-text-soft);
+  }
+
+  .review__fact:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .review__bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-5);
+    margin-block-start: auto;
+  }
+
+  .review__media {
+    position: relative;
+    inline-size: min(380px, 100%);
+  }
+
+  /* Мини-карточка: пропорции задаёт маска, картинка не растягивает её */
+  .review :global(.review__media-mask) {
+    aspect-ratio: 5 / 3;
+    background: var(--color-surface);
+  }
+
+  .review :global(.review__media-mask img) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  .review__media-link {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    transition: background-color var(--transition), color var(--transition);
+  }
+
+  .review__media-link:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .review__controls {
+    display: flex;
     gap: var(--space-2);
+  }
+
+  .review__arrow {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+  }
+
+  .review__arrow--prev :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  .review__arrow--next {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .review__arrow--next:hover,
+  .review__arrow--prev:hover {
+    border-color: var(--color-accent-strong);
+    background: var(--color-accent-strong);
+    color: var(--color-on-accent);
+  }
+
+  /* Правая половина: изображение во всю высоту слайда и подпись поверх */
+  .review__photo {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    min-block-size: 100%;
+    background: var(--color-dark);
+  }
+
+  .review__photo :global(img) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  .review__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 40%,
+      color-mix(in srgb, var(--color-dark) 82%, transparent) 100%
+    );
   }
 
   .review__author {
-    font-weight: 600;
-  }
-
-  .review__rating {
-    margin-inline-start: auto;
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-dark);
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .review__place {
-    color: var(--color-accent-dark);
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .review__text {
-    display: -webkit-box;
-    -webkit-line-clamp: 6;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    color: var(--color-text);
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  .review__meta {
-    display: flex;
-    flex-wrap: wrap;
+    position: absolute;
+    inset-block-end: var(--space-6);
+    inset-inline: var(--space-6);
+    display: grid;
+    justify-items: end;
     gap: var(--space-2);
-    color: var(--color-muted);
-    font-size: 13px;
+  }
+
+  .review__author-name {
+    color: var(--color-on-accent);
+    font-size: var(--font-size-h3);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-heading);
+  }
+
+  .review__pill {
+    padding: 6px 14px;
+    border: 1px solid color-mix(in srgb, var(--color-on-accent) 55%, transparent);
+    border-radius: var(--radius-pill);
+    color: var(--color-on-accent);
+  }
+
+  .reviews__foot {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-5) var(--container-padding);
   }
 
   .reviews__note {
     max-inline-size: 74ch;
-    color: var(--color-muted);
-    font-size: 14px;
+    color: var(--color-text-soft);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1024px) {
+    .review {
+      grid-template-columns: minmax(0, 1fr);
+      min-block-size: 0;
+    }
+
+    .review__panel {
+      padding-block: var(--space-7);
+    }
+
+    .review__photo {
+      min-block-size: 360px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .review__bottom {
+      flex-wrap: wrap;
+    }
+
+    .review__media {
+      inline-size: 100%;
+    }
+
+    .review__photo {
+      min-block-size: 280px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reviews__track {
+      scroll-behavior: auto;
+    }
   }
 </style>
