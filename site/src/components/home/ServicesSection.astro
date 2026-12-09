@@ -1,21 +1,32 @@
 ---
 import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
-import Icon from '@/components/ui/Icon.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
+import ServiceHeading from './ServiceHeading.astro';
 import ServicesCarousels from './ServicesCarousels';
 import type { ServiceCard, ServiceRow } from './ServicesCarousels';
 import { DEFAULT_CITY_SLUG } from '@/lib/cities';
 import { readMoneyMinor, readSlugList, readText } from '@/lib/cms/values';
 import { formatRublesPrefix } from '@/lib/format';
 import { servicesWithGroup } from '@/lib/home';
-import { serviceIcon } from '@/lib/media/assets';
+import { media } from '@/lib/media/assets';
+import type { MediaAsset } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
+/**
+ * Секция услуг на фоне «листа» `--color-surface-muted`: надзаголовок со знаком, двухтонный
+ * заголовок, моно-абзац и две ленты карточек. В карточке — иллюстрация в
+ * скруглённой маске, таблетка-тег ветки, заголовок, крупный декоративный
+ * индекс и стрелка ↗. Тексты и цены берутся из CMS: если цены у услуги нет,
+ * строка не выводится.
+ */
 export type Props = HomeSectionProps;
 
 const { section, content } = Astro.props;
 const subtitle = readText(section.values.subtitle);
+const title = readText(section.title) ?? 'Услуги';
 
 /** Ветки услуг — две ленты: верхняя едет вправо, нижняя влево. */
 const ROWS: readonly { readonly group: string; readonly direction: 'right' | 'left' }[] = [
@@ -28,6 +39,21 @@ const GROUP_LABELS: Readonly<Record<string, string>> = {
   toplivo: 'Доставка топлива',
 };
 
+/** Иллюстрации реестра вместо фото: своих фотографий у проекта нет. */
+const SERVICE_MEDIA: Readonly<Record<string, MediaAsset>> = {
+  'vytaschit-iz-gryazi-lebedkoy': media.illustrations.mapNavigation,
+  'vyezdnoy-master': media.illustrations.phoneNavigation,
+  'podvoz-topliva': media.illustrations.mapNavigation,
+  'podvoz-benzina': media.illustrations.mapNavigation,
+  'podvoz-dizelya': media.illustrations.mapNavigation,
+};
+
+function serviceMedia(slug: string, group: string): MediaAsset {
+  const known = SERVICE_MEDIA[slug];
+  if (known !== undefined) return known;
+  return group === 'toplivo' ? media.illustrations.mapNavigation : media.illustrations.electricCar;
+}
+
 const services = servicesWithGroup(content.services);
 const bySlug = new Map(services.map((service) => [service.slug, service]));
 // Порядок карточек задаёт `items` секции; услуги вне списка не выводим,
@@ -38,10 +64,17 @@ const ordered = readSlugList(section.values.items).flatMap((slug) => {
 });
 const listed = ordered.length > 0 ? ordered : services;
 
-/** Название ветки — запись-группа услуги (`parent_slug` у неё пустой). */
+/**
+ * Ветки услуг — записи с пустым `parent_slug`: полное название идёт в подпись
+ * ленты, короткое (`short_name`) — в таблетку-тег карточки.
+ */
 const groupTitles = new Map<string, string>();
+const groupTags = new Map<string, string>();
 for (const entry of content.services) {
-  if (readText(entry.values.parent_slug) === null) groupTitles.set(entry.slug, entry.title);
+  if (readText(entry.values.parent_slug) !== null) continue;
+  groupTitles.set(entry.slug, entry.title);
+  const short = readText(entry.values.short_name);
+  if (short !== null) groupTags.set(entry.slug, short);
 }
 
 /**
@@ -59,18 +92,22 @@ function serviceHref(slug: string, group: string): string {
 }
 
 function cardsFor(group: string): readonly ServiceCard[] {
+  const tag = groupTags.get(group) ?? groupTitles.get(group) ?? GROUP_LABELS[group] ?? group;
   return listed
     .filter((service) => readText(service.values.parent_slug) === group)
-    .map((service) => {
-      const icon = serviceIcon(service.slug, group);
+    .map((service, index) => {
+      const picture = serviceMedia(service.slug, group);
       return {
         slug: service.slug,
         title: readText(service.values.short_name) ?? readText(service.values.name) ?? service.title,
+        tag,
         note: readText(service.values.description),
         price: formatRublesPrefix(readMoneyMinor(service.values.price_from)),
         href: serviceHref(service.slug, group),
-        iconSrc: icon.src,
-        iconAlt: icon.alt,
+        index: String(index + 1).padStart(2, '0'),
+        imageSrc: picture.src,
+        imageWidth: picture.width,
+        imageHeight: picture.height,
       };
     });
 }
@@ -85,12 +122,22 @@ const rows: readonly ServiceRow[] = ROWS.flatMap((row) => {
 
 {
   rows.length > 0 ? (
-    <Section eyebrow="Услуги" title={section.title} subtitle={subtitle}>
+    <Section class="services">
+      <div class="services__ruler">
+        <RulerDivider />
+      </div>
+
+      <header class="services__head">
+        <ServiceHeading title={title} class="services__title" />
+        <MonoLabel tone="soft" class="services__eyebrow">Услуги</MonoLabel>
+        {subtitle === null ? null : <p class="services__lead">{subtitle}</p>}
+      </header>
+
       <ServicesCarousels client:visible rows={rows} />
+
       <div class="services__more">
-        <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="secondary">
+        <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="arrow">
           Все услуги города
-          <Icon name="arrow-right" size={16} />
         </Button>
       </div>
     </Section>
@@ -98,8 +145,60 @@ const rows: readonly ServiceRow[] = ROWS.flatMap((row) => {
 }
 
 <style>
+  /* Фон секции — «лист»: цвет берём из токена, не литералом */
+  :global(.services) {
+    background: var(--color-surface-muted);
+  }
+
+  .services__ruler {
+    margin-block-end: var(--space-2);
+  }
+
+  .services__head {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas:
+      '. . . title title title title title . . . .'
+      'eyebrow eyebrow . . . lead lead lead lead . . .';
+    gap: var(--space-4) var(--space-3);
+    align-items: end;
+  }
+
+  /* Заголовок и моно-подпись — корни своих компонентов: классы через :global */
+  .services__head :global(.services__title) {
+    grid-area: title;
+  }
+
+  .services__head :global(.services__eyebrow) {
+    grid-area: eyebrow;
+  }
+
+  .services__lead {
+    grid-area: lead;
+    max-inline-size: 44ch;
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.7;
+    text-transform: uppercase;
+  }
+
   .services__more {
     display: flex;
     justify-content: flex-start;
+  }
+
+  @media (max-width: 1024px) {
+    .services__head {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'title'
+        'eyebrow'
+        'lead';
+      gap: var(--space-3);
+      align-items: start;
+    }
   }
 </style>

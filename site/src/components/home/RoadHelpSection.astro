@@ -1,114 +1,399 @@
 ---
 import Section from '@/components/ui/Section.astro';
+import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import MediaMask from '@/components/ui/MediaMask.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
 import Prose from '@/components/pages/Prose.astro';
+import ServiceHeading from './ServiceHeading.astro';
 import { DEFAULT_CITY_SLUG } from '@/lib/cities';
-import { readText } from '@/lib/cms/values';
+import { readMedia, readText } from '@/lib/cms/values';
+import { media } from '@/lib/media/assets';
 import { renderMarkdown } from '@/lib/markdown';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
+/**
+ * «Помощь на трассе»: двухтонный заголовок из CMS, высокая фото-карточка с
+ * «стеклянной» таблеткой-ссылкой и ряд из трёх элементов — иллюстрация,
+ * белая карточка с иконкой в круге и карточка с кнопкой. Своего фото у
+ * проекта нет: место фото занимает иллюстрация из реестра медиа, а если
+ * редактор загрузил картинку в поле `image` секции — выводим её.
+ */
 export type Props = HomeSectionProps;
 
 const { section, content } = Astro.props;
+const title = readText(section.title) ?? 'Помощь на трассе';
 const subtitle = readText(section.values.subtitle);
 const html = renderMarkdown(readText(section.values.body));
+const photo = readMedia(section.values.image);
 const hasCities = content.cities.length > 0;
+
+const techHref = hasCities
+  ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'tehpomosch')
+  : routes.avtopomoshch();
+const fuelHref = hasCities ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'toplivo') : routes.calculator();
+const hasContent = subtitle !== null || html !== null;
 ---
 
 {
-  html !== null ? (
-    <Section eyebrow="Трасса" title={section.title} subtitle={subtitle}>
-      <div class="road-help">
-        <Prose html={html} />
-        <ul class="road-help__links">
-          <li>
-            <a href={hasCities ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'tehpomosch') : routes.avtopomoshch()}>
-              <Icon name="wrench" size={20} />
-              <span>
-                <strong>Техпомощь на дороге</strong>
-                <span>Выезд мастера к месту стоянки</span>
-              </span>
-            </a>
-          </li>
-          <li>
-            <a href={hasCities ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'toplivo') : routes.calculator()}>
-              <Icon name="fuel" size={20} />
-              <span>
-                <strong>Подвоз топлива</strong>
-                <span>Бензин и дизель в канистрах</span>
-              </span>
-            </a>
-          </li>
-          <li>
-            <a href={routes.routeHub()}>
-              <Icon name="road" size={20} />
-              <span>
-                <strong>Разборы трасс</strong>
-                <span>АЗС, съезды и особенности маршрута</span>
-              </span>
-            </a>
-          </li>
-        </ul>
+  hasContent ? (
+    <Section class="road-help">
+      <div class="road-help__ruler">
+        <RulerDivider />
       </div>
+
+      <div class="road-help__grid">
+        <div class="road-help__intro">
+          <MonoLabel tone="muted">Трасса</MonoLabel>
+          <ServiceHeading title={title} />
+          {subtitle === null ? null : <p class="road-help__lead">{subtitle}</p>}
+          {html === null ? null : (
+            <div class="road-help__body">
+              <Prose html={html} />
+            </div>
+          )}
+          <div class="road-help__controls" aria-hidden="true">
+            <span class="road-help__arrow road-help__arrow--ghost road-help__arrow--prev">
+              <Icon name="chevron-down" size={18} />
+            </span>
+            <span class="road-help__arrow road-help__arrow--accent road-help__arrow--next">
+              <Icon name="chevron-down" size={18} />
+            </span>
+            <span class="road-help__counter">/01</span>
+          </div>
+        </div>
+
+        <div class="road-help__media">
+          <MediaMask shape="rounded" class="road-help__photo">
+            {
+              photo === null ? (
+                <MediaImage {...media.illustrations.phoneNavigation} />
+              ) : (
+                <img src={photo.url} alt={photo.alt ?? ''} loading="lazy" decoding="async" />
+              )
+            }
+          </MediaMask>
+          <a class="road-help__tag" href={routes.routeHub()}>
+            <Icon name="road" size={16} />
+            <span>Разборы трасс</span>
+            <Icon name="arrow-up-right" size={14} />
+          </a>
+        </div>
+      </div>
+
+      <ul class="road-help__row">
+        <li class="road-help__cell road-help__cell--photo" aria-hidden="true">
+          <MediaMask shape="rounded" class="road-help__shot">
+            <MediaImage {...media.illustrations.electricCar} alt="" />
+          </MediaMask>
+        </li>
+
+        <li class="road-help__cell">
+          <a class="road-help__card" href={techHref}>
+            <span class="road-help__icon">
+              <Icon name="wrench" size={22} />
+            </span>
+            <span class="road-help__card-label">Техпомощь</span>
+            <span class="road-help__card-title">Техпомощь на дороге</span>
+            <span class="road-help__card-note">Выезд мастера к месту стоянки</span>
+          </a>
+        </li>
+
+        <li class="road-help__cell">
+          <MediaMask shape="rounded" class="road-help__shot road-help__shot--cover">
+            <MediaImage {...media.illustrations.globeMap} alt="" />
+            <div class="road-help__feature">
+              <p class="road-help__feature-title">Подвоз топлива</p>
+              <p class="road-help__feature-note">Бензин и дизель в канистрах</p>
+              <Button href={fuelHref} variant="arrow">Выбрать услугу</Button>
+            </div>
+          </MediaMask>
+        </li>
+      </ul>
     </Section>
   ) : null
 }
 
 <style>
-  .road-help {
+  .road-help__ruler {
+    margin-block-end: var(--space-2);
+  }
+
+  .road-help__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-    gap: clamp(24px, 4vw, 56px);
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    gap: clamp(24px, 3.4vw, 48px);
     align-items: start;
   }
 
-  .road-help__links {
+  .road-help__intro {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-inline-size: 0;
+  }
+
+  .road-help__lead {
+    max-inline-size: 46ch;
+    color: var(--color-muted);
+    font-size: var(--font-size-lead);
+    line-height: 1.45;
+  }
+
+  .road-help__body {
+    max-inline-size: 52ch;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  /* Пара стрелок со счётчиком — графический приём секции, а не управление */
+  .road-help__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .road-help__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 52px;
+    block-size: 52px;
+    border: 1px solid var(--color-accent-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  .road-help__arrow--accent {
+    border-color: transparent;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .road-help__arrow :global(svg) {
+    display: block;
+  }
+
+  .road-help__arrow--prev :global(svg) {
+    transform: rotate(90deg);
+  }
+
+  .road-help__arrow--next :global(svg) {
+    transform: rotate(-90deg);
+  }
+
+  .road-help__counter {
+    margin-inline-start: var(--space-2);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    letter-spacing: var(--letter-spacing-mono);
+  }
+
+  .road-help__media {
+    position: relative;
+  }
+
+  /* Маска фото — корень своего компонента: класс ставим через :global */
+  .road-help__media :global(.road-help__photo) {
+    aspect-ratio: 1 / 1;
+    min-block-size: clamp(320px, 34vw, 520px);
+    background: var(--color-surface-muted);
+  }
+
+  /* «Стеклянная» таблетка на фото: как в референсе, а не карточка */
+  .road-help__tag {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-start: var(--space-4);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: calc(100% - 2 * var(--space-4));
+    padding: 10px var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.2;
+    text-transform: uppercase;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transition: color var(--transition);
+  }
+
+  .road-help__tag:hover {
+    color: var(--color-accent);
+  }
+
+  /* Без backdrop-filter таблетка остаётся плотной белой */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .road-help__tag {
+      background: var(--color-surface);
+    }
+  }
+
+  .road-help__tag :global(svg) {
+    flex: none;
+  }
+
+  /* Ряд из трёх: иллюстрация, белая карточка, карточка с кнопкой */
+  .road-help__row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: stretch;
+  }
+
+  .road-help__cell {
+    display: grid;
+    min-inline-size: 0;
+    min-block-size: 280px;
+  }
+
+  .road-help__row :global(.road-help__shot) {
+    inline-size: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--color-surface-muted);
+  }
+
+  /*
+   * Иллюстрации реестра нарисованы на белом: multiply убирает белый фон, и
+   * фото-карточка получает видимую подложку «листа», как у снимка в референсе.
+   */
+  .road-help__media :global(.media-mask img),
+  .road-help__row :global(.media-mask img) {
+    mix-blend-mode: multiply;
+  }
+
+  .road-help__card {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    inline-size: 100%;
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    transition:
+      border-color var(--transition),
+      color var(--transition);
+  }
+
+  .road-help__card:hover {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  .road-help__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 52px;
+    block-size: 52px;
+    border-radius: var(--radius-pill);
+    background: var(--color-icon-bg);
+    color: var(--color-text);
+  }
+
+  .road-help__card-label {
+    margin-block-start: var(--space-3);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .road-help__card-title {
+    font-size: clamp(20px, 1.7vw, 26px);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-title);
+  }
+
+  .road-help__card-note {
+    color: var(--color-muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  /* Фото с белым текстом и кнопкой: затемнение — из токена тёмного цвета */
+  .road-help__row :global(.road-help__shot--cover)::after {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-dark) 70%, transparent);
+    content: '';
+  }
+
+  .road-help__feature {
+    position: absolute;
+    inset: auto var(--space-4) var(--space-4);
+    z-index: 1;
     display: grid;
     gap: var(--space-2);
   }
 
-  .road-help__links a {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    transition:
-      border-color var(--transition),
-      box-shadow var(--transition);
+  .road-help__feature-title {
+    color: var(--color-on-accent);
+    font-size: clamp(20px, 1.7vw, 26px);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-title);
   }
 
-  .road-help__links a:hover {
-    border-color: var(--color-accent);
-    box-shadow: var(--shadow-card);
-  }
-
-  .road-help__links :global(.icon) {
-    color: var(--color-accent-dark);
-  }
-
-  .road-help__links span {
-    display: grid;
-    gap: 1px;
-    min-inline-size: 0;
-  }
-
-  .road-help__links strong {
-    font-weight: 600;
-  }
-
-  .road-help__links span span {
-    color: var(--color-muted);
+  .road-help__feature-note {
+    color: var(--color-on-accent);
     font-size: 13px;
+    line-height: 1.45;
   }
 
-  @media (max-width: 900px) {
-    .road-help {
-      grid-template-columns: 1fr;
+  .road-help__feature :global(.button) {
+    justify-self: start;
+    margin-block-start: var(--space-1);
+  }
+
+  @media (max-width: 1024px) {
+    .road-help__media :global(.road-help__photo) {
+      aspect-ratio: 4 / 5;
+      min-block-size: 320px;
+    }
+
+    .road-help__cell {
+      min-block-size: 240px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .road-help__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .road-help__media :global(.road-help__photo) {
+      aspect-ratio: 4 / 3;
+      min-block-size: 240px;
+    }
+
+    .road-help__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Иллюстрация-«фото» на узком экране не нужна: остаются карточки с текстом */
+    .road-help__cell--photo {
+      display: none;
+    }
+
+    .road-help__row :global(.road-help__shot) {
+      aspect-ratio: 16 / 10;
     }
   }
 </style>
