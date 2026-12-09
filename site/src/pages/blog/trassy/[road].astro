@@ -6,9 +6,10 @@ import PostBody from '@/components/pages/PostBody.astro';
 import Prose from '@/components/pages/Prose.astro';
 import { isTrassyPost, trassyCategoryIds } from '@/lib/blog';
 import { loadTrassyPageData } from '@/lib/cms/load';
-import { readBoolean, readText } from '@/lib/cms/values';
+import { readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
 import { formatDate } from '@/lib/format';
+import { isBlogRoadPageIndexable, metaRobots } from '@/lib/indexability';
 import { renderMarkdown } from '@/lib/markdown';
 import { roadFuelPageMeta } from '@/lib/page-seo';
 import { roadCode, roadLabel } from '@/lib/roads';
@@ -30,8 +31,6 @@ if (road === null && post === null) {
 
 const meta = roadFuelPageMeta(road, post);
 const canonical = routes.blogRoad(slug);
-const noindex =
-  (post !== null && !post.is_index) || (road !== null && readBoolean(road.values.seo_noindex) === true);
 const label = road === null ? meta.h1 : roadLabel(road);
 const published = post === null ? null : formatDate(post.published_at);
 const roadBody = road === null ? null : renderMarkdown(readText(road.values.fuel_body));
@@ -58,8 +57,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={meta.title}
   description={meta.description}
   canonical={canonical}
-  robots={readText(post?.seo?.robots)}
-  noindex={noindex}
+  robots={metaRobots(isBlogRoadPageIndexable(post, road), readText(post?.seo?.robots))}
   jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}

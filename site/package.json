@@ -8,7 +8,9 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "tsx scripts/build-registry.ts",
     "build": "astro build",
+    "registry": "tsx scripts/build-registry.ts",
     "preview": "node ./dist/server/entry.mjs",
     "check": "astro check",
     "lint": "eslint .",

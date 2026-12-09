@@ -4,6 +4,7 @@ import Prose from '@/components/pages/Prose.astro';
 import { readText } from '@/lib/cms/values';
 import type { Page } from '@/lib/cms/types';
 import { getSiteEnv } from '@/lib/env';
+import { isCmsPageIndexable, metaRobots } from '@/lib/indexability';
 import { renderMarkdown } from '@/lib/markdown';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
@@ -38,8 +39,7 @@ const jsonLd: JsonLdObject[] =
   title={title}
   description={description}
   canonical={canonicalPath(path, page.seo?.canonical)}
-  robots={page.seo?.robots ?? null}
-  noindex={!page.is_index}
+  robots={metaRobots(isCmsPageIndexable(page), page.seo?.robots ?? null)}
   breadcrumbs={breadcrumbs}
   h1={page.title}
   lead={description}

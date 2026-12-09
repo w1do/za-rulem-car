@@ -1,21 +1,29 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
 import Prose from '@/components/pages/Prose.astro';
 import Badge from '@/components/ui/Badge.astro';
 import { findCityByPublicSlug } from '@/lib/catalog';
+import { largestCitySlugs } from '@/lib/cities';
 import { cityLabel } from '@/lib/cms/content';
 import { loadFuelPricesData } from '@/lib/cms/load';
-import { readBoolean, readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
+import { readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
-import { resolveFuelPricePage } from '@/lib/fuel';
+import {
+  fuelBrandFaq,
+  isFuelBrandCityIndexable,
+  isFuelBrandHubIndexable,
+  resolveFuelPricePage,
+} from '@/lib/fuel';
+import { isFuelPricePageIndexable } from '@/lib/indexability';
 import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { fuelBrandPageMeta, fuelTypePageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
-import type { BreadcrumbItem } from '@/lib/seo';
-import { canonicalPath } from '@/lib/seo';
+import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
+import { canonicalPath, faqPageJsonLd } from '@/lib/seo';
 
 const publicSlug = Astro.params['city'] ?? '';
 const slug = Astro.params['slug'] ?? '';
@@ -39,19 +47,21 @@ const canonical = canonicalPath(
   routes.fuelPrices(publicSlug, slug),
   readText(page.entry.values.seo_canonical),
 );
-// Бренд без включённой страницы цен показываем с заглушкой, но не отдаём в индекс:
-// данных по АЗС этого бренда в городе ещё нет.
-const noindex =
-  readBoolean(page.entry.values.seo_noindex) === true ||
-  (page.kind === 'brand' && !page.pricePageEnabled);
+// Марка топлива и сеть АЗС с открытой страницей цен индексируются, только если
+// адрес был на старом сайте (реестр старых URL). Топливная карта (`kind=card`)
+// цен по городу не имеет: её городская страница остаётся `noindex`, а
+// бренд-хаб — индексируется (см. lib/indexability.ts, lib/fuel.ts).
+const noindex = !isFuelPricePageIndexable(publicSlug, page);
 const body =
   page.kind === 'fuel'
     ? renderMarkdown(readText(page.entry.values.description))
     : renderMarkdown(readText(page.entry.values.body) ?? readText(page.entry.values.description));
+const brandName = readText(page.entry.values.name) ?? page.entry.title;
 const octane = page.kind === 'fuel' ? readNumber(page.entry.values.octane) : null;
 const discount = page.kind === 'brand' ? readNumber(page.entry.values.discount_percent) : null;
 const cardPrice =
   page.kind === 'brand' ? formatMoneyMinor(readMoneyMinor(page.entry.values.card_price)) : null;
+const isStation = page.kind === 'brand' && page.entry.values.kind === 'station';
 
 const siblingItems: LinkItem[] =
   page.kind === 'fuel'
@@ -63,18 +73,63 @@ const siblingItems: LinkItem[] =
           note: null,
         }))
     : data.fuelCards
-        .filter((entry) => entry.slug !== slug)
+        .filter((entry) => entry.slug !== slug && isFuelBrandCityIndexable(entry))
         .map((entry) => ({
           href: routes.fuelPrices(publicSlug, entry.slug),
           label: readText(entry.values.name) ?? entry.title,
-          note: null,
+          note: readText(entry.values.description),
         }));
+
+const fuelItems: LinkItem[] = data.fuelTypes.map((entry) => ({
+  href: routes.fuelPrices(publicSlug, entry.slug),
+  label: readText(entry.values.name) ?? entry.title,
+  note: readText(entry.values.description),
+}));
+
+const buyItems: LinkItem[] =
+  page.kind === 'brand'
+    ? [
+        {
+          href: routes.fuelCard(page.entry.slug),
+          label: `Топливная карта ${brandName}`,
+          note: 'Условия выпуска, лимиты и отчётность',
+        },
+        {
+          href: routes.cityFuelPrices(publicSlug),
+          label: `Цены на бензин в городе ${name}`,
+          note: 'Марки топлива и бренды АЗС',
+        },
+        {
+          href: routes.cityAzsKind(publicSlug, 'deshevye-zapravki'),
+          label: 'Дешёвые заправки города',
+          note: 'Где топливо дешевле',
+        },
+      ]
+    : [];
+
+const otherCityItems: LinkItem[] = [];
+if (page.kind === 'brand') {
+  for (const citySlug of largestCitySlugs(data.cities, 12)) {
+    if (citySlug === publicSlug) continue;
+    const otherCity = findCityByPublicSlug(data.cities, citySlug);
+    if (otherCity === null) continue;
+    otherCityItems.push({
+      href: routes.fuelPrices(citySlug, slug),
+      label: cityLabel(otherCity),
+      note: null,
+    });
+  }
+}
+
+const faqItems: readonly FaqItem[] =
+  page.kind === 'brand' ? fuelBrandFaq({ brandName, isStation, cityName: name }) : [];
+const jsonLd: JsonLdObject[] = faqItems.length > 0 ? [faqPageJsonLd(faqItems)] : [];
 
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },
   { name, path: routes.city(publicSlug) },
   { name: 'Цены на бензин', path: routes.cityFuelPrices(publicSlug) },
-  { name: readText(page.entry.values.name) ?? page.entry.title, path: routes.fuelPrices(publicSlug, slug) },
+  { name: brandName, path: routes.fuelPrices(publicSlug, slug) },
 ];
 ---
 
@@ -83,6 +138,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   description={meta.description}
   canonical={canonical}
   noindex={noindex}
+  jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
@@ -99,41 +155,66 @@ const breadcrumbs: BreadcrumbItem[] = [
   <Prose html={body} />
   {
     page.kind === 'brand' ? (
-      <Block title="Цены">
+      <Block title={isStation ? `Где заправиться ${brandName} в городе ${name}` : `Карта ${brandName} в городе ${name}`}>
         <p class="notice">
-          {`Цены на АЗС ${readText(page.entry.values.name) ?? page.entry.title} в городе ${name} пока собираем: они появятся, когда будет достаточно данных по заправкам. Пока сравните средние цены по городу.`}
+          {isStation
+            ? `АЗС сети ${brandName} в городе ${name} работают по собственному прайсу: цену литра на конкретной заправке обновляют на стеле. Сравнить стоимость с другими сетями города можно в разделе цен.`
+            : `Карта ${brandName} — безналичная оплата топлива на АЗС партнёрской сети. Список заправок и правила списания задаёт оператор карты, поэтому перед оформлением проверьте, где карта принимается в городе ${name}.`}
         </p>
-        <LinkGrid
-          items={[
-            {
-              href: routes.cityFuelPrices(publicSlug),
-              label: `Цены на бензин в городе ${name}`,
-              note: 'Марки топлива и бренды АЗС',
-            },
-          ]}
-        />
+        <LinkGrid items={buyItems} />
       </Block>
     ) : null
   }
   {
     page.kind === 'brand' ? (
-      <Block title="Топливная карта">
-        <LinkGrid
-          items={[
-            {
-              href: routes.fuelCard(page.entry.slug),
-              label: readText(page.entry.values.name) ?? page.entry.title,
-              note: 'Условия и где принимают',
-            },
-          ]}
-        />
+      <Block title={`Как формируется цена в городе ${name}`}>
+        <p class="notice">
+          {`Цена литра складывается из закупки топлива, доставки до заправки, региона и налогов — поэтому в городе ${name} она своя, а на трассе обычно выше городской. Скидка по карте считается от цены конкретной АЗС, так что итоговая выгода видна только по цене литра, а не по проценту в договоре.`}
+        </p>
+      </Block>
+    ) : null
+  }
+  {
+    page.kind === 'brand' && fuelItems.length > 0 ? (
+      <Block title={`Марки топлива в городе ${name}`}>
+        <LinkGrid items={fuelItems} />
+      </Block>
+    ) : null
+  }
+  {
+    faqItems.length > 0 ? (
+      <Block title="Частые вопросы">
+        <FaqList items={faqItems} />
       </Block>
     ) : null
   }
   {
     siblingItems.length > 0 ? (
-      <Block title={page.kind === 'fuel' ? 'Другие марки' : 'Другие сети АЗС'}>
+      <Block title={page.kind === 'fuel' ? 'Другие марки' : 'Другие сети АЗС в городе'}>
         <LinkGrid items={siblingItems} />
+      </Block>
+    ) : null
+  }
+  {
+    otherCityItems.length > 0 ? (
+      <Block title={`${brandName}: цены в других городах`}>
+        <LinkGrid items={otherCityItems} />
+      </Block>
+    ) : null
+  }
+  {
+    page.kind === 'brand' && isFuelBrandHubIndexable(page.entry) ? (
+      <Block title="По городам России">
+        <LinkGrid
+          items={[
+            {
+              href: routes.cenyNaBenzinBrand(page.entry.slug),
+              label: `${brandName} по городам`,
+              note: 'Где смотреть стоимость и условия карты',
+            },
+            { href: routes.cenyNaBenzin(), label: 'Цены на бензин по городам', note: null },
+          ]}
+        />
       </Block>
     ) : null
   }

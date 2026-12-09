@@ -8,6 +8,7 @@ import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
 import type { LinkItem } from '@/lib/links';
+import { isCityHubIndexable, metaRobots } from '@/lib/indexability';
 import { cityPageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
@@ -66,7 +67,7 @@ const region = readText(city.region_name);
   title={meta.title}
   description={meta.description}
   canonical={canonicalPath(routes.city(publicSlug), city.seo?.canonical)}
-  robots={city.seo?.robots ?? null}
+  robots={metaRobots(isCityHubIndexable(city), city.seo?.robots ?? null)}
   jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}

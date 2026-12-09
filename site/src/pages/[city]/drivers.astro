@@ -18,6 +18,7 @@ import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
 import type { ExecutorItem, Paged, PublicMeta } from '@/lib/api/types';
 import { loadCitiesData } from '@/lib/cms/load';
 import { resolveDriverCity } from '@/lib/driver-city';
+import { isCityDriversIndexable, metaRobots } from '@/lib/indexability';
 import { cityDriversPageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
@@ -83,6 +84,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={pageMeta.title}
   description={pageMeta.description}
   canonical={canonicalPath(action)}
+  robots={metaRobots(isCityDriversIndexable(publicSlug))}
   breadcrumbs={breadcrumbs}
   h1={pageMeta.h1}
   lead={`Исполнители доставки топлива и техпомощи в городе ${resolved.name}: выберите услугу и радиус выезда.`}

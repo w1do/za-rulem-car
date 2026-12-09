@@ -8,6 +8,7 @@ import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { getSiteEnv } from '@/lib/env';
 import { getLegacyChatConfig } from '@/lib/legacy/config';
+import { isChatIndexable, metaRobots } from '@/lib/indexability';
 import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
 import { breadcrumbListJsonLd } from '@/lib/seo';
 import { routes } from '@/lib/routes';
@@ -42,7 +43,7 @@ const jsonLd: JsonLdObject[] = [breadcrumbListJsonLd(breadcrumbs, env.siteUrl)];
   description="Приложение-чат водителей по городам: где сейчас есть бензин и дизель и какие очереди на АЗС. Выберите город и нужную категорию топлива."
   canonical={routes.chat()}
   jsonLd={jsonLd}
-  robots={chat.enabled ? null : 'noindex, follow'}
+  robots={metaRobots(isChatIndexable(chat.enabled))}
 >
   <Container>
     <Breadcrumbs items={breadcrumbs} />

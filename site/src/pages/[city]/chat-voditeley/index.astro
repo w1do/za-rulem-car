@@ -9,6 +9,7 @@ import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
+import { isChatIndexable, metaRobots } from '@/lib/indexability';
 import type { LinkItem } from '@/lib/links';
 import { inCity, ofCity } from '@/lib/legacy/city-cases';
 import { CHAT_FUEL_ENTRIES } from '@/lib/legacy/dictionaries';
@@ -107,7 +108,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
-  robots={chat.enabled ? null : 'noindex, follow'}
+  robots={metaRobots(isChatIndexable(chat.enabled))}
 >
   {
     chat.enabled ? null : (

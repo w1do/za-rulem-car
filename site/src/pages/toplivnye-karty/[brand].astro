@@ -5,8 +5,9 @@ import LinkGrid from '@/components/pages/LinkGrid.astro';
 import Prose from '@/components/pages/Prose.astro';
 import Badge from '@/components/ui/Badge.astro';
 import { loadFuelCardsData } from '@/lib/cms/load';
-import { readBoolean, readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/values';
+import { readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
+import { isFuelCardPageIndexable } from '@/lib/indexability';
 import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { fuelCardPageMeta } from '@/lib/page-seo';
@@ -24,7 +25,7 @@ if (card === undefined) {
 
 const meta = fuelCardPageMeta(card);
 const canonical = readText(card.values.seo_canonical) ?? routes.fuelCard(slug);
-const noindex = readBoolean(card.values.seo_noindex) === true;
+const noindex = !isFuelCardPageIndexable(card);
 const body = renderMarkdown(readText(card.values.body) ?? readText(card.values.description));
 const price = formatMoneyMinor(readMoneyMinor(card.values.card_price));
 const discount = readNumber(card.values.discount_percent);

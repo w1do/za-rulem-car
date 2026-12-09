@@ -1,0 +1,87 @@
+---
+import type { ReviewItem } from '@/lib/reviews';
+
+export interface Props {
+  items: readonly ReviewItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 ? (
+    <ul class="reviews">
+      {items.map((item) => (
+        <li class="review">
+          <div class="review__head">
+            <span class="review__author">{item.author}</span>
+            {item.rating !== null ? (
+              <span class="review__rating" aria-label={`Оценка ${item.rating} из 5`}>
+                {`${item.rating} / 5`}
+              </span>
+            ) : null}
+          </div>
+          {item.service !== null ? <p class="review__place">{item.service}</p> : null}
+          {item.text !== null ? <p class="review__text">{item.text}</p> : null}
+          <p class="review__meta">
+            {item.date !== null ? <span>{item.date}</span> : null}
+            {item.source !== null ? <span>{item.source}</span> : null}
+          </p>
+        </li>
+      ))}
+    </ul>
+  ) : null
+}
+
+<style>
+  .reviews {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .review {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-4);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .review__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .review__author {
+    font-weight: 600;
+  }
+
+  .review__rating {
+    color: var(--color-accent-dark);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .review__place {
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  .review__text {
+    line-height: 1.6;
+  }
+
+  .review__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+</style>

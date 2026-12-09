@@ -6,8 +6,9 @@ import Prose from '@/components/pages/Prose.astro';
 import { findCityByPublicSlug } from '@/lib/catalog';
 import { cityLabel } from '@/lib/cms/content';
 import { loadRoadPageData } from '@/lib/cms/load';
-import { readBoolean, readSlugList, readText } from '@/lib/cms/values';
+import { readSlugList, readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
+import { isRoadPageIndexable } from '@/lib/indexability';
 import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { roadPageMeta } from '@/lib/page-seo';
@@ -28,7 +29,7 @@ if (road === undefined) {
 
 const meta = roadPageMeta(road);
 const canonical = routes.route(slug);
-const noindex = readBoolean(road.values.seo_noindex) === true;
+const noindex = !isRoadPageIndexable(road);
 const body = renderMarkdown(readText(road.values.route_body));
 const cityItems: LinkItem[] = [];
 for (const citySlug of readSlugList(road.values.regions)) {

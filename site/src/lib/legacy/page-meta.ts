@@ -49,9 +49,6 @@ export function azsKindPageMeta(city: City, kind: AzsKindEntry): PageMeta {
   };
 }
 
-/** Рейтинги АЗС живой сайт держит в noindex: цифры меняются каждые полчаса. */
-export const AZS_KIND_ROBOTS = 'noindex, follow';
-
 export function queueCityPageMeta(city: City): PageMeta {
   const name = cityLabel(city);
   return {

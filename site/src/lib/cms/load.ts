@@ -66,6 +66,7 @@ export function loadCityHubData(): Promise<CityHubData> {
 
 export interface ServicePageData extends CityHubData {
   readonly faq: readonly FaqEntry[];
+  readonly reviews: readonly ReviewEntry[];
   readonly posts: readonly Post[];
   readonly categories: readonly Category[];
 }
@@ -74,17 +75,18 @@ export function loadServicePageData(): Promise<ServicePageData> {
   return loadPageData<ServicePageData>(
     'услуга в городе',
     async (client) => {
-      const [cities, services, serviceCity, faq, posts, categories] = await Promise.all([
+      const [cities, services, serviceCity, faq, reviews, posts, categories] = await Promise.all([
         loadCities(client),
         loadServices(client),
         loadServiceCity(client),
         loadFaq(client),
+        loadReviews(client),
         client.posts(),
         client.categories(),
       ]);
-      return { cities, services, serviceCity, faq, posts: posts.data, categories };
+      return { cities, services, serviceCity, faq, reviews, posts: posts.data, categories };
     },
-    { cities: [], services: [], serviceCity: [], faq: [], posts: [], categories: [] },
+    { cities: [], services: [], serviceCity: [], faq: [], reviews: [], posts: [], categories: [] },
   );
 }
 

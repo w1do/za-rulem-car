@@ -4,25 +4,30 @@ import Block from '@/components/pages/Block.astro';
 import FaqList from '@/components/pages/FaqList.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
 import Prose from '@/components/pages/Prose.astro';
+import ReviewList from '@/components/pages/ReviewList.astro';
 import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
 import { blogPostPath, trassyCategoryIds } from '@/lib/blog';
 import {
   findCityByPublicSlug,
-  resolveFaq,
+  isServiceCityIndexable,
+  otherServicePages,
+  resolveServiceFaq,
   resolveServicePage,
   serviceCanonicalPath,
-  serviceCities,
-  serviceFaqRefs,
+  serviceNeighbourCities,
 } from '@/lib/catalog';
 import { SERVICE_GROUPS } from '@/lib/cms/collections';
 import { cityLabel } from '@/lib/cms/content';
 import { loadServicePageData } from '@/lib/cms/load';
-import { readBoolean, readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/values';
+import { readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
 import { formatMoneyMinor } from '@/lib/format';
+import { metaRobots } from '@/lib/indexability';
 import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { serviceCityPageMeta, serviceGroupLabel } from '@/lib/page-seo';
+import { cityReviewItems } from '@/lib/reviews';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
 import { absoluteUrl, canonicalPath, faqPageJsonLd, serviceJsonLd } from '@/lib/seo';
@@ -47,15 +52,17 @@ if (city === null || group === undefined || page === null) {
 const { service, entry } = page;
 
 const name = cityLabel(city);
+const serviceName = readText(service.values.name) ?? service.title;
 const meta = serviceCityPageMeta({ city, entry, service });
 const canonical = canonicalPath(
-  routes.serviceInCity(publicSlug, group, serviceSlug),
+  serviceCanonicalPath(publicSlug, group, serviceSlug),
   entry === null ? null : readText(entry.values.seo_canonical),
 );
-// Запись `service-city` не заведена: страница-заглушка с описанием услуги, без цен
-// и без индексации, пока по городу нет данных.
-const noindex =
-  entry === null || readBoolean(entry.values.seo_noindex) === true;
+// Пара «услуга × город» существует: страница собирается из карточки услуги,
+// справочника городов и FAQ. В индекс идут старые адреса и пары с городской
+// записью CMS (`lib/indexability.ts`), остальные комбинации — `noindex, follow`;
+// несуществующие пары отдают 404 выше.
+const indexable = isServiceCityIndexable(publicSlug, service, entry);
 
 const priceMinor =
   (entry === null ? null : readMoneyMinor(entry.values.price_from)) ??
@@ -65,14 +72,15 @@ const priceNote = entry === null ? null : readText(entry.values.price_note);
 const minutes =
   (entry === null ? null : readNumber(entry.values.response_time_minutes)) ??
   readNumber(service.values.duration_minutes);
-const body = renderMarkdown(
-  (entry === null ? null : readText(entry.values.body)) ?? readText(service.values.body),
-);
 const intro =
-  (entry === null ? null : readText(entry.values.intro)) ?? readText(service.values.description);
+  (entry === null ? null : readText(entry.values.intro)) ??
+  readText(service.values.description) ??
+  meta.description;
+const serviceBody = renderMarkdown(readText(service.values.body) ?? readText(service.values.description));
+const cityBody = entry === null ? null : renderMarkdown(readText(entry.values.body));
 
 const faqItems: FaqItem[] = [];
-for (const item of resolveFaq(data.faq, serviceFaqRefs(service, entry))) {
+for (const item of resolveServiceFaq(data.faq, service, entry)) {
   const answer = readText(item.values.answer_short);
   if (answer === null) continue;
   faqItems.push({ question: readText(item.values.question) ?? item.title, answer });
@@ -89,8 +97,17 @@ const jsonLd: JsonLdObject[] = [
 ];
 if (faqItems.length > 0) jsonLd.push(faqPageJsonLd(faqItems));
 
+const cityServiceItems: LinkItem[] = [];
+for (const item of otherServicePages(data.services, serviceSlug)) {
+  cityServiceItems.push({
+    href: routes.serviceInCity(publicSlug, item.group, item.service.slug),
+    label: readText(item.service.values.name) ?? item.service.title,
+    note: readText(item.service.values.description),
+  });
+}
+
 const otherCityItems: LinkItem[] = [];
-for (const citySlug of serviceCities(data.serviceCity, serviceSlug, publicSlug)) {
+for (const citySlug of serviceNeighbourCities(data.cities, data.serviceCity, serviceSlug, publicSlug, entry)) {
   const otherCity = findCityByPublicSlug(data.cities, citySlug);
   if (otherCity === null) continue;
   otherCityItems.push({
@@ -99,6 +116,8 @@ for (const citySlug of serviceCities(data.serviceCity, serviceSlug, publicSlug))
     note: null,
   });
 }
+
+const cityReviews = cityReviewItems(data.reviews, data.services, publicSlug);
 
 const trassyIds = trassyCategoryIds(data.categories);
 const relatedItems: LinkItem[] = [];
@@ -117,10 +136,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   { name, path: routes.city(publicSlug) },
   { name: 'Услуги', path: routes.cityServices(publicSlug) },
   { name: serviceGroupLabel(group), path: routes.cityServicesGroup(publicSlug, group) },
-  {
-    name: readText(service.values.name) ?? service.title,
-    path: routes.serviceInCity(publicSlug, group, serviceSlug),
-  },
+  { name: serviceName, path: routes.serviceInCity(publicSlug, group, serviceSlug) },
 ];
 ---
 
@@ -128,28 +144,40 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={meta.title}
   description={meta.description}
   canonical={canonical}
-  noindex={noindex}
+  robots={metaRobots(indexable)}
   jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
-  lead={intro ?? meta.description}
+  lead={intro}
 >
+  <Block title="Цены и условия">
+    {
+      price !== null || priceNote !== null || minutes !== null ? (
+        <p class="conditions">
+          {price !== null ? <Badge tone="accent">{`от ${price}`}</Badge> : null}
+          {minutes !== null ? <span>{`Время подачи — ${minutes} мин`}</span> : null}
+          {priceNote !== null ? <span>{priceNote}</span> : null}
+        </p>
+      ) : null
+    }
+    <p class="notice">
+      {`Стоимость и время подачи исполнитель в городе ${name} называет до выезда: они зависят от адреса, времени суток и объёма работ. Заявка бесплатная — вы платите только за выполненную услугу.`}
+    </p>
+    <p class="actions">
+      <Button href={routes.request()} size="lg">{`Заказать «${serviceName}»`}</Button>
+    </p>
+  </Block>
   {
-    price !== null || priceNote !== null || minutes !== null ? (
-      <p class="conditions">
-        {price !== null ? <Badge tone="accent">{`от ${price}`}</Badge> : null}
-        {minutes !== null ? <span>{`Время подачи — ${minutes} мин`}</span> : null}
-        {priceNote !== null ? <span>{priceNote}</span> : null}
-      </p>
+    serviceBody !== null ? (
+      <Block title="Что входит в услугу">
+        <Prose html={serviceBody} />
+      </Block>
     ) : null
   }
-  <Prose html={body} />
   {
-    entry === null ? (
-      <Block title="Условия в городе">
-        <p class="notice">
-          {`Цену и время подачи в городе ${name} исполнитель называет до выезда. Данные по городу ещё собираем — оставьте заявку, чтобы уточнить условия.`}
-        </p>
+    cityBody !== null ? (
+      <Block title={`Как это работает в городе ${name}`}>
+        <Prose html={cityBody} />
       </Block>
     ) : null
   }
@@ -161,9 +189,23 @@ const breadcrumbs: BreadcrumbItem[] = [
     ) : null
   }
   {
+    cityServiceItems.length > 0 ? (
+      <Block title={`Другие услуги в городе ${name}`}>
+        <LinkGrid items={cityServiceItems} />
+      </Block>
+    ) : null
+  }
+  {
     otherCityItems.length > 0 ? (
-      <Block title="В других городах">
+      <Block title={`${serviceName}: другие города`}>
         <LinkGrid items={otherCityItems} />
+      </Block>
+    ) : null
+  }
+  {
+    cityReviews.length > 0 ? (
+      <Block title={`Отзывы в городе ${name}`}>
+        <ReviewList items={cityReviews} />
       </Block>
     ) : null
   }
@@ -178,6 +220,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     <LinkGrid
       items={[
         { href: routes.city(publicSlug), label: name, note: 'Услуги и разделы города' },
+        {
+          href: routes.cityServicesGroup(publicSlug, group),
+          label: serviceGroupLabel(group),
+          note: 'Все услуги ветки в городе',
+        },
         {
           href: routes.cityFuelPrices(publicSlug),
           label: `Цены на бензин в городе ${name}`,
@@ -200,5 +247,11 @@ const breadcrumbs: BreadcrumbItem[] = [
   .notice {
     max-width: 80ch;
     color: var(--color-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 </style>

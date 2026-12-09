@@ -1,10 +1,32 @@
 import { isTrassyPost, trassyCategoryIds } from './blog';
-import { entryCitySlug, entryServiceSlug, serviceCanonicalPath, serviceGroup } from './catalog';
-import { uniquePublicCitySlugs } from './cities';
+import {
+  findServiceCityEntry,
+  isServiceCityIndexable,
+  serviceCanonicalPath,
+  serviceCatalog,
+} from './catalog';
+import { publicCitySlug, uniquePublicCitySlugs } from './cities';
 import type { SiteContent } from './cms/content';
+import { SERVICE_GROUPS } from './cms/collections';
 import { readBoolean } from './cms/values';
-import type { Page } from './cms/types';
-import { isFuelPriceBrandPageEnabled } from './fuel';
+import type { City, Page } from './cms/types';
+import { isFuelBrandHubIndexable } from './fuel';
+import {
+  isAzsKindIndexable,
+  isBlogPostIndexable,
+  isBlogRoadPageIndexable,
+  isChatIndexable,
+  isCityDriversIndexable,
+  isCityFuelPricesHubIndexable,
+  isCityHubIndexable,
+  isCityQueuesHubIndexable,
+  isCityServicesHubIndexable,
+  isCmsPageIndexable,
+  isFuelCardPageIndexable,
+  isFuelPricePageIndexable,
+  isRoadPageIndexable,
+  isServiceGroupIndexable,
+} from './indexability';
 import { AZS_KINDS, CHAT_FUELS, EXISTING_HUB_ROUTES, routes } from './routes';
 import { absoluteUrl, normalizePath } from './seo';
 
@@ -26,7 +48,13 @@ function entry(path: string, siteUrl: string, lastmod?: string | null): SitemapE
 
 /**
  * Живые адреса сайта: статические хабы плюс всё опубликованное в CMS.
- * `seo_noindex` и выключенные страницы цен в sitemap не попадают.
+ * Индексируемость решает `lib/indexability.ts`: адрес попадает в карту тогда и
+ * только тогда, когда шапка страницы не ставит `noindex`. Комбинации шаблонов
+ * (пары «услуга × город», хабы ветвей услуг, каталог исполнителей города, пары
+ * «топливо/сеть × город») входят только те, что были на старом сайте
+ * (`legacy-registry.json`) или у которых есть поштучная запись CMS
+ * (`service-city`); остальные генерируемые комбинации остаются `noindex, follow`
+ * и страницу отдают, но в карте их нет.
  * Городские варианты с canonical на хаб (`/{city}/queue`, `/{city}/calculator`)
  * и адреса из 301 (`/{city}/azs`, `/{city}/about`) сюда не добавляются.
  */
@@ -45,39 +73,57 @@ export function collectSitemapEntries(
   };
 
   for (const hub of EXISTING_HUB_ROUTES) {
-    if (!chatEnabled && hub === routes.chat()) continue;
+    if (hub === routes.chat() && !isChatIndexable(chatEnabled)) continue;
     add(hub);
   }
 
   const citySlugs = uniquePublicCitySlugs(content.cities);
+  const cities = new Map<string, City>();
+  for (const city of content.cities) {
+    const slug = publicCitySlug(city.slug);
+    if (!cities.has(slug)) cities.set(slug, city);
+  }
+  const azsKinds = isAzsKindIndexable() ? AZS_KINDS : [];
   for (const slug of citySlugs) {
-    add(routes.city(slug));
-    add(routes.cityServices(slug));
-    add(routes.cityFuelPrices(slug));
-    add(routes.cityQueues(slug));
-    if (chatEnabled) {
+    const hub = cities.get(slug);
+    if (hub !== undefined && isCityHubIndexable(hub)) add(routes.city(slug));
+    // Городские разделы услуг, цен и очередей, хабы веток услуг и каталог
+    // исполнителей отдаются для любого города CMS, но в карту идут только
+    // адреса старого сайта (`legacy-registry.json`): у остальных городов
+    // страница остаётся `noindex, follow` с canonical на себя.
+    if (isCityServicesHubIndexable(slug)) add(routes.cityServices(slug));
+    for (const group of SERVICE_GROUPS) {
+      if (isServiceGroupIndexable(slug, group)) add(routes.cityServicesGroup(slug, group));
+    }
+    if (isCityDriversIndexable(slug)) add(routes.cityDrivers(slug));
+    if (isCityFuelPricesHubIndexable(slug)) add(routes.cityFuelPrices(slug));
+    if (isCityQueuesHubIndexable(slug)) add(routes.cityQueues(slug));
+    if (isChatIndexable(chatEnabled)) {
       add(routes.chatVoditeley(slug));
       for (const fuel of CHAT_FUELS) add(routes.chatVoditeleyFuel(slug, fuel.slug));
     }
-    for (const kind of AZS_KINDS) add(routes.cityAzsKind(slug, kind.slug));
+    for (const kind of azsKinds) add(routes.cityAzsKind(slug, kind.slug));
   }
 
-  const publishedCitySlugs = new Set(citySlugs);
-
   for (const fuel of content.fuelTypes) {
-    for (const citySlug of citySlugs) add(routes.fuelPrices(citySlug, fuel.slug));
+    for (const citySlug of citySlugs) {
+      if (!isFuelPricePageIndexable(citySlug, { kind: 'fuel', entry: fuel })) continue;
+      add(routes.fuelPrices(citySlug, fuel.slug));
+    }
   }
 
   for (const card of content.fuelCards) {
-    add(routes.fuelCard(card.slug));
-    add(routes.cenyNaBenzinBrand(card.slug));
-    if (!isFuelPriceBrandPageEnabled(card)) continue;
-    for (const citySlug of citySlugs) add(routes.fuelPrices(citySlug, card.slug));
+    if (isFuelCardPageIndexable(card)) add(routes.fuelCard(card.slug));
+    if (isFuelBrandHubIndexable(card)) add(routes.cenyNaBenzinBrand(card.slug));
+    for (const citySlug of citySlugs) {
+      if (!isFuelPricePageIndexable(citySlug, { kind: 'brand', entry: card })) continue;
+      add(routes.fuelPrices(citySlug, card.slug));
+    }
   }
 
+  const roads = new Map(content.roads.map((road) => [road.slug, road]));
   for (const road of content.roads) {
-    add(routes.route(road.slug));
-    add(routes.blogRoad(road.slug));
+    if (isRoadPageIndexable(road)) add(routes.route(road.slug));
   }
 
   for (const partner of content.partners) add(routes.partner(partner.slug));
@@ -90,33 +136,37 @@ export function collectSitemapEntries(
 
   const trassyIds = trassyCategoryIds(content.categories);
   for (const post of content.posts) {
-    if (!post.is_index) continue;
     if (isTrassyPost(post, trassyIds)) {
-      add(routes.blogRoad(post.slug), post.published_at);
+      if (isBlogRoadPageIndexable(post, roads.get(post.slug) ?? null)) {
+        add(routes.blogRoad(post.slug), post.published_at);
+      }
       continue;
     }
     if (post.slug === 'trassy') continue;
+    if (!isBlogPostIndexable(post)) continue;
     add(routes.blogPost(post.slug), post.published_at);
   }
 
-  for (const page of content.serviceCity) {
-    if (readBoolean(page.values.seo_noindex) === true) continue;
-    const serviceSlug = entryServiceSlug(page);
-    const citySlug = entryCitySlug(page);
-    if (serviceSlug === null || citySlug === null) continue;
-    if (!publishedCitySlugs.has(citySlug)) continue;
-    const service = content.services.find((item) => item.slug === serviceSlug);
-    const group = serviceGroup(service);
-    if (group === null) continue;
-    add(routes.cityServicesGroup(citySlug, group));
-    const path = routes.serviceInCity(citySlug, group, serviceSlug);
-    if (path !== serviceCanonicalPath(citySlug, group, serviceSlug)) continue;
-    add(path);
+  // Трасса без статьи блога: страница топлива на трассе всё равно отдаётся.
+  for (const road of content.roads) {
+    if (isBlogRoadPageIndexable(null, road)) add(routes.blogRoad(road.slug));
+  }
+
+  // Сателлиты «услуга × город»: только старые адреса и пары с записью CMS, кроме
+  // закрытых `seo_noindex` и дублей с canonical на другую услугу
+  // (`tehpomosch/podvoz-topliva` уступает `toplivo/podvoz-benzina`).
+  for (const citySlug of citySlugs) {
+    for (const { service, group } of serviceCatalog(content.services)) {
+      const path = routes.serviceInCity(citySlug, group, service.slug);
+      if (path !== serviceCanonicalPath(citySlug, group, service.slug)) continue;
+      const entry = findServiceCityEntry(content.serviceCity, citySlug, service.slug);
+      if (!isServiceCityIndexable(citySlug, service, entry)) continue;
+      add(path);
+    }
   }
 
   for (const page of pages) {
-    if (page.status !== 'published' || !page.is_index) continue;
-    if (page.seo?.robots !== undefined && page.seo?.robots !== null && page.seo.robots.includes('noindex')) continue;
+    if (!isCmsPageIndexable(page)) continue;
     // Адрес страницы задаёт маршрут сайта: `page.path` из CMS — её собственный (`/docs/about`).
     add(routes.cmsPage(page.slug), page.published_at);
   }

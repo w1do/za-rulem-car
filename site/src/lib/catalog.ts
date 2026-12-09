@@ -1,8 +1,9 @@
-import { CitySlugError, publicCitySlug } from './cities';
+import { CitySlugError, largestCitySlugs, publicCitySlug } from './cities';
 import { SERVICE_GROUPS } from './cms/collections';
 import type { FaqEntry, ServiceCityEntry, ServiceEntry, ServiceGroup } from './cms/collections';
-import { readSlugList, readText } from './cms/values';
+import { readBoolean, readSlugList, readText } from './cms/values';
 import type { City } from './cms/types';
+import { isLegacyRegisteredPath } from './indexability';
 import { routes } from './routes';
 
 /**
@@ -124,6 +125,87 @@ export function resolveServicePage(
   return { service, entry: findServiceCityEntry(serviceCity, citySlug, serviceSlug) };
 }
 
+export interface ServiceCatalogItem {
+  readonly service: ServiceEntry;
+  readonly group: ServiceGroup;
+}
+
+/** Услуги справочника с известной веткой: только они открываются как страница услуги. */
+export function serviceCatalog(services: readonly ServiceEntry[]): readonly ServiceCatalogItem[] {
+  const items: ServiceCatalogItem[] = [];
+  for (const service of services) {
+    const group = serviceGroup(service);
+    if (group === null) continue;
+    items.push({ service, group });
+  }
+  return items;
+}
+
+/** Остальные услуги города: перелинковка блока «другие услуги в городе». */
+export function otherServicePages(
+  services: readonly ServiceEntry[],
+  currentServiceSlug: string,
+): readonly ServiceCatalogItem[] {
+  return serviceCatalog(services).filter((item) => item.service.slug !== currentServiceSlug);
+}
+
+/** Текст карточки услуги: без него страница была бы заглушкой. */
+export function hasServiceContent(service: ServiceEntry): boolean {
+  return readText(service.values.body) !== null || readText(service.values.description) !== null;
+}
+
+function hasServiceCityContent(entry: ServiceCityEntry): boolean {
+  return readText(entry.values.body) !== null || readText(entry.values.intro) !== null;
+}
+
+/**
+ * Пара «услуга × город» индексируется, только если адрес был на старом сайте
+ * (`legacy-registry.json`) или у пары есть городская запись CMS; вдобавок нужен
+ * текст карточки и открытая запись (не `seo_noindex`). Остальные комбинации
+ * каталога страницу отдают, но в `noindex, follow` и не в карту.
+ * Несуществующих пар здесь нет: неизвестный город или услуга дают 404.
+ */
+export function isServiceCityIndexable(
+  citySlug: string,
+  service: ServiceEntry,
+  entry: ServiceCityEntry | null,
+): boolean {
+  if (entry !== null && readBoolean(entry.values.seo_noindex) === true) return false;
+  if (!hasServiceContent(service) && (entry === null || !hasServiceCityContent(entry))) return false;
+  if (entry !== null) return true;
+  const group = serviceGroup(service);
+  if (group === null) return false;
+  return isLegacyRegisteredPath(routes.serviceInCity(citySlug, group, service.slug));
+}
+
+/** Соседние города для блока «услуга в других городах»: связи, города с записью, затем крупные. */
+export function serviceNeighbourCities(
+  cities: readonly City[],
+  entries: readonly ServiceCityEntry[],
+  serviceSlug: string,
+  currentCitySlug: string,
+  entry: ServiceCityEntry | null,
+  limit = 12,
+): readonly string[] {
+  const seen = new Set<string>([currentCitySlug]);
+  const slugs: string[] = [];
+  const push = (slug: string): void => {
+    if (seen.has(slug)) return;
+    seen.add(slug);
+    slugs.push(slug);
+  };
+
+  if (entry !== null) {
+    for (const slug of readSlugList(entry.values.related_cities)) push(slug);
+  }
+  for (const slug of serviceCities(entries, serviceSlug, currentCitySlug)) push(slug);
+  for (const slug of largestCitySlugs(cities, limit * 2)) {
+    if (slugs.length >= limit) break;
+    push(slug);
+  }
+  return slugs.slice(0, limit);
+}
+
 /** FAQ услуги: связи справочника `services` и городской записи `service-city`. */
 export function serviceFaqRefs(
   service: ServiceEntry,
@@ -144,6 +226,26 @@ export function resolveFaq(faq: readonly FaqEntry[], refs: readonly string[]): r
     resolved.push(entry);
   }
   return resolved;
+}
+
+/**
+ * Вопросы страницы «услуга × город»: связи карточки и городской записи, затем
+ * вопросы, привязанные к услуге полем `faq.services`. Больше `limit` не берём.
+ */
+export function resolveServiceFaq(
+  faq: readonly FaqEntry[],
+  service: ServiceEntry,
+  entry: ServiceCityEntry | null,
+  limit = 5,
+): readonly FaqEntry[] {
+  const items = [...resolveFaq(faq, serviceFaqRefs(service, entry))];
+  for (const item of faq) {
+    if (items.length >= limit) break;
+    if (items.includes(item)) continue;
+    if (!readSlugList(item.values.services).includes(service.slug)) continue;
+    items.push(item);
+  }
+  return items.slice(0, limit);
 }
 
 interface DuplicateServiceTarget {

@@ -48,17 +48,36 @@ describe('sitemap перенесённых разделов', () => {
     );
   });
 
-  it('включает городские разделы чатов, АЗС и очередей', () => {
+  it('включает городские разделы чатов', () => {
     expect(locations).toEqual(
       expect.arrayContaining([
         `${SITE_URL}/moscow/chat-voditeley`,
         `${SITE_URL}/moscow/chat-voditeley/ai92`,
         `${SITE_URL}/moscow/chat-voditeley/dt`,
-        `${SITE_URL}/moscow/azs/deshevye-zapravki`,
-        `${SITE_URL}/moscow/azs/dorogie-zapravki`,
-        `${SITE_URL}/moscow/ochered-na-azs`,
       ]),
     );
+  });
+
+  it('очереди города ставит в карту только по реестру старых адресов', () => {
+    // У Москвы адреса `/{city}/ochered-na-azs` на старом сайте не было.
+    expect(locations).not.toContain(`${SITE_URL}/moscow/ochered-na-azs`);
+    const withRegistered = collectSitemapEntries(
+      {
+        ...content(),
+        cities: [makeCity('moscow', 'Москва', 13_010_112), makeCity('arkhangelsk', 'Архангельск', 344_000)],
+      },
+      SITE_URL,
+    ).map((item) => item.loc);
+    expect(withRegistered).toContain(`${SITE_URL}/arkhangelsk/ochered-na-azs`);
+  });
+
+  it('не включает рейтинги АЗС: они в noindex', () => {
+    for (const loc of [
+      `${SITE_URL}/moscow/azs/deshevye-zapravki`,
+      `${SITE_URL}/moscow/azs/dorogie-zapravki`,
+    ]) {
+      expect(locations, loc).not.toContain(loc);
+    }
   });
 
   it('не включает адреса с canonical на другой странице и адреса из 301', () => {

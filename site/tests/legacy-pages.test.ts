@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeCity } from './fixtures/cms';
-import { azsKindPageMeta, AZS_KIND_ROBOTS, chatCityPageMeta, chatFuelPageMeta, queueCityPageMeta } from '../src/lib/legacy/page-meta';
+import { azsKindPageMeta, chatCityPageMeta, chatFuelPageMeta, queueCityPageMeta } from '../src/lib/legacy/page-meta';
 import { findAzsKind, findChatFuel } from '../src/lib/legacy/dictionaries';
+import { isAzsKindIndexable, metaRobots } from '../src/lib/indexability';
 import { routes } from '../src/lib/routes';
 import type { City } from '../src/lib/cms/types';
 
@@ -52,7 +53,8 @@ describe('метатеги динамических разделов', () => {
     const meta = azsKindPageMeta(yekaterinburg, kind!);
     expect(meta.title).toBe('Где дорогой бензин в Екатеринбурге: АЗС АИ-92, АИ-95, АИ-100, ДТ');
     expect(meta.h1).toBe('Самые дорогие заправки в Екатеринбурге');
-    expect(AZS_KIND_ROBOTS).toBe('noindex, follow');
+    expect(isAzsKindIndexable()).toBe(false);
+    expect(metaRobots(isAzsKindIndexable())).toBe('noindex, follow');
   });
 
   it('очереди на АЗС: title и H1 совпадают с живой страницей', () => {

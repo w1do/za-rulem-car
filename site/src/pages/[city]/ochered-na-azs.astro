@@ -8,6 +8,7 @@ import { loadCityHubData } from '@/lib/cms/load';
 import type { LinkItem } from '@/lib/links';
 import { inCity, ofCity } from '@/lib/legacy/city-cases';
 import { queueCityPageMeta } from '@/lib/legacy/page-meta';
+import { isCityQueuesHubIndexable, metaRobots } from '@/lib/indexability';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
 import { faqPageJsonLd } from '@/lib/seo';
@@ -84,6 +85,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={meta.title}
   description={meta.description}
   canonical={canonical}
+  robots={metaRobots(isCityQueuesHubIndexable(publicSlug))}
   jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}

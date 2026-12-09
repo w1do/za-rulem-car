@@ -7,6 +7,7 @@ import { SERVICE_GROUPS } from '@/lib/cms/collections';
 import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
+import { isCityServicesHubIndexable, metaRobots } from '@/lib/indexability';
 import type { LinkItem } from '@/lib/links';
 import { cityServicesPageMeta, serviceGroupLabel } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
@@ -45,6 +46,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={meta.title}
   description={meta.description}
   canonical={routes.cityServices(publicSlug)}
+  robots={metaRobots(isCityServicesHubIndexable(publicSlug))}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}

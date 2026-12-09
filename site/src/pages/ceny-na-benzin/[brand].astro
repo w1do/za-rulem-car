@@ -1,19 +1,24 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
+import FaqList from '@/components/pages/FaqList.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
 import Prose from '@/components/pages/Prose.astro';
-import { loadFuelCardsData } from '@/lib/cms/load';
-import { readBoolean, readText } from '@/lib/cms/values';
-import { resolveFuelBrandLanding } from '@/lib/fuel';
+import { findCityByPublicSlug } from '@/lib/catalog';
+import { largestCitySlugs } from '@/lib/cities';
+import { cityLabel } from '@/lib/cms/content';
+import { loadFuelPricesData } from '@/lib/cms/load';
+import { readText } from '@/lib/cms/values';
+import { fuelBrandFaq, isFuelBrandHubIndexable, resolveFuelBrandLanding } from '@/lib/fuel';
+import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { fuelBrandLandingMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
-import type { BreadcrumbItem } from '@/lib/seo';
-import { canonicalPath } from '@/lib/seo';
+import type { BreadcrumbItem, FaqItem, JsonLdObject } from '@/lib/seo';
+import { canonicalPath, faqPageJsonLd } from '@/lib/seo';
 
 const slug = Astro.params['brand'] ?? '';
-const data = await loadFuelCardsData();
+const data = await loadFuelPricesData();
 const card = resolveFuelBrandLanding(data.fuelCards, slug);
 
 if (card === undefined || card === null) {
@@ -24,8 +29,34 @@ if (card === undefined || card === null) {
 const name = readText(card.values.name) ?? card.title;
 const meta = fuelBrandLandingMeta(card);
 const canonical = canonicalPath(routes.cenyNaBenzinBrand(slug), readText(card.values.seo_canonical));
-const noindex = readBoolean(card.values.seo_noindex) === true;
+// Бренд-хаб уникален для бренда (в отличие от городских страниц): индексируется,
+// если карточка не закрыта вручную и содержит текст.
+const noindex = !isFuelBrandHubIndexable(card);
 const body = renderMarkdown(readText(card.values.body) ?? readText(card.values.description));
+const isStation = card.values.kind === 'station';
+
+const cityItems: LinkItem[] = [];
+for (const citySlug of largestCitySlugs(data.cities, 12)) {
+  const city = findCityByPublicSlug(data.cities, citySlug);
+  if (city === null) continue;
+  cityItems.push({
+    href: isStation ? routes.fuelPrices(citySlug, slug) : routes.cityFuelPrices(citySlug),
+    label: cityLabel(city),
+    note: isStation ? `Цены ${name} в городе` : 'Цены на бензин в городе',
+  });
+}
+
+const brandItems: LinkItem[] = data.fuelCards
+  .filter((entry) => entry.slug !== slug && isFuelBrandHubIndexable(entry))
+  .map((entry) => ({
+    href: routes.cenyNaBenzinBrand(entry.slug),
+    label: readText(entry.values.name) ?? entry.title,
+    note: readText(entry.values.description),
+  }));
+
+const faqItems: readonly FaqItem[] = fuelBrandFaq({ brandName: name, isStation, cityName: null });
+const jsonLd: JsonLdObject[] = faqItems.length > 0 ? [faqPageJsonLd(faqItems)] : [];
+
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },
   { name: 'Цены на бензин', path: routes.cenyNaBenzin() },
@@ -38,23 +69,56 @@ const breadcrumbs: BreadcrumbItem[] = [
   description={meta.description}
   canonical={canonical}
   noindex={noindex}
+  jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
 >
   <Prose html={body} />
-  <Block title="Цены">
+  <Block title="Цены по городам">
     <p class="notice">
-      {`Цены на АЗС ${name} по городам пока собираем: они появятся, когда будет достаточно данных по заправкам. Пока смотрите средние цены по городам России.`}
+      {isStation
+        ? `Единого прайса у сети ${name} нет: каждая АЗС обновляет цену на стеле по-своему, а на трассе литр обычно дороже городского. Ниже — крупные города, где работает сервис; сравнить марки и другие сети можно в разделе цен на бензин в городе.`
+        : `Карта ${name} не продаёт топливо: она оплачивает его на АЗС партнёрской сети. Цена литра при этом остаётся ценой конкретной заправки, поэтому сравнивать имеет смысл стоимость в городе, а не процент скидки по карте.`}
     </p>
+    <LinkGrid items={cityItems} />
+  </Block>
+  <Block title="Топливная карта">
     <LinkGrid
       items={[
-        { href: routes.cenyNaBenzin(), label: 'Цены на бензин по городам', note: null },
         {
           href: routes.fuelCard(slug),
           label: `Топливная карта ${name}`,
-          note: 'Условия и где принимают',
+          note: 'Условия выпуска, лимиты и отчётность',
         },
+        { href: routes.toplivnyeKarty(), label: 'Все топливные карты', note: null },
+      ]}
+    />
+  </Block>
+  <Block title="Как формируется цена">
+    <p class="notice">
+      {`Стоимость литра складывается из закупки топлива, доставки до заправки, региона и налогов, поэтому в разных городах она отличается. Оплата картой не меняет цену на стеле: экономию считают от итоговой цены литра на тех АЗС, где вы заправляетесь.`}
+    </p>
+  </Block>
+  {
+    faqItems.length > 0 ? (
+      <Block title="Частые вопросы">
+        <FaqList items={faqItems} />
+      </Block>
+    ) : null
+  }
+  {
+    brandItems.length > 0 ? (
+      <Block title="Другие бренды">
+        <LinkGrid items={brandItems} />
+      </Block>
+    ) : null
+  }
+  <Block title="Разделы">
+    <LinkGrid
+      items={[
+        { href: routes.cenyNaBenzin(), label: 'Цены на бензин по городам', note: null },
+        { href: routes.toplivnyeKarty(), label: 'Топливные карты', note: null },
       ]}
     />
   </Block>

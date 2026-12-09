@@ -15,7 +15,8 @@ import {
   findAzsKind,
   oppositeAzsKind,
 } from '@/lib/legacy/dictionaries';
-import { AZS_KIND_ROBOTS, azsKindPageMeta } from '@/lib/legacy/page-meta';
+import { azsKindPageMeta } from '@/lib/legacy/page-meta';
+import { isAzsKindIndexable, metaRobots } from '@/lib/indexability';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
 
@@ -70,7 +71,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={meta.title}
   description={meta.description}
   canonical={canonical}
-  robots={AZS_KIND_ROBOTS}
+  robots={metaRobots(isAzsKindIndexable())}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={kind.ratingLead}

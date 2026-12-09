@@ -9,6 +9,7 @@ import { loadBlogEntryData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
 import { formatDate } from '@/lib/format';
+import { isBlogPostIndexable, metaRobots } from '@/lib/indexability';
 import { blogPostPageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 
@@ -49,8 +50,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   title={meta.title}
   description={meta.description}
   canonical={canonical}
-  robots={readText(post.seo?.robots)}
-  noindex={!post.is_index}
+  robots={metaRobots(isBlogPostIndexable(post), readText(post.seo?.robots))}
   jsonLd={jsonLd}
   breadcrumbs={breadcrumbs}
   h1={meta.h1}

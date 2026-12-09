@@ -19,8 +19,16 @@ function content(): SiteContent {
   return {
     ...base,
     services: [
-      makeEntry('services', 'prikurit-avto', { name: 'Прикурить авто', parent_slug: 'tehpomosch' }),
-      makeEntry('services', 'podvoz-benzina', { name: 'Подвоз бензина', parent_slug: 'toplivo' }),
+      makeEntry('services', 'prikurit-avto', {
+        name: 'Прикурить авто',
+        parent_slug: 'tehpomosch',
+        description: 'Мастер приедет и запустит двигатель',
+      }),
+      makeEntry('services', 'podvoz-benzina', {
+        name: 'Подвоз бензина',
+        parent_slug: 'toplivo',
+        description: 'Привезём бензин к машине',
+      }),
     ],
     serviceCity: [
       makeEntry('service-city', 'moscow-prikurit-avto', { service: 'prikurit-avto', city: 'moscow' }),
@@ -32,15 +40,29 @@ function content(): SiteContent {
     ],
     fuelTypes: [makeEntry('fuel-types', 'ai92', { name: 'АИ-92' })],
     fuelCards: [
-      makeEntry('fuel-cards', 'rosneft', { name: 'Роснефть', kind: 'station', price_page_enabled: true }),
-      makeEntry('fuel-cards', 'lukoil', { name: 'Лукойл', kind: 'station', price_page_enabled: false }),
-      makeEntry('fuel-cards', 'irbis', { name: 'Ирбис', kind: 'card' }),
+      makeEntry('fuel-cards', 'rosneft', {
+        name: 'Роснефть',
+        kind: 'station',
+        price_page_enabled: true,
+        description: 'Сеть АЗС Роснефть',
+      }),
+      makeEntry('fuel-cards', 'lukoil', {
+        name: 'Лукойл',
+        kind: 'station',
+        price_page_enabled: false,
+        description: 'Сеть АЗС Лукойл',
+      }),
+      makeEntry('fuel-cards', 'irbis', { name: 'Ирбис', kind: 'card', description: 'Топливная карта Ирбис' }),
     ],
     roads: [makeEntry('roads', 'm-8', { code: 'm-8' })],
     faq: [makeEntry('faq', 'dostavka-topliva', { question: 'Можно ли заказать бензин на дом?' })],
     partners: [makeEntry('partners', 'partner-1', { name: 'Партнёр' })],
     cases: [makeEntry('cases', 'case-1', { name: 'Кейс' })],
-    cities: [makeCity('moscow', 'Москва', 13_010_112), makeCity('yekaterinburg', 'Екатеринбург', 1_544_000)],
+    cities: [
+      makeCity('moscow', 'Москва', 13_010_112),
+      makeCity('yekaterinburg', 'Екатеринбург', 1_544_000),
+      makeCity('abdulino', 'Абдулино', 20_000),
+    ],
     categories: [makeCategory(20, 'toplivo'), makeCategory(23, 'trassy')],
     posts: [
       makePost('kak-prikurit-avtomobil', 'Как прикурить автомобиль'),
@@ -63,8 +85,8 @@ describe('sitemap из опубликованных данных CMS', () => {
         `${SITE_URL}/partners`,
         `${SITE_URL}/moscow`,
         `${SITE_URL}/ekaterinburg`,
-        `${SITE_URL}/moscow/services`,
-        `${SITE_URL}/moscow/services/tehpomosch`,
+        `${SITE_URL}/abdulino/services`,
+        `${SITE_URL}/moscow/services/toplivo`,
         `${SITE_URL}/moscow/ceny-na-benzin`,
       ]),
     );
@@ -74,7 +96,7 @@ describe('sitemap из опубликованных данных CMS', () => {
     expect(locations).toEqual(
       expect.arrayContaining([
         `${SITE_URL}/moscow/services/tehpomosch/prikurit-avto`,
-        `${SITE_URL}/moscow/ceny-na-benzin/ai92`,
+        `${SITE_URL}/abdulino/drivers`,
         `${SITE_URL}/toplivnye-karty/rosneft`,
         `${SITE_URL}/ceny-na-benzin/rosneft`,
         `${SITE_URL}/ceny-na-benzin/lukoil`,
@@ -90,9 +112,56 @@ describe('sitemap из опубликованных данных CMS', () => {
     );
   });
 
+  it('пары «топливо × город» в карте только по реестру старых адресов', () => {
+    // Марки топлива на старом сайте городских страниц не имели: реестр их не знает.
+    expect(locations).not.toContain(`${SITE_URL}/moscow/ceny-na-benzin/ai92`);
+    expect(locations).not.toContain(`${SITE_URL}/ekaterinburg/ceny-na-benzin/ai92`);
+    // Сеть АЗС в городе — адрес из реестра (Москва и Роснефть там есть).
+    expect(locations).toContain(`${SITE_URL}/moscow/ceny-na-benzin/rosneft`);
+    // Пары нет в реестре — городская страница сети не индексируется.
+    expect(locations).not.toContain(`${SITE_URL}/ekaterinburg/ceny-na-benzin/lukoil`);
+  });
+
+  it('берёт хабы веток услуг и каталог исполнителей города только по реестру', () => {
+    expect(locations).toEqual(
+      expect.arrayContaining([
+        `${SITE_URL}/moscow/services/toplivo`,
+        `${SITE_URL}/ekaterinburg/services/toplivo`,
+        `${SITE_URL}/abdulino/drivers`,
+      ]),
+    );
+    // Страница отдаётся, но адреса нет на старом сайте — в карту не идёт.
+    expect(locations).not.toContain(`${SITE_URL}/moscow/services/tehpomosch`);
+    expect(locations).not.toContain(`${SITE_URL}/moscow/drivers`);
+    expect(locations).not.toContain(`${SITE_URL}/ekaterinburg/drivers`);
+  });
+
+  it('городские услуги, цены и очереди в карте только по реестру старых адресов', () => {
+    expect(locations).toEqual(
+      expect.arrayContaining([
+        `${SITE_URL}/abdulino/services`,
+        `${SITE_URL}/moscow/ceny-na-benzin`,
+      ]),
+    );
+    // Адресов `/{city}/services` и `/{city}/ochered-na-azs` у этих городов на
+    // старом сайте не было: страница отдаётся, но остаётся в `noindex, follow`.
+    expect(locations).not.toContain(`${SITE_URL}/moscow/services`);
+    expect(locations).not.toContain(`${SITE_URL}/ekaterinburg/services`);
+    expect(locations).not.toContain(`${SITE_URL}/moscow/ochered-na-azs`);
+    expect(locations).not.toContain(`${SITE_URL}/ekaterinburg/ochered-na-azs`);
+  });
+
+  it('не ставит в карту городской вариант очереди с canonical на /queue', () => {
+    expect(locations).toEqual(expect.arrayContaining([`${SITE_URL}/queue`]));
+    for (const citySlug of ['moscow', 'ekaterinburg', 'abdulino']) {
+      expect(locations).not.toContain(`${SITE_URL}/${citySlug}/queue`);
+    }
+  });
+
   it('не включает закрытые страницы', () => {
     expect(locations).not.toContain(`${SITE_URL}/moscow/ceny-na-benzin/lukoil`);
     expect(locations).not.toContain(`${SITE_URL}/moscow/ceny-na-benzin/irbis`);
+    expect(locations).not.toContain(`${SITE_URL}/moscow/ceny-na-benzin/ai92`);
     expect(locations).not.toContain(`${SITE_URL}/blog/m-4`);
     expect(locations).not.toContain(`${SITE_URL}/moscow/services/toplivo/podvoz-benzina`);
   });

@@ -94,3 +94,12 @@ export function uniquePublicCitySlugs(cities: readonly { readonly slug: string }
   }
   return slugs;
 }
+
+/** Крупнейшие города сайта по населению: перелинковка «в других городах» без ручных списков. */
+export function largestCitySlugs(
+  cities: readonly { readonly slug: string; readonly population?: number | null }[],
+  limit: number,
+): readonly string[] {
+  const sorted = [...cities].sort((left, right) => (right.population ?? 0) - (left.population ?? 0));
+  return uniquePublicCitySlugs(sorted).slice(0, Math.max(0, limit));
+}
