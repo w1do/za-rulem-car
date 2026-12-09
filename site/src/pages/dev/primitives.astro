@@ -9,12 +9,24 @@ import MediaMask from '@/components/ui/MediaMask.astro';
 import MonoLabel from '@/components/ui/MonoLabel.astro';
 import RulerDivider from '@/components/ui/RulerDivider.astro';
 import { media } from '@/lib/media/assets';
+import { routes } from '@/lib/routes';
 
 /**
  * `/dev/primitives` — витрина примитивов редизайна для визуальной приёмки.
- * Служебная страница: `noindex`, в карту сайта не попадает (sitemap строится
- * из CMS и статических хабов, а не из каталога страниц).
+ * Служебная страница: работает в `npm run dev`, в production-сборке отвечает
+ * 404 и разметку примитивов не отдаёт (тем же способом, что `pages/404.astro`),
+ * `noindex` остаётся в обоих режимах, в карту сайта страница не попадает.
  */
+const isProduction = import.meta.env.PROD;
+if (isProduction) Astro.response.status = 404;
+
+const title = isProduction
+  ? 'Страница не найдена — За рулём'
+  : 'Примитивы дизайн-системы — За рулём';
+const description = isProduction
+  ? 'Служебная витрина примитивов в продакшене закрыта.'
+  : 'Служебная страница: примитивы редизайна главной.';
+
 const decorVariants = [
   'hero-gradient',
   'footer-gradient',
@@ -28,126 +40,136 @@ const decorVariants = [
 ] as const;
 ---
 
-<BaseLayout
-  title="Примитивы дизайн-системы — За рулём"
-  description="Служебная страница: примитивы редизайна главной."
-  canonical={null}
-  noindex
->
-  <Container>
-    <header class="intro">
-      <MonoLabel counter="/dev">Служебная страница</MonoLabel>
-      <h1>Примитивы дизайн-системы</h1>
-      <p class="intro__lead">
-        Витрина компонентов группы 2: линейка, маски фото, плавающие карточки, моно-подписи,
-        кнопка-стрелка, гигантское слово и фоновый слой. Страница закрыта от индексации.
-      </p>
-    </header>
-
-    <section class="block">
-      <MonoLabel counter="/01">Линейка</MonoLabel>
-      <h2>RulerDivider</h2>
-      <RulerDivider class="demo-ruler" />
-      <div class="demo-dark">
-        <RulerDivider inverse />
-      </div>
-      <div class="demo-footer">
-        <RulerDivider inverse />
-      </div>
-    </section>
-
-    <section class="block">
-      <MonoLabel counter="/02">Моно-подписи</MonoLabel>
-      <h2>MonoLabel</h2>
-      <div class="demo-row">
-        <MonoLabel>soft на светлом</MonoLabel>
-        <MonoLabel tone="muted">muted на белом</MonoLabel>
-        <MonoLabel tone="accent">accent</MonoLabel>
-        <MonoLabel counter="/01">со счётчиком</MonoLabel>
-        <MonoLabel mark={false}>без метки</MonoLabel>
-      </div>
-      <div class="demo-dark demo-stack">
-        <MonoLabel tone="inverse">inverse на тёмном</MonoLabel>
-        <MonoLabel tone="inverse" counter="/07">счётчик на тёмном</MonoLabel>
-      </div>
-    </section>
-
-    <section class="block">
-      <MonoLabel counter="/03">Кнопки</MonoLabel>
-      <h2>Button</h2>
-      <div class="demo-row">
-        <Button href="#">primary</Button>
-        <Button href="#" variant="secondary">secondary</Button>
-        <Button href="#" variant="ghost">ghost</Button>
-        <Button href="#" variant="arrow">Выбрать услугу</Button>
-        <Button href="#" variant="arrow" size="lg">Оставить заявку</Button>
-      </div>
-    </section>
-
-    <section class="block">
-      <MonoLabel counter="/04">Маски фото</MonoLabel>
-      <h2>MediaMask</h2>
-      <div class="demo-grid">
-        <div class="demo-photo"><MediaMask shape="rounded" media={media.backgrounds.sections} /></div>
-        <div class="demo-photo"><MediaMask shape="stadium" media={media.backgrounds.footer} /></div>
-        <div class="demo-photo"><MediaMask shape="top" media={media.backgrounds.dark} /></div>
-      </div>
-    </section>
-
-    <section class="block">
-      <MonoLabel counter="/05">Плавающие карточки</MonoLabel>
-      <h2>FloatingCard</h2>
-      <div class="demo-stage">
-        <div class="demo-stage__photo">
-          <MediaMask shape="rounded" media={media.illustrations.phoneNavigation} />
+<BaseLayout title={title} description={description} canonical={null} noindex>
+  {
+    isProduction ? (
+      <Container>
+        <div class="closed">
+          <MonoLabel counter="/dev">Служебная страница</MonoLabel>
+          <h1>Страница не найдена</h1>
+          <p class="closed__lead">
+            Витрина примитивов нужна только при разработке: в продакшене адрес закрыт.
+          </p>
+          <Button href={routes.home()} variant="arrow">
+            На главную
+          </Button>
         </div>
-        <FloatingCard tone="accent" position="bottom-start">
-          <p class="demo-card__title">Помощь на дороге — рядом</p>
-          <Button href="#" variant="arrow">Выбрать услугу</Button>
-        </FloatingCard>
-        <FloatingCard tone="glass" position="top-end">
-          <p class="demo-card__mono">(24/7)</p>
-          <p class="demo-card__note">Круглосуточно в 180 городах</p>
-        </FloatingCard>
-      </div>
-      <div class="demo-row">
-        <FloatingCard tone="surface" class="demo-card-static">
-          <p class="demo-card__mono">Белая карточка</p>
-          <p class="demo-card__note">Обводка 1px, в потоке</p>
-        </FloatingCard>
-      </div>
-    </section>
+      </Container>
+    ) : (
+      <Container>
+        <header class="intro">
+          <MonoLabel counter="/dev">Служебная страница</MonoLabel>
+          <h1>Примитивы дизайн-системы</h1>
+          <p class="intro__lead">
+            Витрина компонентов группы 2: линейка, маски фото, плавающие карточки, моно-подписи,
+            кнопка-стрелка, гигантское слово и фоновый слой. Страница закрыта от индексации.
+          </p>
+        </header>
 
-    <section class="block">
-      <MonoLabel counter="/06">Гигантское слово</MonoLabel>
-      <h2>GiantWord</h2>
-      <GiantWord text="ЗА РУЛЁМ" />
-      <div class="demo-stage">
-        <div class="demo-stage__photo">
-          <MediaMask shape="rounded" media={media.illustrations.globeMap} />
-        </div>
-        <div class="demo-scrim"></div>
-        <div class="demo-overlay">
-          <GiantWord text="ЗА РУЛЁМ" inverse />
-        </div>
-      </div>
-    </section>
+        <section class="block">
+          <MonoLabel counter="/01">Линейка</MonoLabel>
+          <h2>RulerDivider</h2>
+          <RulerDivider class="demo-ruler" />
+          <div class="demo-dark">
+            <RulerDivider inverse />
+          </div>
+          <div class="demo-footer">
+            <RulerDivider inverse />
+          </div>
+        </section>
 
-    <section class="block">
-      <MonoLabel counter="/07">Фоновый слой</MonoLabel>
-      <h2>DecorBackground</h2>
-      <div class="demo-grid demo-grid--decor">
-        {
-          decorVariants.map((variant) => (
-            <div class="demo-tile">
-              <DecorBackground variant={variant} />
-              <p class="demo-tile__label">{variant}</p>
+        <section class="block">
+          <MonoLabel counter="/02">Моно-подписи</MonoLabel>
+          <h2>MonoLabel</h2>
+          <div class="demo-row">
+            <MonoLabel>soft на светлом</MonoLabel>
+            <MonoLabel tone="muted">muted на белом</MonoLabel>
+            <MonoLabel tone="accent">accent</MonoLabel>
+            <MonoLabel counter="/01">со счётчиком</MonoLabel>
+            <MonoLabel mark={false}>без метки</MonoLabel>
+          </div>
+          <div class="demo-dark demo-stack">
+            <MonoLabel tone="inverse">inverse на тёмном</MonoLabel>
+            <MonoLabel tone="inverse" counter="/07">счётчик на тёмном</MonoLabel>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/03">Кнопки</MonoLabel>
+          <h2>Button</h2>
+          <div class="demo-row">
+            <Button href="#">primary</Button>
+            <Button href="#" variant="secondary">secondary</Button>
+            <Button href="#" variant="ghost">ghost</Button>
+            <Button href="#" variant="arrow">Выбрать услугу</Button>
+            <Button href="#" variant="arrow" size="lg">Оставить заявку</Button>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/04">Маски фото</MonoLabel>
+          <h2>MediaMask</h2>
+          <div class="demo-grid">
+            <div class="demo-photo"><MediaMask shape="rounded" media={media.backgrounds.sections} /></div>
+            <div class="demo-photo"><MediaMask shape="stadium" media={media.backgrounds.footer} /></div>
+            <div class="demo-photo"><MediaMask shape="top" media={media.backgrounds.dark} /></div>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/05">Плавающие карточки</MonoLabel>
+          <h2>FloatingCard</h2>
+          <div class="demo-stage">
+            <div class="demo-stage__photo">
+              <MediaMask shape="rounded" media={media.illustrations.phoneNavigation} />
             </div>
-          ))
-        }
-      </div>
-    </section>
-  </Container>
+            <FloatingCard tone="accent" position="bottom-start">
+              <p class="demo-card__title">Помощь на дороге — рядом</p>
+              <Button href="#" variant="arrow">Выбрать услугу</Button>
+            </FloatingCard>
+            <FloatingCard tone="glass" position="top-end">
+              <p class="demo-card__mono">(24/7)</p>
+              <p class="demo-card__note">Круглосуточно в 180 городах</p>
+            </FloatingCard>
+          </div>
+          <div class="demo-row">
+            <FloatingCard tone="surface" class="demo-card-static">
+              <p class="demo-card__mono">Белая карточка</p>
+              <p class="demo-card__note">Обводка 1px, в потоке</p>
+            </FloatingCard>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/06">Гигантское слово</MonoLabel>
+          <h2>GiantWord</h2>
+          <GiantWord text="ЗА РУЛЁМ" />
+          <div class="demo-stage">
+            <div class="demo-stage__photo">
+              <MediaMask shape="rounded" media={media.illustrations.globeMap} />
+            </div>
+            <div class="demo-scrim"></div>
+            <div class="demo-overlay">
+              <GiantWord text="ЗА РУЛЁМ" inverse />
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/07">Фоновый слой</MonoLabel>
+          <h2>DecorBackground</h2>
+          <div class="demo-grid demo-grid--decor">
+            {decorVariants.map((variant) => (
+              <div class="demo-tile">
+                <DecorBackground variant={variant} />
+                <p class="demo-tile__label">{variant}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Container>
+    )
+  }
 </BaseLayout>
 
 <style>
@@ -160,6 +182,19 @@ const decorVariants = [
   .intro__lead {
     max-inline-size: 720px;
     color: var(--color-text-soft);
+  }
+
+  /* Ответ 404: короткий блок вместо витрины */
+  .closed {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
+  }
+
+  .closed__lead {
+    max-inline-size: 52ch;
+    color: var(--color-muted);
   }
 
   .block {

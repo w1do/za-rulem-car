@@ -1,16 +1,24 @@
 ---
 import Section from '@/components/ui/Section.astro';
+import Button from '@/components/ui/Button.astro';
+import DecorBackground from '@/components/ui/DecorBackground.astro';
+import Icon from '@/components/ui/Icon.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
 import { readSlugList, readText } from '@/lib/cms/values';
 import { orderBySlugs } from '@/lib/home';
 import { blogPostPath, trassyCategoryIds } from '@/lib/blog';
 import { formatDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { splitSectionHeading } from './section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
 
 const { section, content } = Astro.props;
+const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
+const heading = splitSectionHeading(title);
 const trassyIds = trassyCategoryIds(content.categories);
 // Порядок статей задаёт `items` секции; статьи вне списка идут следом,
 // чтобы блок не пустовал из-за несовпадения slug-ов.
@@ -22,42 +30,102 @@ const categoryOf = (id: number | null): string | null => (id === null ? null : (
 
 {
   posts.length > 0 ? (
-    <Section eyebrow="Блог" title={section.title} subtitle={subtitle}>
-      <ul class="blog">
-        {posts.map((post) => {
-          const category = categoryOf(post.primary_category_id);
-          const date = formatDate(post.published_at);
-          return (
-            <li class="blog__item">
-              <a class="blog__link" href={blogPostPath(post, trassyIds)}>
-                {post.cover !== null ? (
-                  <img
-                    class="blog__cover"
-                    src={post.cover.url}
-                    alt={post.cover.alt ?? ''}
-                    width={640}
-                    height={360}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : null}
-                <span class="blog__body">
-                  {category !== null ? <span class="blog__category">{category}</span> : null}
-                  <h3 class="blog__title">{post.title}</h3>
-                  {post.seo?.description ? <span class="blog__text">{post.seo.description}</span> : null}
-                  {date !== null ? <span class="blog__date">{date}</span> : null}
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-      <a class="blog__all" href={routes.blog()}>Все статьи блога</a>
+    <Section>
+      <div class="blog-block">
+        <DecorBackground variant="dots" />
+        <div class="blog-block__body">
+          <RulerDivider />
+          <header class="blog-block__head">
+            <MonoLabel>Блог</MonoLabel>
+            {title !== null ? (
+              <h2 class="blog-block__title">
+                {heading.lead !== '' ? <span class="blog-block__title-lead">{heading.lead}</span> : null}
+                <span class="blog-block__title-tail">{heading.tail}</span>
+              </h2>
+            ) : null}
+            {subtitle !== null ? <p class="blog-block__subtitle">{subtitle}</p> : null}
+          </header>
+          <ul class="blog">
+            {posts.map((post) => {
+              const category = categoryOf(post.primary_category_id);
+              const date = formatDate(post.published_at);
+              return (
+                <li class="blog__item">
+                  <a class="blog__link" href={blogPostPath(post, trassyIds)}>
+                    {post.cover !== null ? (
+                      <img
+                        class="blog__cover"
+                        src={post.cover.url}
+                        alt={post.cover.alt ?? ''}
+                        width={640}
+                        height={360}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : null}
+                    <span class="blog__body">
+                      <span class="blog__meta">
+                        {category !== null ? <span class="blog__category">{category}</span> : null}
+                        {date !== null ? <span class="blog__date">{date}</span> : null}
+                        <span class="blog__arrow" aria-hidden="true">
+                          <Icon name="arrow-up-right" size={16} />
+                        </span>
+                      </span>
+                      <h3 class="blog__title">{post.title}</h3>
+                      {post.seo?.description ? <span class="blog__text">{post.seo.description}</span> : null}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <div class="blog-block__more">
+            <Button href={routes.blog()} variant="arrow">Все статьи блога</Button>
+          </div>
+        </div>
+      </div>
     </Section>
   ) : null
 }
 
 <style>
+  .blog-block {
+    position: relative;
+  }
+
+  .blog-block__body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .blog-block__head {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 60rem;
+  }
+
+  .blog-block__title {
+    font-size: var(--font-size-h2);
+  }
+
+  .blog-block__title-lead {
+    display: block;
+    color: var(--color-muted);
+  }
+
+  .blog-block__title-tail {
+    display: block;
+    color: var(--color-text);
+  }
+
+  .blog-block__subtitle {
+    max-inline-size: 62ch;
+    color: var(--color-muted);
+    font-size: var(--font-size-lead);
+  }
+
   .blog {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -71,22 +139,17 @@ const categoryOf = (id: number | null): string | null => (id === null ? null : (
   .blog__link {
     display: grid;
     align-content: start;
-    gap: var(--space-3);
     inline-size: 100%;
     overflow: hidden;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    transition:
-      border-color var(--transition),
-      box-shadow var(--transition),
-      transform var(--transition);
+    transition: border-color var(--transition);
   }
 
+  /* Наведение — обводка акцентом, без тени и сдвига карточки */
   .blog__link:hover {
     border-color: var(--color-accent);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-2px);
     color: inherit;
   }
 
@@ -100,16 +163,48 @@ const categoryOf = (id: number | null): string | null => (id === null ? null : (
 
   .blog__body {
     display: grid;
-    gap: var(--space-2);
-    padding: 0 var(--space-4) var(--space-4);
+    gap: var(--space-3);
+    padding: var(--space-5);
   }
 
+  .blog__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  /* Рубрика — таблетка моно-капсом, как теги карточек услуг в референсе */
   .blog__category {
-    color: var(--color-accent-dark);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    overflow: hidden;
+    padding: 4px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+    text-overflow: ellipsis;
     text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .blog__date {
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .blog__arrow {
+    display: inline-flex;
+    margin-inline-start: auto;
+    color: var(--color-accent);
   }
 
   .blog__title {
@@ -125,16 +220,7 @@ const categoryOf = (id: number | null): string | null => (id === null ? null : (
     font-size: 15px;
   }
 
-  .blog__date {
-    color: var(--color-muted);
-    font-size: 13px;
-  }
-
-  .blog__all {
-    color: var(--color-accent-dark);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .blog-block__more {
+    display: flex;
   }
 </style>

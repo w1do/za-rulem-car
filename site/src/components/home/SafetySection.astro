@@ -1,79 +1,166 @@
 ---
 import Section from '@/components/ui/Section.astro';
+import DecorBackground from '@/components/ui/DecorBackground.astro';
 import Icon from '@/components/ui/Icon.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
 import { readText } from '@/lib/cms/values';
 import { markdownBullets } from '@/lib/home';
 import { routes } from '@/lib/routes';
+import { splitSectionHeading } from './section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
 
 const { section } = Astro.props;
+const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
+const heading = splitSectionHeading(title);
 const items = markdownBullets(readText(section.values.body));
 ---
 
 {
   items.length > 0 ? (
-    <Section eyebrow="Безопасность" title={section.title} subtitle={subtitle}>
-      <ol class="safety">
-        {items.map((item) => (
-          <li class="safety__item">
-            <span class="safety__icon">
-              <Icon name="shield" size={18} />
-            </span>
-            <span class="safety__text">
-              {item.title !== null ? <strong>{item.title}</strong> : null}
-              {item.text !== '' ? <span>{item.text}</span> : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p class="safety__link">
-        <a href={routes.voprosy()}>Что делать до приезда мастера — в вопросах и ответах</a>
-      </p>
+    <Section class="safety-band">
+      <div class="safety-block">
+        <DecorBackground variant="grid" />
+        <div class="safety-block__body">
+          <RulerDivider />
+          <header class="safety-block__head">
+            <MonoLabel>Безопасность</MonoLabel>
+            {title !== null ? (
+              <h2 class="safety-block__title">
+                {heading.lead !== '' ? <span class="safety-block__title-lead">{heading.lead}</span> : null}
+                <span class="safety-block__title-tail">{heading.tail}</span>
+              </h2>
+            ) : null}
+            {subtitle !== null ? <p class="safety-block__subtitle">{subtitle}</p> : null}
+          </header>
+          <ol class="safety">
+            {items.map((item) => (
+              <li class="safety__item">
+                <span class="safety__icon" aria-hidden="true">
+                  <Icon name="shield" size={18} />
+                </span>
+                <span class="safety__text">
+                  {item.title !== null ? <strong>{item.title}</strong> : null}
+                  {item.text !== '' ? <span>{item.text}</span> : null}
+                </span>
+                {/* Номер шага рисуется счётчиком: порядок тот же, что в теле записи CMS */}
+                <span class="safety__index" aria-hidden="true" />
+              </li>
+            ))}
+          </ol>
+          <p class="safety__link">
+            <a href={routes.voprosy()}>
+              Что делать до приезда мастера — в вопросах и ответах
+              <span class="safety__link-arrow" aria-hidden="true">
+                <Icon name="arrow-right" size={16} />
+              </span>
+            </a>
+          </p>
+        </div>
+      </div>
     </Section>
   ) : null
 }
 
 <style>
+  :global(.safety-band) {
+    background: var(--color-surface-muted);
+  }
+
+  .safety-block {
+    position: relative;
+  }
+
+  .safety-block__body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .safety-block__head {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 60rem;
+  }
+
+  .safety-block__title {
+    font-size: var(--font-size-h2);
+  }
+
+  .safety-block__title-lead {
+    display: block;
+    color: var(--color-muted);
+  }
+
+  .safety-block__title-tail {
+    display: block;
+    color: var(--color-text);
+  }
+
+  .safety-block__subtitle {
+    max-inline-size: 62ch;
+    color: var(--color-text-soft);
+    font-size: var(--font-size-lead);
+  }
+
   .safety {
     display: grid;
-    gap: var(--space-2);
-    counter-reset: safety;
+    gap: var(--space-3);
+    counter-reset: safety-step;
   }
 
   .safety__item {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
-    gap: var(--space-3);
+    gap: var(--space-4);
     padding: var(--space-4) var(--space-5);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
   }
 
+  /* Иконка в круглой подложке --color-icon-bg, как в карточках референса */
   .safety__icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: 34px;
-    block-size: 34px;
+    inline-size: 40px;
+    block-size: 40px;
     border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-dark);
+    background: var(--color-icon-bg);
+    color: var(--color-text);
   }
 
   .safety__text {
     display: grid;
     gap: 2px;
     font-size: 15px;
-    line-height: 1.6;
+    line-height: var(--line-height-body);
   }
 
   .safety__text span {
     color: var(--color-muted);
+  }
+
+  /* Номер шага — моно-подпись в цвете декора: дубля текста не создаёт */
+  .safety__index {
+    justify-self: end;
+    color: var(--color-heading-dim);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+  }
+
+  .safety__index::before {
+    counter-increment: safety-step;
+    content: counter(safety-step, decimal-leading-zero);
   }
 
   .safety__link {
@@ -81,9 +168,27 @@ const items = markdownBullets(readText(section.values.body));
   }
 
   .safety__link a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     color: var(--color-accent-dark);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .safety__link-arrow {
+    display: inline-flex;
+    color: var(--color-accent);
+  }
+
+  @media (max-width: 480px) {
+    .safety__item {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .safety__index {
+      display: none;
+    }
   }
 </style>
