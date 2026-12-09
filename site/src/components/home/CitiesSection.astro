@@ -9,7 +9,7 @@ import { publicCitySlug } from '@/lib/cities';
 import { readSlugList, readText } from '@/lib/cms/values';
 import { orderBySlugs } from '@/lib/home';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from './section-heading';
+import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -21,7 +21,10 @@ const ordered = orderBySlugs(readSlugList(section.values.items), content.cities,
 const cities = ordered.slice(0, 12);
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const heading = splitSectionHeading(title);
+const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
+const lead = rest.length > 0 ? first : '';
+const tail = rest.length > 0 ? rest.join(' ') : first;
+const gap = lead === '' ? '' : ' ';
 ---
 
 {
@@ -35,8 +38,8 @@ const heading = splitSectionHeading(title);
             <MonoLabel>География</MonoLabel>
             {title !== null ? (
               <h2 class="cities-block__title">
-                {heading.lead !== '' ? <span class="cities-block__title-lead">{heading.lead}</span> : null}
-                <span class="cities-block__title-tail">{heading.tail}</span>
+                {lead !== '' ? <span class="cities-block__title-lead">{lead}</span> : null}{gap}
+                <span class="cities-block__title-tail">{tail}</span>
               </h2>
             ) : null}
             {subtitle !== null ? <p class="cities-block__subtitle">{subtitle}</p> : null}

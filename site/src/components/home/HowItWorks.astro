@@ -4,6 +4,7 @@ import Icon from '@/components/ui/Icon.astro';
 import MonoLabel from '@/components/ui/MonoLabel.astro';
 import { readText } from '@/lib/cms/values';
 import { markdownSteps } from '@/lib/home';
+import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -28,33 +29,7 @@ const steps =
  * Строки заголовка: слова делятся на 2–3 строки с балансом по длине, чтобы
  * столбик был ровным при любом заголовке из CMS. Первая строка приглушённая.
  */
-function headingLines(text: string): readonly string[] {
-  const words = text.split(/\s+/).filter((word) => word !== '');
-  if (words.length < 2) return [text];
-
-  const lineCount = Math.min(3, words.length);
-  const target = Math.ceil(text.length / lineCount);
-  const lines: string[] = [];
-  let current: string[] = [];
-  let length = 0;
-
-  for (const word of words) {
-    const grown = current.length === 0 ? word.length : length + word.length + 1;
-    if (current.length > 0 && grown > target && lines.length < lineCount - 1) {
-      lines.push(current.join(' '));
-      current = [word];
-      length = word.length;
-      continue;
-    }
-    current.push(word);
-    length = grown;
-  }
-  lines.push(current.join(' '));
-
-  return lines;
-}
-
-const titleLines = headingLines(section.title);
+const titleLines = splitSectionHeading(section.title, { maxLines: 3, balance: 'width' });
 
 /** Сетка кругов-«точек маршрута»: 4 сверху, 5 со сдвигом снизу. Только декор. */
 const CIRCLES_TOP = ['accent', 'empty', 'dark', 'empty'] as const;
@@ -74,7 +49,7 @@ const CIRCLES_BOTTOM = ['empty', 'soft', 'ring', 'soft', 'empty'] as const;
             {
               titleLines.map((line, index) => (
                 <span class:list={['how__line', { 'how__line--dim': index === 0 && titleLines.length > 1 }]}>
-                  {line}{' '}
+                  {line}{index < titleLines.length - 1 ? ' ' : null}
                 </span>
               ))
             }

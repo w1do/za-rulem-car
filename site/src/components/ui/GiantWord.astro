@@ -34,10 +34,12 @@ const { text, inverse = false, class: className } = Astro.props;
 
   .giant-word__text {
     display: block;
+    /* Плотная строка при 1em: интерлиньяж меньше кегля срезал бы «Ё» */
     font-size: clamp(72px, 14vw, 180px);
     font-weight: 500;
-    line-height: 0.9;
+    line-height: 1;
     letter-spacing: var(--letter-spacing-heading);
     white-space: nowrap;
+    padding-block: 0.06em;
   }
 </style>

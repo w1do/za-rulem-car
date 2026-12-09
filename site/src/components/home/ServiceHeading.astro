@@ -1,10 +1,12 @@
 ---
+import { splitSectionHeading } from '@/lib/section-heading';
+
 /**
  * Двухтонный заголовок секции: первая часть — приглушённая, вторая — цветом
- * основного текста. Текст остаётся текстом из CMS: делим его по двоеточию или
- * тире, а если их нет — на слово, которое даёт две ровные строки. Обе части
- * стоят внутри одного `h2` и разделены пробелом, поэтому поисковик и читалка
- * получают заголовок целиком, без склейки слов.
+ * основного текста. Строки режет `@/lib/section-heading`: по двоеточию или
+ * тире, а если их нет — на две ровные по длине. Обе части стоят внутри одного
+ * `h2` и разделены пробелом, поэтому поисковик и читалка получают заголовок
+ * целиком, без склейки слов.
  */
 export interface Props {
   title: string;
@@ -13,30 +15,12 @@ export interface Props {
 
 const { title, class: className } = Astro.props;
 
-/** Части заголовка: первая строка — приглушённая, вторая — основная. */
-function splitHeading(text: string): readonly [string, string | null] {
-  const clean = text.trim().replace(/\s+/gu, ' ');
-  const marked = /^(.{1,80}?[:—–])\s+(.+)$/u.exec(clean);
-  if (marked !== null && marked[1] !== undefined && marked[2] !== undefined) {
-    return [marked[1], marked[2]];
-  }
-  const words = clean.split(' ');
-  if (words.length < 2) return [clean, null];
-  let best = 1;
-  let bestDelta = Number.POSITIVE_INFINITY;
-  for (let index = 1; index < words.length; index += 1) {
-    const head = words.slice(0, index).join(' ').length;
-    const tail = words.slice(index).join(' ').length;
-    const delta = Math.abs(head - tail);
-    if (delta < bestDelta) {
-      bestDelta = delta;
-      best = index;
-    }
-  }
-  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
-}
-
-const [head, tail] = splitHeading(title);
+const [head = '', ...tailLines] = splitSectionHeading(title, {
+  maxLines: 2,
+  breakOnMark: true,
+  balance: 'half',
+});
+const tail = tailLines.length > 0 ? tailLines.join(' ') : null;
 const gap = tail === null ? '' : ' ';
 ---
 

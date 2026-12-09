@@ -1,22 +1,28 @@
 ---
+import DecorBackground from '@/components/ui/DecorBackground.astro';
 import Icon from '@/components/ui/Icon.astro';
 import MediaImage from '@/components/ui/MediaImage.astro';
 import MediaMask from '@/components/ui/MediaMask.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
 import { readMedia, readNumber, readText } from '@/lib/cms/values';
 import { formatDate } from '@/lib/format';
 import { cityNameBySlug, serviceNameBySlug } from '@/lib/home';
 import { media } from '@/lib/media/assets';
 import { reviewSourceLabel } from '@/lib/reviews';
+import { splitSectionHeading } from '@/lib/section-heading';
 import type { ReviewEntry } from '@/lib/cms/collections';
 import type { SiteContent } from '@/lib/cms/content';
 import type { HomeSectionProps } from './props';
 
 /**
  * Отзывы — сплит 50/50: слева панель `--color-surface-muted` с двухтонной
- * цитатой, характеристиками, мини-карточкой и стрелками, справа изображение
- * во всю высоту с именем и моно-таблеткой города. Отзывы только из CMS;
- * отзыв без текста показывать нечем — он в блок не попадает. Карусель без
- * JavaScript: слайды на CSS scroll-snap, стрелки — ссылки на соседний слайд.
+ * цитатой, характеристиками, мини-карточкой и стрелками, справа иллюстрация
+ * на синей подложке с именем и моно-таблеткой города. Вход секции — общий
+ * каркас: линейка, моно-подпись, двухтонный заголовок и подзаголовок. Отзывы
+ * только из CMS; отзыв без текста показывать нечем — он в блок не попадает.
+ * Карусель без JavaScript: слайды на CSS scroll-snap, стрелки — ссылки на
+ * соседний слайд.
  */
 export type Props = HomeSectionProps;
 
@@ -38,6 +44,11 @@ const { section, content } = Astro.props;
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
 const note = readText(section.values.body);
+const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
+const lead = rest.length > 0 ? first : '';
+const tail = rest.length > 0 ? rest.join(' ') : first;
+// Части заголовка — блоки: пробел в разметке держит текст целым для поисковика
+const gap = lead === '' ? '' : ' ';
 
 /** Цитата двумя частями: первое предложение приглушённое, остальное — основное. */
 function splitQuote(text: string): { readonly lead: string; readonly strong: string } {
@@ -98,7 +109,22 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
 {
   slides.length > 0 ? (
     <section class="reviews">
-      <h2 class="visually-hidden">{title ?? 'Отзывы'}</h2>
+      <div class="reviews-block">
+        <DecorBackground variant="dots" />
+        <div class="reviews-block__body">
+          <RulerDivider />
+          <header class="reviews-block__head">
+            <MonoLabel>Отзывы</MonoLabel>
+            {title !== null ? (
+              <h2 class="reviews-block__title">
+                {lead !== '' ? <span class="reviews-block__title-lead">{lead}{gap}</span> : null}
+                <span class="reviews-block__title-tail">{tail}</span>
+              </h2>
+            ) : null}
+            {subtitle === null ? null : <p class="reviews-block__subtitle">{subtitle}</p>}
+          </header>
+        </div>
+      </div>
       <div class="reviews__track" role="group" aria-label={title ?? 'Отзывы'} tabindex="0">
         {slides.map((item) => (
           <figure class="review" id={item.anchor}>
@@ -149,11 +175,16 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
 
             <figcaption class="review__photo">
               {item.photo === null ? (
-                <MediaImage {...media.illustrations.mapNavigation} />
+                <span class="review__art">
+                  <DecorBackground variant="blue-light-08" class="review__backdrop" />
+                  <MediaImage {...media.illustrations.electricCar} />
+                </span>
               ) : (
-                <img src={item.photo.src} alt={item.photo.alt} loading="lazy" decoding="async" />
+                <>
+                  <img src={item.photo.src} alt={item.photo.alt} loading="lazy" decoding="async" />
+                  <span class="review__scrim" aria-hidden="true" />
+                </>
               )}
-              <span class="review__scrim" aria-hidden="true" />
               <span class="review__author">
                 <span class="review__author-name">{item.author}</span>
                 {item.city === null ? null : <span class="mono-label review__pill">{item.city}</span>}
@@ -162,10 +193,9 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
           </figure>
         ))}
       </div>
-      {subtitle === null && note === null ? null : (
+      {note === null ? null : (
         <div class="reviews__foot">
-          {subtitle === null ? null : <p class="reviews__note">{subtitle}</p>}
-          {note === null ? null : <p class="reviews__note">{note}</p>}
+          <p class="reviews__note">{note}</p>
         </div>
       )}
     </section>
@@ -175,6 +205,48 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
 <style>
   .reviews {
     background: var(--color-surface-muted);
+  }
+
+  /* Вход секции: линейка, моно-подпись и двухтонный заголовок, как у группы 10 */
+  .reviews-block {
+    position: relative;
+  }
+
+  .reviews-block__body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-5);
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: var(--section-space) var(--container-padding) var(--space-6);
+  }
+
+  .reviews-block__head {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 60rem;
+  }
+
+  .reviews-block__title {
+    font-size: var(--font-size-h2);
+  }
+
+  .reviews-block__title-lead {
+    display: block;
+    color: var(--color-muted);
+  }
+
+  .reviews-block__title-tail {
+    display: block;
+    color: var(--color-text);
+  }
+
+  .reviews-block__subtitle {
+    max-inline-size: 62ch;
+    /* На панели #e9eef2 приглушённый тон даёт 4.27:1 — для 16px не хватает AA */
+    color: var(--color-text-soft);
+    font-size: var(--font-size-lead);
   }
 
   /* Лента слайдов: прокрутка по горизонтали со снапом, без скриптов */
@@ -327,13 +399,18 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
     color: var(--color-on-accent);
   }
 
-  /* Правая половина: изображение во всю высоту слайда и подпись поверх */
+  /* Правая половина: изображение на тёмном поле и подпись поверх */
   .review__photo {
     position: relative;
     display: block;
     overflow: hidden;
     min-block-size: 100%;
     background: var(--color-dark);
+  }
+
+  /* Синяя подложка-градиент под иллюстрацией: не ярче 0.08, иначе спорит с ней */
+  .review__photo :global(.review__backdrop) {
+    opacity: var(--pattern-opacity-grid);
   }
 
   .review__photo :global(img) {
@@ -344,6 +421,25 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
     max-inline-size: none;
     border-radius: 0;
     object-fit: cover;
+  }
+
+  /*
+   * Иллюстрация реестра нарисована на белом, поэтому лежит не плитой во всю
+   * колонку, а карточкой на синей подложке; multiply снимает белый фон, и
+   * рисунок читается как снимок на «листе», а не как серая заливка.
+   */
+  .review__art {
+    position: absolute;
+    /* Нижний отступ держит место под имя и таблетку города на тёмном поле */
+    inset: clamp(16px, 2.6vw, 40px) clamp(16px, 2.6vw, 40px) clamp(112px, 8vw, 136px);
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--radius-photo);
+    background: var(--color-accent-soft);
+  }
+
+  .review__art :global(img) {
+    mix-blend-mode: multiply;
   }
 
   .review__scrim {
@@ -405,7 +501,13 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
     }
 
     .review__photo {
-      min-block-size: 360px;
+      min-block-size: 440px;
+    }
+
+    /* В колонке слайд во всю ширину: карточка не растягивается в ленту */
+    .review__art {
+      max-inline-size: 560px;
+      margin-inline: auto;
     }
   }
 
@@ -419,7 +521,7 @@ const slides = reviews.map((review, index) => slide(review, index, reviews, cont
     }
 
     .review__photo {
-      min-block-size: 280px;
+      min-block-size: 340px;
     }
   }
 

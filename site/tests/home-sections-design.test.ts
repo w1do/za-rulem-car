@@ -162,6 +162,17 @@ describe('секции группы 10 на дизайн-системе', () => 
     });
   }
 
+  it('видимый текст h2 — заголовок CMS целиком, строки не склеиваются', async () => {
+    // Теги вырезаем без подстановки пробела: склейка строк тогда видна, а не маскируется.
+    for (const item of sections) {
+      const html = await renderSection(item.component, item.kind, item.title, fullContent(), item.values);
+      const heading = /<h2[^>]*>([\s\S]*?)<\/h2>/u.exec(html)?.[1] ?? '';
+      const text = heading.replace(/<[^>]*>/gu, '').replace(/\s+/gu, ' ').trim();
+
+      expect(text, item.kind).toBe(item.title);
+    }
+  });
+
   it('кнопка-стрелка стоит на ссылке «все …» каждой секции с такой ссылкой', async () => {
     const expectations: ReadonlyArray<{ component: SectionComponent; kind: HomeSectionKind; href: string }> = [
       { component: FaqSection, kind: 'faq', href: '/voprosy' },

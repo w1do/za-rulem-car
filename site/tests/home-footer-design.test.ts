@@ -85,6 +85,17 @@ describe('«Как это работает»', () => {
     expect(html).toContain('Оставьте заявку.');
   });
 
+  it('видимый текст заголовка — заголовок CMS целиком, три строки не склеиваются', async () => {
+    const html = await render(HowItWorks, {
+      props: { section: section('how_it_works'), content: content() },
+    });
+    // Теги вырезаем без подстановки пробела: склейка строк видна, а не маскируется.
+    const heading = /<h2[^>]*>([\s\S]*?)<\/h2>/u.exec(html)?.[1] ?? '';
+    const text = heading.replace(/<[^>]*>/gu, '').replace(/\s+/gu, ' ').trim();
+
+    expect(text).toBe('Как заказать помощь');
+  });
+
   it('сетка кругов декоративная и без заголовков', async () => {
     const html = await render(HowItWorks, {
       props: { section: section('how_it_works', { body: '1. Выберите услугу.' }), content: content() },

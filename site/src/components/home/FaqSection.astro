@@ -8,7 +8,7 @@ import FaqList from '@/components/pages/FaqList.astro';
 import { readText } from '@/lib/cms/values';
 import { homeFaqItems } from '@/lib/home';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from './section-heading';
+import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -18,7 +18,10 @@ const { section, content } = Astro.props;
 const items = homeFaqItems(content).slice(0, 8);
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const heading = splitSectionHeading(title);
+const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
+const lead = rest.length > 0 ? first : '';
+const tail = rest.length > 0 ? rest.join(' ') : first;
+const gap = lead === '' ? '' : ' ';
 ---
 
 {
@@ -32,8 +35,8 @@ const heading = splitSectionHeading(title);
             <MonoLabel>Вопросы</MonoLabel>
             {title !== null ? (
               <h2 class="faq-block__title">
-                {heading.lead !== '' ? <span class="faq-block__title-lead">{heading.lead}</span> : null}
-                <span class="faq-block__title-tail">{heading.tail}</span>
+                {lead !== '' ? <span class="faq-block__title-lead">{lead}</span> : null}{gap}
+                <span class="faq-block__title-tail">{tail}</span>
               </h2>
             ) : null}
             {subtitle !== null ? <p class="faq-block__subtitle">{subtitle}</p> : null}

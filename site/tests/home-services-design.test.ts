@@ -127,6 +127,15 @@ describe('ServiceHeading', () => {
     expect(html).not.toContain('service-heading__tail');
   });
 
+  it('видимый текст заголовка — заголовок CMS целиком, строки не склеиваются', async () => {
+    const html = await render(ServiceHeading, { title: 'Услуги: техпомощь и топливо' });
+    // Теги вырезаем без подстановки пробела: склейка строк видна, а не маскируется.
+    const heading = /<h2[^>]*>([\s\S]*?)<\/h2>/u.exec(html)?.[1] ?? '';
+    const text = heading.replace(/<[^>]*>/gu, '').replace(/\s+/gu, ' ').trim();
+
+    expect(text).toBe('Услуги: техпомощь и топливо');
+  });
+
   it('это единственный заголовок блока, других уровней нет', async () => {
     const html = await render(ServiceHeading, { title: 'Помощь на трассе' });
 

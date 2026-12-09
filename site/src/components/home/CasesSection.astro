@@ -8,7 +8,7 @@ import { readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
 import { cityNameBySlug, serviceNameBySlug } from '@/lib/home';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from './section-heading';
+import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -16,7 +16,10 @@ export type Props = HomeSectionProps;
 const { section, content } = Astro.props;
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const heading = splitSectionHeading(title);
+const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
+const lead = rest.length > 0 ? first : '';
+const tail = rest.length > 0 ? rest.join(' ') : first;
+const gap = lead === '' ? '' : ' ';
 const cases = content.cases.slice(0, 6);
 ---
 
@@ -31,8 +34,8 @@ const cases = content.cases.slice(0, 6);
             <MonoLabel>Кейсы</MonoLabel>
             {title !== null ? (
               <h2 class="cases-block__title">
-                {heading.lead !== '' ? <span class="cases-block__title-lead">{heading.lead}</span> : null}
-                <span class="cases-block__title-tail">{heading.tail}</span>
+                {lead !== '' ? <span class="cases-block__title-lead">{lead}</span> : null}{gap}
+                <span class="cases-block__title-tail">{tail}</span>
               </h2>
             ) : null}
             {subtitle !== null ? <p class="cases-block__subtitle">{subtitle}</p> : null}
