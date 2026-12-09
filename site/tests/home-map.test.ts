@@ -5,7 +5,13 @@ import { emptySiteContent } from '../src/lib/cms/content';
 import type { SiteContent } from '../src/lib/cms/content';
 import type { HomeSectionEntry } from '../src/lib/cms/collections';
 import { homeSectionPlan } from '../src/lib/home';
-import { citiesCountLabel, citiesInLabel, homeMapData, homeMapMarkers } from '../src/lib/home-map';
+import {
+  citiesCountLabel,
+  citiesInLabel,
+  homeMapData,
+  homeMapMarkers,
+  homeMapTopCities,
+} from '../src/lib/home-map';
 
 function mapSection(sort: number): HomeSectionEntry {
   return makeEntry('home-sections', 'map', { kind: 'map', sort, is_published: true }, 'map');
@@ -34,12 +40,26 @@ describe('данные карты главной', () => {
     ]);
 
     expect(data.cities).toEqual([
-      { name: 'Москва', region: 'Москва', href: '/moscow' },
-      { name: 'Казань', region: null, href: '/kazan' },
+      { name: 'Москва', region: 'Москва', href: '/moscow', population: 13_010_112 },
+      { name: 'Казань', region: null, href: '/kazan', population: 1_308_660 },
     ]);
     expect(data.points).toEqual([
-      { name: 'Москва', region: 'Москва', href: '/moscow', latitude: 55.7558, longitude: 37.6173 },
-      { name: 'Казань', region: null, href: '/kazan', latitude: 55.7963, longitude: 49.1088 },
+      {
+        name: 'Москва',
+        region: 'Москва',
+        href: '/moscow',
+        population: 13_010_112,
+        latitude: 55.7558,
+        longitude: 37.6173,
+      },
+      {
+        name: 'Казань',
+        region: null,
+        href: '/kazan',
+        population: 1_308_660,
+        latitude: 55.7963,
+        longitude: 49.1088,
+      },
     ]);
   });
 
@@ -47,7 +67,14 @@ describe('данные карты главной', () => {
     const data = homeMapData([makeCity('moscow', 'Москва', 13_010_112)]);
 
     expect(data.points).toEqual([
-      { name: 'Москва', region: null, href: '/moscow', latitude: MOSCOW?.lat, longitude: MOSCOW?.lon },
+      {
+        name: 'Москва',
+        region: null,
+        href: '/moscow',
+        population: 13_010_112,
+        latitude: MOSCOW?.lat,
+        longitude: MOSCOW?.lon,
+      },
     ]);
   });
 
@@ -55,7 +82,14 @@ describe('данные карты главной', () => {
     const data = homeMapData([makeCity('kazan', 'Казань', 1_308_660, { latitude: '55.7963' })]);
 
     expect(data.points).toEqual([
-      { name: 'Казань', region: null, href: '/kazan', latitude: KAZAN?.lat, longitude: KAZAN?.lon },
+      {
+        name: 'Казань',
+        region: null,
+        href: '/kazan',
+        population: 1_308_660,
+        latitude: KAZAN?.lat,
+        longitude: KAZAN?.lon,
+      },
     ]);
   });
 
@@ -63,7 +97,7 @@ describe('данные карты главной', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const data = homeMapData([makeCity('tula', 'Тула', 461_752)]);
 
-    expect(data.cities).toEqual([{ name: 'Тула', region: null, href: '/tula' }]);
+    expect(data.cities).toEqual([{ name: 'Тула', region: null, href: '/tula', population: 461_752 }]);
     expect(data.points).toEqual([]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain('Тула');
@@ -103,6 +137,48 @@ describe('данные карты главной', () => {
     expect(homeMapMarkers(data.points)).toEqual([
       { name: 'Москва', href: '/moscow', latitude: 55.7558, longitude: 37.6173 },
     ]);
+  });
+});
+
+describe('топ городов под картой', () => {
+  const MANY_CITIES = [
+    makeCity('kazan', 'Казань', 1_308_660),
+    makeCity('moscow', 'Москва', 13_010_112),
+    makeCity('ekaterinburg', 'Екатеринбург', 1_536_565),
+    makeCity('novosibirsk', 'Новосибирск', 1_633_595),
+    makeCity('saint_petersburg', 'Санкт-Петербург', 5_601_911),
+    makeCity('tula', 'Тула', 461_752),
+  ];
+
+  it('по умолчанию — пять крупнейших городов по населению', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    expect(homeMapTopCities(homeMapData(MANY_CITIES).cities).map((city) => city.name)).toEqual([
+      'Москва',
+      'Санкт-Петербург',
+      'Новосибирск',
+      'Екатеринбург',
+      'Казань',
+    ]);
+  });
+
+  it('при равном населении города идут по названию, без населения — в конце', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const data = homeMapData([
+      makeCity('bryansk', 'Брянск', 400_000),
+      makeCity('astrakhan', 'Астрахань', 400_000),
+      makeCity('nalchik', 'Нальчик', 0, { population: null }),
+    ]);
+
+    expect(data.cities.map((city) => city.name)).toEqual(['Астрахань', 'Брянск', 'Нальчик']);
+  });
+
+  it('лимит топа не выходит за пределы списка', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const cities = homeMapData(MANY_CITIES).cities;
+
+    expect(homeMapTopCities(cities, 2).map((city) => city.name)).toEqual(['Москва', 'Санкт-Петербург']);
+    expect(homeMapTopCities(cities, 100)).toHaveLength(cities.length);
   });
 });
 

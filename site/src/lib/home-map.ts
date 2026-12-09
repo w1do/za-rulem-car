@@ -1,5 +1,6 @@
 import { cityCenter } from './api/city-centers';
 import { findCityByPublicSlug } from './catalog';
+import { cityNoun } from './city-search';
 import { uniquePublicCitySlugs } from './cities';
 import { cityLabel } from './cms/content';
 import type { City } from './cms/types';
@@ -21,6 +22,8 @@ export interface HomeMapCity {
   readonly name: string;
   readonly region: string | null;
   readonly href: string;
+  /** Население: по нему список под картой идёт от крупных к мелким. */
+  readonly population: number | null;
 }
 
 /** Метка острова: только то, что нужно Leaflet — пропсы едут в HTML страницы. */
@@ -49,15 +52,7 @@ function coordinate(value: unknown, limit: number): number | null {
 
 /** «19 городов», «1 город»: подпись с числом городов. */
 export function citiesCountLabel(count: number): string {
-  const rest = count % 100;
-  const last = rest % 10;
-  const word =
-    last === 1 && rest !== 11
-      ? 'город'
-      : last >= 2 && last <= 4 && (rest < 12 || rest > 14)
-        ? 'города'
-        : 'городов';
-  return `${count} ${word}`;
+  return `${count} ${cityNoun(count)}`;
 }
 
 /** «в 24 городах», «в 1 городе»: числительное согласуется с подписью секции. */
@@ -65,6 +60,17 @@ export function citiesInLabel(count: number): string {
   const rest = count % 100;
   const word = rest % 10 === 1 && rest !== 11 ? 'городе' : 'городах';
   return `в ${count} ${word}`;
+}
+
+/** Сколько городов показываем под картой, пока поиск пустой. */
+export const HOME_MAP_TOP_CITIES = 5;
+
+/** Крупнейшие города списка: порядок уже задан `homeMapData`. */
+export function homeMapTopCities(
+  cities: readonly HomeMapCity[],
+  limit: number = HOME_MAP_TOP_CITIES,
+): readonly HomeMapCity[] {
+  return cities.slice(0, Math.max(0, limit));
 }
 
 export function homeMapData(cities: readonly City[]): HomeMapData {
@@ -79,6 +85,7 @@ export function homeMapData(cities: readonly City[]): HomeMapData {
       name: cityLabel(city),
       region: readText(city.region_name),
       href: routes.city(slug),
+      population: city.population,
     };
     links.push(link);
 
@@ -97,6 +104,11 @@ export function homeMapData(cities: readonly City[]): HomeMapData {
 
     console.warn(`[site] город «${link.name}» без координат — только в списке ссылок карты`);
   }
+
+  links.sort(
+    (left, right) =>
+      (right.population ?? 0) - (left.population ?? 0) || left.name.localeCompare(right.name, 'ru'),
+  );
 
   return { cities: links, points };
 }
