@@ -63,3 +63,9 @@
 - [ ] 9.3 Настроить мониторинг платежей, вебхуков и обработки заявок *не сделано: есть только `audit_log`, `payment_webhook_events` и дашборд админки, метрик, трейсинга и алертов нет.*
 - [ ] 9.4 Провести нагрузочную проверку карты и ленты заявок *не сделано: нагрузочных прогонов и их конфигов в репозитории нет.*
 - [ ] 9.5 Запустить пилот в ограниченных городах и собрать метрики до открытия на всю Россию *не сделано: города пилота задаются в `CITIES` для подсказок формы, запуска и сбора метрик не было.*
+
+## 10. Сделано в итерации (строк под это в исходном списке не было)
+- [x] 10.1 Публичный каталог исполнителей на бэкенде: `GET /api/v1/public/executors` (фильтры `service_type`, `city`, `lat`/`lon`, `radius_km`, пагинация, PostGIS-сортировка по удалённости, без телефона и почты) и `GET /api/v1/public/executors/{id}` (`404` на неизвестного или неверифицированного) — `backend/app/modules/executors/api/public.py`, сервис `app/modules/executors/service/catalog.py`; кабинет исполнителя дополнен `GET /api/v1/me/responses`, админка — `PATCH /api/v1/admin/executors/{user_id}/profile`
+- [x] 10.2 Миграция каталога `0003_executor_catalog`: `executor_profiles.city`, `is_available`, `rating`, `reviews_count` — `backend/alembic/versions/0003_executor_catalog.py`
+- [x] 10.3 CORS для публичного сайта: к `WEB_ORIGIN` добавлены `EXTRA_WEB_ORIGINS` (по умолчанию `http://localhost:4321,http://127.0.0.1:4390,https://za-rulem.org`) — `backend/app/common/settings.py`; браузерные острова сайта всё равно ходят через same-origin прокси `/api/platform`, CORS нужен только при прямых запросах
+- [x] 10.4 Витрина каталога на публичном сайте: `/drivers` (фильтры и пагинация), `/drivers/{id}`, `/{city}/drivers`; прокси `/api/platform/**` с белым списком методов и путей — `site/src/lib/api/*`, `site/src/pages/drivers/*`, `site/src/pages/api/platform/[...path].ts`

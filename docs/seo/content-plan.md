@@ -12,11 +12,12 @@
 - Слаг коллекции в CMS — только латиница, цифры и дефис (`service-city`, `fuel-types`, `fuel-cards`, `home-sections`), подчёркиваний и точек нет.
 - Полевые типы: `text`, `textarea`, `rich_text`, `number`, `money`, `boolean`, `date`, `select`, `image`, `gallery`, `file`, `link`, `color`.
 - Тип `link` в CMS — строка URL (сайт партнёра, внешняя карта), а не связь с коллекцией. Связи между коллекциями хранятся в полях `text` со `slug` записи, несколько — через запятую: `services.faq_refs`, `services.related_articles`, `service-city.service`, `service-city.city`, `service-city.faq`, `service-city.related_cities`, `fuel-cards.partner`, `roads.regions`, `roads.azs_list`, `partners.cities`, `partners.services`, `faq.cities`, `faq.services`, `cases.review`, `home-sections.items`.
-- Целостность этих ссылок проверяет сайт на сборке Astro: битый или удалённый `slug` — ошибка сборки, а не тихий 404 в рантайме. Поэтому записи удаляются только после разлинковки.
+- Целостность этих ссылок проверяет `site/scripts/check-cms-integrity.ts` (`npm run check:cms`, правила — `site/src/lib/integrity.ts`): битый или удалённый `slug` печатается списком и даёт exit 1. В `npm run build` скрипт не входит и сборку не валит; в CI он выполняется джобом `check:site` только при заданных `CMS_BASE_URL` и `CMS_API_KEY`. Поэтому записи удаляются только после разлинковки.
 - Системные поля записи — `title`, `slug`, `seo_title`, `seo_description`: в CMS они есть у каждой коллекции и полями коллекции не заводятся.
 - SEO-поля обязательны у каждой коллекции с `has_entry_pages=true`: `seo_title` (≤ 60), `seo_description` (≤ 160), `seo_h1`, `seo_canonical`, `seo_noindex`, `og_image`. Исключение — `faq`: `seo_h1` у неё не заводится, H1 страницы берётся из поля `question` (§2.7).
 - Цена — только `money` (в API — целые копейки или рубли по контракту #31), сроки и расстояния — `number` с явными единицами в названии поля.
 - Порядок вывода на странице задаётся `sort` (`number`) и `is_published` (`boolean`).
+- В sitemap входят три источника: статические хабы (`EXISTING_HUB_ROUTES` в `site/src/lib/routes.ts`), адреса реестра старых URL (`docs/seo/url-registry-full.csv` → `site/src/lib/legacy-registry.json`, 1 866 путей) и опубликованные записи CMS. Комбинации шаблонов (пары «услуга × город», «топливо/сеть × город», хабы веток `/{city}/services/{group}`, `/{city}/drivers`) попадают в карту только со старым адресом в реестре или с записью `service-city`; `noindex`-страницы в карту не попадают — правило одно на шапку и карту, `site/src/lib/indexability.ts`.
 
 ## 2. Коллекции
 
@@ -63,7 +64,7 @@
 | `related_cities` | text (slug городов через запятую) | соседние города того же региона |
 | `hero_image` | image | плейсхолдер до наполнения |
 | `seo_h1` | text | переопределяет шаблон |
-| `seo_noindex` | boolean | `true`, пока нет локальных данных (нет цен и исполнителей) |
+| `seo_noindex` | boolean | снят у всех 70 записей (2026-12-08) — страницы «услуга × город» индексируются; поле остаётся для точечного закрытия |
 | `sort` / `is_published` | number / boolean | порядок и публикация |
 
 Если города уже заведены в CMS, `service-city` — единственный способ получить комбинации без дублирования городских данных.
@@ -105,9 +106,9 @@
 | `seo_h1` | text |
 | `sort` / `is_published` | number / boolean |
 
-`price_page_enabled=false` закрывает мёртвые страницы вида `/kazan/ceny-na-benzin/lukoil` (сейчас 404) — страница создаётся только при наличии цен.
+`price_page_enabled` управляет страницей `/{city}/ceny-na-benzin/{brand}`: `false` закрывает её (страница-заглушка с `noindex`), `true` открывает. Флаг `false` у `kondor`, `tpk`, `signal`, `gazoil`; `true` у 11 записей — восьми сетей (`rosneft`, `lukoil`, `tatneft`, `gazprom`, `gazpromneft`, `bashneft`, `teboil`, `surgutneftegaz`) и карт `irbis`, `opti`, `n-1`. Страницу цен города получают только сети (`kind=station`): у `kind=card` цен по городу нет, её городская страница остаётся `noindex, follow`, а индексируется бренд-хаб `/ceny-na-benzin/{brand}` (`isFuelPriceBrandPageEnabled`, `isFuelBrandCityIndexable`, `isFuelBrandHubIndexable` в `site/src/lib/fuel.ts`). У `lukoil` страница цен открыта — флаг `true` (2026-12-08), текст карточки объясняет, где смотреть цены; мёртвые страницы цен четырёх карт не открываются.
 
-Наполнение 2026-12-08 — `kind`: `station` у `rosneft`, `lukoil`, `tatneft`, `gazprom`, `gazpromneft`, `bashneft`, `teboil`, `surgutneftegaz`; `card` у `irbis`, `opti`, `kondor`, `tpk`, `signal`, `n-1`, `gazoil` (деление карт и сетей требует подтверждения владельцем). `price_page_enabled=false` у `lukoil` — все 65 URL `/{city}/ceny-na-benzin/lukoil` отдают 404; `false` также у `kondor`, `tpk`, `signal`, `gazoil`. Марок АИ-98 и газа в `fuel-types` нет: ни спроса, ни живых URL под них не нашлось, страницы под них не заводим.
+Наполнение 2026-12-08 — `kind`: `station` у `rosneft`, `lukoil`, `tatneft`, `gazprom`, `gazpromneft`, `bashneft`, `teboil`, `surgutneftegaz`; `card` у `irbis`, `opti`, `kondor`, `tpk`, `signal`, `n-1`, `gazoil` (деление карт и сетей требует подтверждения владельцем). Марок АИ-98 и газа в `fuel-types` нет: ни спроса, ни живых URL под них не нашлось, страницы под них не заводим.
 
 ### 2.5 `roads` — трассы
 
@@ -224,7 +225,7 @@
 | `sort` | number |
 | `is_published` | boolean |
 
-Заголовок секции — системный `title`, он же H1 блока. Carousel-секция услуг главной — одна запись `kind=services` с `layout=carousel` и двумя наборами `items` (верхний ряд вправо, нижний влево); данные берутся из `services`, а не дублируются текстом.
+Заголовок секции — системный `title`, он же H1 блока. Carousel-секция услуг главной — одна запись `kind=services` с `layout=carousel` и двумя наборами `items` (верхний ряд вправо, нижний влево); данные берутся из `services`, а не дублируются текстом. Опубликованы все 15 записей (15/15); порядок и состав задаёт `sort`, пустая секция в план главной не попадает (`site/src/lib/home.ts`).
 
 ## 3. Категории блога и план постов
 
@@ -245,7 +246,7 @@
 | 11 | Что делать, если авто сломалось в дороге | помощь на дороге <город> (ВМ, 225 показов) | `blog-chto-delat-esli-avto-slomalos-v-doroge` | инфо (новый) | `/blog/chto-delat-esli-avto-slomalos-v-doroge` | `/{city}/services/tehpomosch` |
 | 12 | Бензин на трассе М-4 «Дон»: где заправиться | наличие бензина на заправках трасса м1 — 3 показа, 2 клика (ВМ) | `road` / `road-blog` | инфо (новый) | `/blog/trassy/m-4` | `/route/m-4` |
 
-Существующий `/blog/evakuator-tyumen-kak-vybrat` сохраняется 1:1, но в перелинковку из услуг не выводится: эвакуатор не входит в перечень услуг проекта.
+Существующий `/blog/evakuator-tyumen-kak-vybrat` сохраняется 1:1, но в перелинковку из услуг не выводится: эвакуатор не входит в перечень услуг проекта. Из 12 постов плана опубликовано 6; адреса остальных остаются в плане, пока материал не готов.
 
 ## 4. SEO-шаблоны по типам страниц
 
@@ -302,25 +303,25 @@
 ## 7. Правила заполнения и приёмки
 
 1. Любая страница с `has_entry_pages=true` без `seo_title` не публикуется — шаблон подставляет значение, но поле остаётся редактируемым.
-2. `seo_noindex=true` обязателен для `service-city` без исполнителей и без цен: пустая страница услуги в городе не должна попадать в sitemap.
+2. `seo_noindex=true` — точечное исключение: ставится, когда страницу нельзя показывать в индексе (нет данных, дубль canonical). Для `service-city` правило ранней итерации «закрывать всё без цен и исполнителей» отменено: у всех 70 записей флаг снят, страницы индексируются.
 3. `description` не дублируется между городами: подставляются город, цена и срок подачи из `service-city`.
 4. Внутренние ссылки на hub обязательны в каждом сателлите (поле `related_*` — не пустое).
-5. Изображения — плейсхолдеры с фиксированными пропорциями (`image`), замена без правок вёрстки.
+5. Изображения — из реестра `site/src/lib/media/assets.ts` (24 файла в `site/public/media`: 23 SVG и `og-default.png`): путь, alt, ширина и высота; выводит `MediaImage`, пропорции держатся до загрузки, замена файла не требует правок вёрстки.
 6. Заголовки из текущего топа не меняем там, где страница уже в топ-10 (см. `avg_position` в `semantic-core.csv`): сначала фиксируем текущий title в CMS, потом улучшаем.
 
 ### Статус наполнения на 2026-12-08
 
-Черновики в CMS: `services` 12, `fuel-types` 4 (`ai92`, `ai95`, `ai100`, `dt`), `fuel-cards` 15, `roads` 29, `faq` 23, `service-city` 70, `home-sections` 15; `cases` — 0 рабочих (в коллекции лежит мусорный черновик `reerfg` от старой заглушки, к публикации не годится), `partners` 0, `reviews` 0. Посты блога — 12 новых черновиков (id 93–104).
+Опубликовано в CMS: `faq` 23, `services` 12, `service-city` 70, `roads` 29, `fuel-cards` 15, `fuel-types` 4 (`ai92`, `ai95`, `ai100`, `dt`), `home-sections` 15 (15/15), `reviews` 12 (демо), `partners` 8 (демо), `cases` 3 (демо). Посты блога — 6 опубликованных из 12 в плане §3. Страницы — 5: `/about`, `/privacy-policy`, `/terms`, `/testimonials`, `/pochemu-neobhodima-predoplata`; ещё две (`glossary`, `knowledge`) остаются черновиками и публичным API не отдаются.
 
-`service-city` — 10 городов: хабы `toplivo` и `tehpomosch`, услуги `avtoelektrik`, `vyezdnoy-master` и `vyezdnoy-shinomontazh` для всех 10, плюс 20 сателлитов на живые URL старого сайта.
+`service-city` — 10 городов: хабы `toplivo` и `tehpomosch`, услуги `avtoelektrik`, `vyezdnoy-master` и `vyezdnoy-shinomontazh` для всех 10, плюс 20 сателлитов на живые URL старого сайта. `seo_noindex` снят у всех 70 записей — страницы «услуга × город» индексируются и входят в sitemap.
 
-Всё в статусе `draft` (`is_published=false`): публикация — отдельный утверждённый шаг, после приёмки владельцем и с `sitemap_rebuild`. `partners`, `cases` и `reviews` не наполняются без реальных данных — выдуманные отзывы, кейсы и партнёры не публикуем.
+Коллекции и страницы опубликованы, публичный read-API отдаёт записи, поэтому листинги, меню городов и sitemap собираются на реальных данных. `reviews`, `partners`, `cases` — демонстрационные наборы: реальные отзывы, партнёры и кейсы ждут данных владельца, выдуманные за реальные не выдаются.
 
 Пустые поля, требующие данных владельца: `price_from`, `duration_minutes`, `response_time_minutes`, `card_price`, `discount_percent`, все `image` / `gallery` / `og_image`.
 
 ## 8. Расхождение: города CMS и URL сайта
 
-CMS хранит справочник городов с url-сегментом `cities` → `cities/<slug>` (адрес API и админки). Включено 10 городов — Москва, Санкт-Петербург, Новосибирск, Екатеринбург, Казань, Нижний Новгород, Челябинск, Красноярск, Самара, Уфа; остальные города справочника лежат выключенными (`enabled=false`), включая Тюмень, Сочи, Пермь, Волгоград, Воронеж, Краснодар, Рязань, Астрахань, Архангельск, то есть города волны 1 включаются, а не заводятся заново. Существующий сайт и весь реестр URL используют `/{city}` (например `/tyumen/chat-voditeley`), и в Вебмастере 297 городов жили именно по этому шаблону.
+CMS хранит справочник городов с url-сегментом `cities` → `cities/<slug>` (адрес API и админки). Включено 278 городов (2026-12-08): 10 городов первой волны — Москва, Санкт-Петербург, Новосибирск, Екатеринбург, Казань, Нижний Новгород, Челябинск, Красноярск, Самара, Уфа — и 268 по решению владельца, включая Тюмень, Сочи, Пермь, Волгоград, Воронеж, Краснодар, Рязань, Астрахань, Архангельск; остальные города справочника лежат выключенными (`enabled=false`). SEO-поля заполнены у 10 городов первой волны, у остальных `has_seo=false` — это волны наполнения. Существующий сайт и весь реестр URL используют `/{city}` (например `/tyumen/chat-voditeley`), и в Вебмастере 297 городов жили именно по этому шаблону.
 
 SEO-поля `title`, `description`, `canonical` и `json_ld` городов в CMS заполнены (`has_seo=true`): canonical — уже на публичный адрес сайта (`https://za-rulem.org/ekaterinburg`), разметка — `AutomotiveBusiness` + `BreadcrumbList`.
 
