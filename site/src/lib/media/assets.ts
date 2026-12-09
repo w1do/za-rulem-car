@@ -25,6 +25,34 @@ export const media = {
     hero: asset('hero-map-locations.svg', 'Водитель выбирает город на карте', 1024, 1024),
     heroBackground: asset('bg-automotive-rows.svg', '', 1440, 900),
   },
+  /**
+   * Фоны секций редизайна. Декоративные: пустой alt, в дерево доступности
+   * не попадают, непрозрачность задаётся в компоненте.
+   */
+  backgrounds: {
+    /** Градиент hero и футера. */
+    footer: asset('bg-blue-light-03.svg', '', 1440, 900),
+    /** Градиент чередующихся секций ниже первого экрана. */
+    sections: asset('bg-blue-light-08.svg', '', 1440, 900),
+    /** Фон тёмной секции «Почему мы». */
+    dark: asset('bg-sky-dark-02.svg', '', 1440, 900),
+    /** Mesh для ленты с заявкой и подписки. */
+    mesh: asset('bg-mesh-04.svg', '', 1440, 900),
+    /** Сетка-«линейка» под заголовками, непрозрачность не выше 0.08. */
+    gridAxes: asset('bg-grid-graph-axes.svg', '', 1440, 900),
+    /** Пунктирная сетка плейсхолдера карты. */
+    gridDashed: asset('bg-grid-dashed.svg', '', 1440, 900),
+    /** Россыпь инструментов, непрозрачность не выше 0.06. */
+    toolsScatter: asset('bg-tools-scatter.svg', '', 1440, 900),
+    /** Точки, непрозрачность не выше 0.08. */
+    polkaDots: asset('bg-polka-dots.svg', '', 20, 20),
+  },
+  /** Декор CTA-блоков и пустых состояний: орбы и плитка. */
+  decor: {
+    orbBooking: asset('decor-orb-booking.svg', '', 400, 400),
+    orbSearch: asset('decor-orb-search.svg', '', 400, 400),
+    tileCalendar: asset('decor-tile-calendar.svg', '', 400, 400),
+  },
   /** Марка сайта: маленькая машина рядом с названием. */
   brand: asset('icon-car.svg', 'Автомобиль', 24, 24),
   /** Пустое состояние: нет заявок, городов или записей. */
@@ -49,10 +77,31 @@ export const media = {
     blog: asset('icon-news.svg', 'Статья блога', 24, 24),
     cta: asset('icon-phone.svg', 'Звонок', 24, 24),
   },
+  /** Иконки набора редизайна из склада ассетов: машины, карта, статусы. */
+  icons: {
+    sedan: asset('icon-car-sedan.svg', 'Седан', 24, 24),
+    suv: asset('icon-car-suv.svg', 'Кроссовер', 24, 24),
+    electricCar: asset('icon-car-electric.svg', 'Электромобиль', 24, 24),
+    towTruck: asset('icon-tow-truck.svg', 'Эвакуатор', 24, 24),
+    mapPin: asset('icon-map-pin-v2.svg', 'Метка на карте', 24, 24),
+    placemarker: asset('icon-placemarker.svg', 'Метка места', 24, 24),
+    batteryEmpty: asset('icon-battery-empty.svg', 'Разряженный аккумулятор', 24, 24),
+    snowflake: asset('icon-snowflake.svg', 'Снежинка', 24, 24),
+    shieldCheck: asset('icon-shield-check.svg', 'Гарантия', 24, 24),
+    arrowUpRight: asset('icon-arrow-up-right.svg', 'Переход по ссылке', 24, 24),
+    play: asset('icon-play.svg', 'Смотреть видео', 24, 24),
+    road: asset('icon-road-solid.svg', 'Трасса', 24, 24),
+    clock: asset('icon-clock.svg', 'Время работы', 24, 24),
+    userCheck: asset('icon-user-check.svg', 'Проверенный водитель', 24, 24),
+  },
   illustrations: {
     mapNavigation: asset('ill-map-navigation.svg', 'Навигатор с заявками на карте', 1024, 1024),
     mapPin: asset('ill-map-pin.svg', 'Метка заявки на карте города', 40, 40),
     partnership: asset('ill-partnership.svg', 'Водитель и клиент договариваются о поездке', 40, 40),
+    phoneNavigation: asset('ill-phone-navigation.svg', 'Телефон с маршрутом на карте', 1024, 1024),
+    userLocation: asset('ill-user-location.svg', 'Точка пользователя на карте', 40, 40),
+    globeMap: asset('ill-globe-map.svg', 'Карта мира с метками городов', 1024, 1024),
+    electricCar: asset('ill-electric-car.svg', 'Электромобиль на зарядке', 1024, 1024),
   },
 } as const;
 
