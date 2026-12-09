@@ -151,17 +151,40 @@ export interface ArticleJsonLdInput {
   readonly datePublished: string | null;
 }
 
-/** Статья блога, когда CMS не отдала готовую разметку в `seo.json_ld`. */
+/**
+ * Статья блога, когда CMS не отдала готовую разметку в `seo.json_ld`.
+ * Тип `BlogPosting` — требование навыка постинга; билдер используется только постами.
+ */
 export function articleJsonLd(input: ArticleJsonLdInput): JsonLdObject {
   const schema: JsonLdObject = {
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    '@type': 'BlogPosting',
     headline: input.headline,
     url: input.url,
   };
   if (input.description !== null) schema['description'] = input.description;
   if (input.datePublished !== null) schema['datePublished'] = input.datePublished;
   return schema;
+}
+
+/**
+ * Разметка поста блога: CMS может отдать `seo.json_ld` с типом `Article`,
+ * а навык постинга требует `BlogPosting`. Меняем только тип самого объекта,
+ * вложенные узлы (`FAQPage`, `BreadcrumbList`, ответы) остаются как есть.
+ */
+export function blogPostJsonLd(schema: JsonLdObject): JsonLdObject {
+  return withBlogPostingType(schema) as JsonLdObject;
+}
+
+function withBlogPostingType(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map((item) => withBlogPostingType(item));
+  if (typeof value !== 'object' || value === null) return value;
+  const record = value as Record<string, unknown>;
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(record)) {
+    result[key] = key === '@type' && item === 'Article' ? 'BlogPosting' : withBlogPostingType(item);
+  }
+  return result;
 }
 
 /** В разметке остался хоть один объект схемы (не пустой `@graph`). */

@@ -8,7 +8,7 @@ import { sessionTokenFrom } from '@/lib/api/server';
 import { getCmsClient } from '@/lib/cms';
 import { loadMenuContent } from '@/lib/cms/content';
 import type { MenuContent } from '@/lib/cms/content';
-import { buildCityLinks, buildFooterMenu, buildMegaMenu } from '@/lib/navigation';
+import { buildCityLinks, buildFooterMenu, buildMegaMenu, buildMenuPromo } from '@/lib/navigation';
 import type { MenuLink } from '@/lib/navigation';
 import type { JsonLdObject } from '@/lib/seo';
 import { SITE_NAME } from '@/lib/seo';
@@ -40,7 +40,7 @@ const {
   preloadImages = [],
 } = Astro.props;
 
-const emptyMenu: MenuContent = { services: [], fuelTypes: [], fuelCards: [], cities: [] };
+const emptyMenu: MenuContent = { services: [], fuelTypes: [], fuelCards: [], cities: [], posts: [], categories: [] };
 let menuContent: MenuContent = emptyMenu;
 try {
   menuContent = await loadMenuContent(getCmsClient());
@@ -48,7 +48,10 @@ try {
   console.warn('[site] меню без данных CMS:', error instanceof Error ? error.message : error);
 }
 
-const menu = buildMegaMenu(menuContent);
+// Город приходит из middleware (URL или cookie `zr_city`), а не из клиентского хранилища.
+const city = Astro.locals.city;
+const menu = buildMegaMenu(menuContent, city?.slug ?? null);
+const promo = buildMenuPromo(menuContent.posts, menuContent.categories);
 const footerMenu = buildFooterMenu(menuContent);
 const cityLinks = buildCityLinks(menuContent);
 const signedIn = sessionTokenFrom(Astro.cookies) !== null;
@@ -84,7 +87,7 @@ const account: MenuLink = { href: accountHref(signedIn), label: signedIn ? 'Ка
   </head>
   <body>
     <a class="skip-link" href="#main">К содержимому</a>
-    <Header siteName={SITE_NAME} groups={menu} cities={cityLinks} account={account} />
+    <Header siteName={SITE_NAME} groups={menu} cities={cityLinks} account={account} city={city} promo={promo} />
     <main id="main">
       <slot />
     </main>

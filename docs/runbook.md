@@ -20,7 +20,7 @@ open http://localhost:8000/api/docs
 Если порты заняты, поднимите стек на свободных:
 `POSTGRES_HOST_PORT=55432 API_HOST_PORT=8100 WEB_HOST_PORT=8090 SITE_HOST_PORT=4390 docker compose up -d --build`.
 
-Сервис `site` в compose передаёт только `CMS_BASE_URL`/`CMS_API_KEY` (из `W1DO_*`), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`; для каталога, заявок и кабинетов добавьте в compose `API_BASE_URL` и `W1DO_BASE_URL`/`W1DO_API_KEY` (см. §3) — без них сайт отдаёт страницы, а каталог и формы показывают «сервис не подключён».
+Сервис `site` в compose передаёт только `CMS_BASE_URL`/`CMS_API_KEY` (из `W1DO_*`), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`, `SITE_MARKDOWN_AUTOLINK`; для каталога, заявок и кабинетов добавьте в compose `API_BASE_URL` и `W1DO_BASE_URL`/`W1DO_API_KEY` (см. §3) — без них сайт отдаёт страницы, а каталог и формы показывают «сервис не подключён».
 
 ## 2. Локально без Docker
 
@@ -49,6 +49,7 @@ uv run uvicorn app.main:app --reload --port 8000
 | `API_SESSION_COOKIE` | имя httpOnly-cookie сессии (`zr_session`) |
 | `SITE_URL` | публичный адрес для canonical, OG и sitemap, по умолчанию `https://za-rulem.org` |
 | `SITE_NOINDEX` | `true` — все страницы `noindex,nofollow`, `Disallow` в robots.txt (тестовый хост) |
+| `SITE_MARKDOWN_AUTOLINK` | `1` — включить на проде страховку рендера: голые внутренние пути в текстах CMS оборачиваются в ссылки; включать только при нуле замечаний `npm run check:cms` |
 | `W1DO_BASE_URL`, `W1DO_API_KEY` | платформа приёма заявок: `POST ${W1DO_BASE_URL}/api/v1/leads`, ключ `X-Api-Key`; пусто — `/api/leads` отвечает `503 leads_unavailable` |
 | `LEGACY_API_ORIGIN` | старый `api.za-rulem.org` для чата; пусто — чат-заглушка |
 | `HOST`, `PORT` | адрес и порт standalone-сервера; в compose `0.0.0.0:4321` |
@@ -76,7 +77,7 @@ HOST=127.0.0.1 PORT=4390 npm run preview
 curl -sI http://127.0.0.1:4390/ | head -1
 ```
 
-Проверки сайта: `npm run check` (Astro + TypeScript), `npm run lint`, `npm run test` (309 тестов в 37 файлах), `npm run build`; `npm run check:cms` проверяет text-slug связи CMS и требует `CMS_BASE_URL` и `CMS_API_KEY`. То же в CI — джоб `check:site` (`.gitlab-ci.yml`), `check:cms` там выполняется только при заданных переменных.
+Проверки сайта: `npm run check` (Astro + TypeScript), `npm run lint`, `npm run test` (490 тестов в 48 файлах), `npm run build`; `npm run check:cms` проверяет text-slug связи CMS, голые внутренние пути в текстах (нужны markdown-ссылки с анкором) и коллизии слагов постов `trassy` с трассами, требует `CMS_BASE_URL` и `CMS_API_KEY`. То же в CI — джоб `check:site` (`.gitlab-ci.yml`), `check:cms` там выполняется только при заданных переменных.
 
 ## 4. Миграции и начальные данные
 

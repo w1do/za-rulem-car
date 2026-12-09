@@ -6,7 +6,8 @@
  * шаблоны, у которых признак раньше был размазан между страницей и картой.
  */
 import type { FuelCardEntry, FuelTypeEntry, RoadEntry } from './cms/collections';
-import type { City, Page, Post } from './cms/types';
+import type { Category, City, Page, Post } from './cms/types';
+import { isBlogCategoryPage } from './blog';
 import { readBoolean } from './cms/values';
 import { isFuelBrandCityIndexable } from './fuel';
 import legacyRegistry from './legacy-registry.json';
@@ -124,6 +125,14 @@ export function isRoadPageIndexable(road: RoadEntry): boolean {
 /** `/blog/{slug}` — статья: флаг индексации CMS и robots записи. */
 export function isBlogPostIndexable(post: Post): boolean {
   return post.is_index && !hasNoindexRobots(post.seo?.robots);
+}
+
+/**
+ * `/blog/{category}` — страница рубрики: флаг индексации и robots категории.
+ * Рубрика `trassy` страницы-листинга не имеет — её посты живут на страницах трасс.
+ */
+export function isBlogCategoryIndexable(category: Category): boolean {
+  return isBlogCategoryPage(category) && category.is_index && !hasNoindexRobots(category.seo?.robots);
 }
 
 /** `/blog/trassy/{road}` — наличие топлива на трассе: и статья, и запись трассы. */

@@ -24,6 +24,7 @@ import {
 } from './content';
 import { getCmsClient } from './index';
 import type { Category, City, CursorMeta, Envelope, Post } from './types';
+import { isBlogCategoryPage, isPostInCategory } from '../blog';
 
 /**
  * Данные страниц — опубликованный срез CMS. Черновики публичный API не отдаёт,
@@ -159,6 +160,44 @@ export function loadBlogEntryData(slug: string): Promise<BlogEntryData> {
       return { post, categories };
     },
     { post: null, categories: [] },
+  );
+}
+
+export interface BlogSegmentData {
+  readonly categories: readonly Category[];
+  /** Сегмент совпал с рубрикой, у которой есть страница-листинг. */
+  readonly category: Category | null;
+  /** Пост по слагу; читается только когда сегмент не рубрика. */
+  readonly post: Post | null;
+  /** Посты рубрики для листинга. */
+  readonly posts: readonly Post[];
+}
+
+/**
+ * `/blog/{segment}`: сначала известная рубрика, затем пост. CMS фильтрует
+ * посты по категории сама, но принадлежность проверяем и здесь: листинг
+ * не должен показывать чужой пост, если фильтр не сработал.
+ */
+export function loadBlogSegmentData(segment: string): Promise<BlogSegmentData> {
+  return loadPageData<BlogSegmentData>(
+    'блог',
+    async (client) => {
+      const categories = await client.categories();
+      const category =
+        categories.find((entry) => entry.slug === segment && isBlogCategoryPage(entry)) ?? null;
+      if (category === null) {
+        const post = await client.post(segment).catch(() => null);
+        return { categories, category: null, post, posts: [] };
+      }
+      const posts = await client.posts({ category: category.id });
+      return {
+        categories,
+        category,
+        post: null,
+        posts: posts.data.filter((post) => isPostInCategory(post, category)),
+      };
+    },
+    { categories: [], category: null, post: null, posts: [] },
   );
 }
 

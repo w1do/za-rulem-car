@@ -12,12 +12,19 @@ import type {
   ServiceCityEntry,
   ServiceEntry,
 } from '../src/lib/cms/collections';
-import type { City, Post } from '../src/lib/cms/types';
-import { collectBrokenLinks, formatBrokenLinks } from '../src/lib/integrity';
+import type { City, Page, Post } from '../src/lib/cms/types';
+import {
+  collectBarePaths,
+  collectBrokenLinks,
+  collectTrassyRoadCollisions,
+  formatBarePaths,
+  formatBrokenLinks,
+} from '../src/lib/integrity';
 import type { IntegrityData } from '../src/lib/integrity';
 import { isCmsError } from '../src/lib/cms/errors';
 import { citySlugIndex } from '../src/lib/cities';
 import { mergeStaticCities } from '../src/lib/cities-static';
+import { CMS_PAGE_SLUGS } from '../src/lib/routes';
 
 // Локальный запуск: переменные можно держать в site/.env, в CI они приходят из окружения.
 try {
@@ -66,6 +73,12 @@ try {
     client.posts(),
   ]);
 
+  // Информационные страницы: списка публичный API не отдаёт, читаем известные слаги.
+  const pages = (
+    await Promise.all(CMS_PAGE_SLUGS.map((slug) => client.page(slug).catch(() => null)))
+  ).filter((page): page is Page => page !== null);
+  const categories = await client.categories();
+
   const data: IntegrityData = {
     services,
     serviceCity,
@@ -78,6 +91,7 @@ try {
     homeSections,
     cities: mergeStaticCities(cities as readonly City[]),
     posts: posts.data as readonly Post[],
+    pages,
   };
 
   // Обратный резолв города должен быть однозначным: два CMS-slug-а на один
@@ -85,6 +99,8 @@ try {
   citySlugIndex((cities as readonly City[]).map((city) => city.slug));
 
   const broken = collectBrokenLinks(data);
+  const bare = collectBarePaths(data);
+  const collisions = collectTrassyRoadCollisions(data.posts, roads, categories);
   const summary = [
     `services ${services.length}`,
     `service-city ${serviceCity.length}`,
@@ -96,14 +112,26 @@ try {
     `reviews ${reviews.length}`,
     `home-sections ${homeSections.length}`,
     `cities ${data.cities.length}`,
+    `pages ${pages.length}`,
     `posts ${posts.data.length}`,
   ].join(', ');
 
   if (broken.length > 0) {
     console.error(`Битых text-slug связей: ${broken.length}`);
     console.error(formatBrokenLinks(broken));
-    process.exit(1);
   }
+
+  if (collisions.length > 0) {
+    console.error(`Коллизий слагов постов и трасс: ${collisions.length}`);
+    console.error(formatBrokenLinks(collisions));
+  }
+
+  if (bare.length > 0) {
+    console.error(`Голых внутренних путей в текстах: ${bare.length}`);
+    console.error(formatBarePaths(bare));
+  }
+
+  if (broken.length > 0 || collisions.length > 0 || bare.length > 0) process.exit(1);
 
   console.log(`Связи коллекций целы: ${summary}`);
 } catch (error) {

@@ -2,13 +2,12 @@
 import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
-import Icon from '@/components/ui/Icon.astro';
 import MonoLabel from '@/components/ui/MonoLabel.astro';
 import RulerDivider from '@/components/ui/RulerDivider.astro';
+import BlogList from '@/components/pages/BlogList.astro';
 import { readSlugList, readText } from '@/lib/cms/values';
 import { orderBySlugs } from '@/lib/home';
-import { blogPostPath, trassyCategoryIds } from '@/lib/blog';
-import { formatDate } from '@/lib/format';
+import { blogCardItem } from '@/lib/blog';
 import { routes } from '@/lib/routes';
 import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
@@ -22,13 +21,12 @@ const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance:
 const lead = rest.length > 0 ? first : '';
 const tail = rest.length > 0 ? rest.join(' ') : first;
 const gap = lead === '' ? '' : ' ';
-const trassyIds = trassyCategoryIds(content.categories);
 // Порядок статей задаёт `items` секции; статьи вне списка идут следом,
 // чтобы блок не пустовал из-за несовпадения slug-ов.
 const ordered = orderBySlugs(readSlugList(section.values.items), content.posts, (post) => post.slug);
 const posts = ordered.slice(0, 6);
-const categoryTitles = new Map(content.categories.map((category) => [category.id, category.name]));
-const categoryOf = (id: number | null): string | null => (id === null ? null : (categoryTitles.get(id) ?? null));
+// Карточки главной и листинга — один компонент и один тип данных.
+const items = posts.map((post) => blogCardItem(post, content.categories));
 ---
 
 {
@@ -48,40 +46,7 @@ const categoryOf = (id: number | null): string | null => (id === null ? null : (
             ) : null}
             {subtitle !== null ? <p class="blog-block__subtitle">{subtitle}</p> : null}
           </header>
-          <ul class="blog">
-            {posts.map((post) => {
-              const category = categoryOf(post.primary_category_id);
-              const date = formatDate(post.published_at);
-              return (
-                <li class="blog__item">
-                  <a class="blog__link" href={blogPostPath(post, trassyIds)}>
-                    {post.cover !== null ? (
-                      <img
-                        class="blog__cover"
-                        src={post.cover.url}
-                        alt={post.cover.alt ?? ''}
-                        width={640}
-                        height={360}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : null}
-                    <span class="blog__body">
-                      <span class="blog__meta">
-                        {category !== null ? <span class="blog__category">{category}</span> : null}
-                        {date !== null ? <span class="blog__date">{date}</span> : null}
-                        <span class="blog__arrow" aria-hidden="true">
-                          <Icon name="arrow-up-right" size={16} />
-                        </span>
-                      </span>
-                      <h3 class="blog__title">{post.title}</h3>
-                      {post.seo?.description ? <span class="blog__text">{post.seo.description}</span> : null}
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <BlogList items={items} />
           <div class="blog-block__more">
             <Button href={routes.blog()} variant="arrow">Все статьи блога</Button>
           </div>
@@ -127,100 +92,6 @@ const categoryOf = (id: number | null): string | null => (id === null ? null : (
     max-inline-size: 62ch;
     color: var(--color-muted);
     font-size: var(--font-size-lead);
-  }
-
-  .blog {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: var(--space-4);
-  }
-
-  .blog__item {
-    display: flex;
-  }
-
-  .blog__link {
-    display: grid;
-    align-content: start;
-    inline-size: 100%;
-    overflow: hidden;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    transition: border-color var(--transition);
-  }
-
-  /* Наведение — обводка акцентом, без тени и сдвига карточки */
-  .blog__link:hover {
-    border-color: var(--color-accent);
-    color: inherit;
-  }
-
-  .blog__cover {
-    inline-size: 100%;
-    block-size: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    background: var(--color-surface-muted);
-  }
-
-  .blog__body {
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-5);
-  }
-
-  .blog__meta {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-inline-size: 0;
-  }
-
-  /* Рубрика — таблетка моно-капсом, как теги карточек услуг в референсе */
-  .blog__category {
-    overflow: hidden;
-    padding: 4px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
-    color: var(--color-text-soft);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-mono-sm);
-    font-weight: 500;
-    letter-spacing: var(--letter-spacing-mono);
-    line-height: 1.4;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .blog__date {
-    color: var(--color-text-soft);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-mono-sm);
-    letter-spacing: var(--letter-spacing-mono);
-    line-height: 1.4;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .blog__arrow {
-    display: inline-flex;
-    margin-inline-start: auto;
-    color: var(--color-accent);
-  }
-
-  .blog__title {
-    font-size: var(--font-size-h3);
-  }
-
-  .blog__text {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    color: var(--color-muted);
-    font-size: 15px;
   }
 
   .blog-block__more {

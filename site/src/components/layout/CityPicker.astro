@@ -1,31 +1,44 @@
 ---
 import Icon from '@/components/ui/Icon.astro';
+import type { CityContext } from '@/lib/city-context';
 import type { MenuLink } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
 export interface Props {
   /** Города из справочника CMS; пусто — выбор города не показываем. */
   cities: readonly MenuLink[];
+  /** Текущий город: подпись в шапке и отметка в списке. */
+  city: CityContext | null;
 }
 
-const { cities } = Astro.props;
+const { cities, city = null } = Astro.props;
+const currentHref = city === null ? null : routes.city(city.slug);
+/** Текущий город может не попасть в первые десять по населению — показываем его всегда. */
+const items: readonly MenuLink[] =
+  city !== null && currentHref !== null && !cities.some((item) => item.href === currentHref)
+    ? [{ href: currentHref, label: city.name }, ...cities]
+    : cities;
 ---
 
 {
-  cities.length > 0 ? (
+  items.length > 0 ? (
     <details class="city-picker">
       <summary class="city-picker__trigger">
         <Icon name="map-pin" size={18} />
-        <span class="city-picker__label">Город</span>
+        <span class="city-picker__label">{city?.name ?? 'Город'}</span>
         <Icon name="chevron-down" size={14} class="city-picker__caret" />
       </summary>
       <div class="city-picker__panel">
         <p class="city-picker__title">Выберите город</p>
         <ul class="city-picker__list">
-          {cities.map((city) => (
+          {items.map((item) => (
             <li>
-              <a class="city-picker__link" href={city.href}>
-                {city.label}
+              <a
+                class="city-picker__link"
+                href={item.href}
+                aria-current={item.href === currentHref ? 'page' : undefined}
+              >
+                {item.label}
               </a>
             </li>
           ))}
@@ -144,6 +157,12 @@ const { cities } = Astro.props;
   .city-picker__link:hover {
     background: var(--color-accent-soft);
     color: var(--color-accent-dark);
+  }
+
+  .city-picker__link[aria-current='page'] {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-weight: 600;
   }
 
   .city-picker__all {

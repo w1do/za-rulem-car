@@ -7,7 +7,7 @@ import Prose from '@/components/pages/Prose.astro';
 import ReviewList from '@/components/pages/ReviewList.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Button from '@/components/ui/Button.astro';
-import { blogPostPath, trassyCategoryIds } from '@/lib/blog';
+import { blogPostPath } from '@/lib/blog';
 import {
   findCityByPublicSlug,
   isServiceCityIndexable,
@@ -119,13 +119,12 @@ for (const citySlug of serviceNeighbourCities(data.cities, data.serviceCity, ser
 
 const cityReviews = cityReviewItems(data.reviews, data.services, publicSlug);
 
-const trassyIds = trassyCategoryIds(data.categories);
 const relatedItems: LinkItem[] = [];
 for (const postSlug of readSlugList(service.values.related_articles)) {
   const post = data.posts.find((item) => item.slug === postSlug);
   if (post === undefined) continue;
   relatedItems.push({
-    href: blogPostPath(post, trassyIds),
+    href: blogPostPath(post, data.categories),
     label: readText(post.title) ?? post.slug,
     note: readText(post.seo?.description),
   });

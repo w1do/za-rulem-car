@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { makeCity, makeEntry, makePost } from './fixtures/cms';
+import { makeCategory, makeCity, makeEntry, makePost } from './fixtures/cms';
 import { formatRoadCode } from '../src/lib/roads';
 import {
+  blogCategoryPageMeta,
   blogPostPageMeta,
   cityPageMeta,
   cityServicesPageMeta,
@@ -138,6 +139,33 @@ describe('метатеги статьи', () => {
       h1: 'Как прикурить',
     });
     expect(blogPostPageMeta(makePost('kak', 'Как прикурить')).title).toBe('Как прикурить — За рулём');
+  });
+});
+
+describe('метатеги рубрики блога', () => {
+  it('берёт title и description из модели страницы рубрики', () => {
+    const category = makeCategory(22, 'akb', 'Аккумулятор и мороз');
+    const seo = {
+      title: 'Аккумулятор и мороз: статьи',
+      description: 'Как запустить машину в мороз и не убить аккумулятор.',
+      canonical: null,
+      robots: null,
+      og_title: null,
+      og_description: null,
+      og_image: null,
+    };
+    expect(blogCategoryPageMeta({ ...category, seo })).toEqual({
+      title: 'Аккумулятор и мороз: статьи',
+      description: 'Как запустить машину в мороз и не убить аккумулятор.',
+      h1: 'Аккумулятор и мороз',
+    });
+  });
+
+  it('без SEO рубрики строит шаблон с её названием', () => {
+    const meta = blogCategoryPageMeta(makeCategory(20, 'toplivo', 'Топливо'));
+    expect(meta.h1).toBe('Топливо');
+    expect(meta.title).toContain('Топливо');
+    expect(meta.description).toContain('Топливо');
   });
 });
 

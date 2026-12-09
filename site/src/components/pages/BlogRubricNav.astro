@@ -1,0 +1,64 @@
+---
+import { isBlogCategoryPage } from '@/lib/blog';
+import type { Category } from '@/lib/cms/types';
+import { routes } from '@/lib/routes';
+
+export interface Props {
+  categories: readonly Category[];
+  /** Слаг открытой рубрики; `null` — общий листинг блога. */
+  current?: string | null;
+}
+
+const { categories, current = null } = Astro.props;
+// Рубрика `trassy` страницы-листинга не имеет: её посты открываются страницами трасс.
+const rubrics = categories.filter(isBlogCategoryPage);
+---
+
+{
+  rubrics.length > 0 ? (
+    <nav class="blog-rubrics" aria-label="Рубрики блога">
+      <a class="blog-rubrics__item" href={routes.blog()} aria-current={current === null ? 'page' : undefined}>
+        Все статьи
+      </a>
+      {rubrics.map((category) => (
+        <a
+          class="blog-rubrics__item"
+          href={routes.blogCategory(category.slug)}
+          aria-current={category.slug === current ? 'page' : undefined}
+        >
+          {category.name}
+        </a>
+      ))}
+    </nav>
+  ) : null
+}
+
+<style>
+  .blog-rubrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .blog-rubrics__item {
+    padding: 6px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .blog-rubrics__item:hover {
+    border-color: var(--color-accent);
+  }
+
+  .blog-rubrics__item[aria-current='page'] {
+    background: var(--color-surface);
+    border-color: var(--color-accent);
+    color: var(--color-text);
+  }
+</style>

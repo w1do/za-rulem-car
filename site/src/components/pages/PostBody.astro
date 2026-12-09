@@ -1,4 +1,5 @@
 ---
+import { BLOG_COVER_HEIGHT, BLOG_COVER_WIDTH } from '@/lib/blog';
 import type { Post } from '@/lib/cms/types';
 import { renderMarkdown } from '@/lib/markdown';
 import Prose from './Prose.astro';
@@ -10,8 +11,22 @@ export interface Props {
 
 const { post, extraMarkdown = null } = Astro.props;
 const extra = renderMarkdown(extraMarkdown);
+const coverWidth = post.cover?.width ?? BLOG_COVER_WIDTH;
+const coverHeight = post.cover?.height ?? BLOG_COVER_HEIGHT;
 ---
 
+{
+  post.cover !== null ? (
+    <img
+      class="post-cover"
+      src={post.cover.url}
+      alt={post.cover.alt ?? ''}
+      width={coverWidth}
+      height={coverHeight}
+      decoding="async"
+    />
+  ) : null
+}
 {
   post.blocks.map((block) => (
     <section class="post-block">
@@ -24,6 +39,15 @@ const extra = renderMarkdown(extraMarkdown);
 <Prose html={extra} />
 
 <style>
+  .post-cover {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-muted);
+  }
+
   .post-block {
     display: grid;
     gap: var(--space-3);

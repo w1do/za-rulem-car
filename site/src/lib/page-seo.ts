@@ -11,7 +11,7 @@ import type {
   ServiceGroup,
 } from './cms/collections';
 import { cityLabel, postTitle } from './cms/content';
-import type { City, Post } from './cms/types';
+import type { Category, City, Post } from './cms/types';
 import { readMoneyMinor, readNumber, readText } from './cms/values';
 import { formatMoneyMinor, formatRublesPrefix } from './format';
 import { roadCode, roadLabel } from './roads';
@@ -260,6 +260,18 @@ export function blogPageMeta(): PageMeta {
     description:
       'Статьи о топливе, ценах на бензин, помощи на дороге и трассах: инструкции и разборы для водителей.',
     h1: 'Блог о топливе и помощи на дороге',
+  };
+}
+
+/** `/blog/{category}` — страница рубрики: title и description из модели страницы. */
+export function blogCategoryPageMeta(category: Category): PageMeta {
+  const name = readText(category.name) ?? category.slug;
+  return {
+    title: readText(category.seo?.title) ?? `${name} — статьи блога «За рулём»`,
+    description:
+      readText(category.seo?.description) ??
+      `Статьи рубрики «${name}»: инструкции, разборы и советы для водителей — что делать в дороге и как не переплатить.`,
+    h1: name,
   };
 }
 

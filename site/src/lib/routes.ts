@@ -144,18 +144,42 @@ export function blog(): string {
   return '/blog';
 }
 
+/** Сегмент раздела трасс в блоге: `trassy` — не рубрика-листинг, а страницы трасс. */
+export const TRASSY_ROUTE_SEGMENT = 'trassy';
+
 /** `/blog/{slug}` — статья; исключение `trassy` живёт в `blogRoad`. */
 export function blogPost(postSlug: string): string {
   const value = slug(postSlug, 'статьи');
-  if (value === 'trassy') {
+  if (value === TRASSY_ROUTE_SEGMENT) {
     throw new RouteError('Статья «trassy» — не страница блога: используйте blogRoad(road)');
   }
   return `${blog()}/${value}`;
 }
 
+/** `/blog/{category}` — листинг рубрики блога. */
+export function blogCategory(categorySlug: string): string {
+  return `${blog()}/${slug(categorySlug, 'рубрики блога')}`;
+}
+
+/**
+ * `/blog/{category}/{slug}` — статья под своей рубрикой. Рубрика `trassy`
+ * живёт на страницах трасс, поэтому адрес отсюда не строится.
+ */
+export function blogCategoryPost(categorySlug: string, postSlug: string): string {
+  const category = slug(categorySlug, 'рубрики блога');
+  if (category === TRASSY_ROUTE_SEGMENT) {
+    throw new RouteError('Рубрика «trassy» живёт на страницах трасс: используйте blogRoad(road)');
+  }
+  const post = slug(postSlug, 'статьи');
+  if (post === TRASSY_ROUTE_SEGMENT) {
+    throw new RouteError('Статья «trassy» — не страница блога: используйте blogRoad(road)');
+  }
+  return `${blogCategory(category)}/${post}`;
+}
+
 /** `/blog/trassy/{road}` — наличие топлива на трассе. */
 export function blogRoad(road: string): string {
-  return `${blog()}/trassy/${slug(road, 'трассы')}`;
+  return `${blog()}/${TRASSY_ROUTE_SEGMENT}/${slug(road, 'трассы')}`;
 }
 
 export function voprosy(): string {
@@ -359,6 +383,8 @@ export const routes = {
   route,
   blog,
   blogPost,
+  blogCategory,
+  blogCategoryPost,
   blogRoad,
   voprosy,
   voprosyEntry,

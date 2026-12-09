@@ -12,6 +12,8 @@ export interface RenderOptions {
   readonly params?: Readonly<Record<string, string>>;
   readonly apiBaseUrl?: string;
   readonly cmsBaseUrl?: string;
+  /** `Astro.locals`: в контейнере middleware не выполняется, город приходит отсюда. */
+  readonly locals?: Record<string, unknown>;
 }
 
 /** Рендер SSR-страницы в Astro-контейнере с подменённым fetch (без сети). */
@@ -32,10 +34,12 @@ export async function renderPage(
   const container = await AstroContainer.create();
   container.addServerRenderer({ renderer: reactRenderer });
   const headers = options.cookie === undefined ? undefined : { cookie: options.cookie };
-  return container.renderToString(Component, {
+  const renderOptions = {
     request: new Request(options.url, headers === undefined ? undefined : { headers }),
     ...(options.params === undefined ? {} : { params: options.params }),
-  });
+    ...(options.locals === undefined ? {} : { locals: options.locals }),
+  } as unknown as Parameters<typeof container.renderToString>[1];
+  return container.renderToString(Component, renderOptions);
 }
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {

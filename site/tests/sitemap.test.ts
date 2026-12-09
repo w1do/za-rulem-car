@@ -65,8 +65,9 @@ function content(): SiteContent {
     ],
     categories: [makeCategory(20, 'toplivo'), makeCategory(23, 'trassy')],
     posts: [
-      makePost('kak-prikurit-avtomobil', 'Как прикурить автомобиль'),
+      makePost('kak-prikurit-avtomobil', 'Как прикурить автомобиль', { categories: [20] }),
       makePost('m-4', 'Бензин на трассе М-4', { categories: [23] }),
+      makePost('pochemu-ne-zavoditsya', 'Почему не заводится'),
     ],
   };
 }
@@ -106,7 +107,9 @@ describe('sitemap из опубликованных данных CMS', () => {
         `${SITE_URL}/voprosy/dostavka-topliva`,
         `${SITE_URL}/partners/partner-1`,
         `${SITE_URL}/cases/case-1`,
-        `${SITE_URL}/blog/kak-prikurit-avtomobil`,
+        `${SITE_URL}/blog/toplivo`,
+        `${SITE_URL}/blog/toplivo/kak-prikurit-avtomobil`,
+        `${SITE_URL}/blog/pochemu-ne-zavoditsya`,
         `${SITE_URL}/blog/trassy/m-4`,
       ]),
     );
@@ -164,6 +167,12 @@ describe('sitemap из опубликованных данных CMS', () => {
     expect(locations).not.toContain(`${SITE_URL}/moscow/ceny-na-benzin/ai92`);
     expect(locations).not.toContain(`${SITE_URL}/blog/m-4`);
     expect(locations).not.toContain(`${SITE_URL}/moscow/services/toplivo/podvoz-benzina`);
+  });
+
+  it('старые плоские адреса статей в карту не попадают', () => {
+    expect(locations).not.toContain(`${SITE_URL}/blog/kak-prikurit-avtomobil`);
+    // У рубрики trassy страницы-листинга нет: её посты идут страницами трасс.
+    expect(locations).not.toContain(`${SITE_URL}/blog/trassy`);
   });
 
   it('не дублирует адреса', () => {

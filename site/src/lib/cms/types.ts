@@ -7,6 +7,8 @@ export interface ImageValue {
   readonly id: number;
   readonly url: string;
   readonly alt?: string | null;
+  readonly width?: number | null;
+  readonly height?: number | null;
 }
 
 export interface SeoFields {

@@ -48,6 +48,14 @@
     "updatedAt": "2026-12-08T19:22:53.387Z"
   },
   {
+    "relativePath": "site/src/lib/api/client.ts",
+    "summary": "Типизированный клиент FastAPI маркетплейса: каталог, заявки, magic-link, кабинеты, разбор конверта ошибок 401/402/403/409/422/429.",
+    "role": "module",
+    "contentHash": "d7482f08d12ceb366613854d6c2487f0b82505da2cf7abdbb5e3bd8fae866b2e",
+    "author": "agent",
+    "updatedAt": "2026-12-09T06:05:39.422Z"
+  },
+  {
     "relativePath": "site/src/lib/cities-static.ts",
     "summary": "17 городов, которых нет в CMS (16 Крыма + Щёлкино): записи в форме City и mergeStaticCities — CMS главнее, дубль по публичному slug отбрасывается.",
     "role": "module",
@@ -70,6 +78,14 @@
     "contentHash": "cd3f948f9dc7670e958e672d7d1f6c9bfa3ce7a64f79ee072f5175d55e305763",
     "author": "agent",
     "updatedAt": "2026-12-08T19:02:44.046Z"
+  },
+  {
+    "relativePath": "site/src/lib/indexability.ts",
+    "summary": "Единый источник правды по индексируемости: предикаты для всех шаблонов + metaRobots; sitemap строится только через них (реестр + CMS, noindex вне карты).",
+    "role": "module",
+    "contentHash": "d8d25ec4f1dc39a02651f8dcbfc16b3db1b054ac2e95384739df4e75d397c2b9",
+    "author": "agent",
+    "updatedAt": "2026-12-09T06:05:39.388Z"
   },
   {
     "relativePath": "site/src/lib/media/assets.ts",

@@ -7,12 +7,13 @@
 ## 1. Общие соглашения
 
 - У коллекции есть системные свойства: `slug` (латиница, дефисы), `url_segment` (сегмент публичного URL) и `has_entry_pages` (включена ли генерация страниц из записей).
-- Публичные URL строятся по существующим шаблонам сайта (`docs/seo/url-patterns.md`, 47 шаблонов), а не по `url_segment` CMS — исключение одно: города (см. §8).
+- Публичные URL строятся по существующим шаблонам сайта (`docs/seo/url-patterns.md`, 47 шаблонов), а не по `url_segment` CMS; исключения — города (см. §8) и статьи блога: их адрес рубричный, `/blog/{рубрика}/{slug}` (§3).
 - Форма URL — без завершающего слэша (проверено HEAD-запросами, `docs/seo/url-patterns.md` §3); корень сайта — `/`. Шаблоны ниже записаны сразу в этой форме, запросы со слэшем на конце отдают 301 на форму без слэша.
 - Слаг коллекции в CMS — только латиница, цифры и дефис (`service-city`, `fuel-types`, `fuel-cards`, `home-sections`), подчёркиваний и точек нет.
 - Полевые типы: `text`, `textarea`, `rich_text`, `number`, `money`, `boolean`, `date`, `select`, `image`, `gallery`, `file`, `link`, `color`.
 - Тип `link` в CMS — строка URL (сайт партнёра, внешняя карта), а не связь с коллекцией. Связи между коллекциями хранятся в полях `text` со `slug` записи, несколько — через запятую: `services.faq_refs`, `services.related_articles`, `service-city.service`, `service-city.city`, `service-city.faq`, `service-city.related_cities`, `fuel-cards.partner`, `roads.regions`, `roads.azs_list`, `partners.cities`, `partners.services`, `faq.cities`, `faq.services`, `cases.review`, `home-sections.items`.
 - Целостность этих ссылок проверяет `site/scripts/check-cms-integrity.ts` (`npm run check:cms`, правила — `site/src/lib/integrity.ts`): битый или удалённый `slug` печатается списком и даёт exit 1. В `npm run build` скрипт не входит и сборку не валит; в CI он выполняется джобом `check:site` только при заданных `CMS_BASE_URL` и `CMS_API_KEY`. Поэтому записи удаляются только после разлинковки.
+- Внутренние адреса в текстах CMS (`answer` вопросов, `body` страниц, `body` и блоки постов) — только markdown-ссылки с осмысленным анкором: `[услуги техпомощи](/moscow/services/tehpomosch)`. Голый путь (`/moscow/services/tehpomosch`) — ошибка контента: `check:cms` перечисляет места (`faq/<slug>.answer`, `pages/<slug>.body`, `posts/<slug>.blocks/<id>`) и завершается с exit 1. Страховка рендера — правило markdown-it для голых путей из реестра маршрутов — выключена по умолчанию и включается флагом `SITE_MARKDOWN_AUTOLINK` (`site/src/lib/markdown.ts`); её включают только после того, как проверка данных дала ноль, иначе она маскирует ошибки редакции.
 - Системные поля записи — `title`, `slug`, `seo_title`, `seo_description`: в CMS они есть у каждой коллекции и полями коллекции не заводятся.
 - SEO-поля обязательны у каждой коллекции с `has_entry_pages=true`: `seo_title` (≤ 60), `seo_description` (≤ 160), `seo_h1`, `seo_canonical`, `seo_noindex`, `og_image`. Исключение — `faq`: `seo_h1` у неё не заводится, H1 страницы берётся из поля `question` (§2.7).
 - Цена — только `money` (в API — целые копейки или рубли по контракту #31), сроки и расстояния — `number` с явными единицами в названии поля.
@@ -237,24 +238,26 @@
 
 ## 3. Категории блога и план постов
 
-Категории блога заведены в CMS (id/slug): 20 `toplivo` — топливо и цены, 21 `road-help` — помощь на дороге, 22 `akb` — аккумулятор и мороз, 23 `trassy` — трассы и заправки, 24 `goroda` — города и очереди, 25 `marketplace` — водители и маркетплейс. Сегмент постов в CMS — `blog`, и CMS строит путь записи как `/blog/{основная категория}/{slug}` (например `/blog/road-help/pochemu-vazhna-vzaimovyruchka-na-doroge-tyumen`). Публичный адрес поста — короткий, `/blog/{slug}`, как на живом сайте: сайт v2 отдаёт пост по нему и ставит `canonical` = `/blog/{slug}`, категория в публичном URL не участвует. Исключение — посты рубрики `trassy` (id 23) про трассы: их адрес `/blog/trassy/{road}`, `slug` поста равен коду трассы (`m-4`), `canonical` совпадает с этим адресом — так статья про М-4 живёт по `/blog/trassy/m-4`.
+Категории блога заведены в CMS (id/slug): 20 `toplivo` — топливо и цены, 21 `road-help` — помощь на дороге, 22 `akb` — аккумулятор и мороз, 23 `trassy` — трассы и заправки, 24 `goroda` — города и очереди, 25 `marketplace` — водители и маркетплейс. Сегмент постов в CMS — `blog`, CMS строит путь записи как `/blog/{основная категория}/{slug}`, и сайт v2 отдаёт пост по этому же адресу: `/blog/{рубрика}/{slug}`, canonical на себя, `Article` в JSON-LD. У каждой рубрики, кроме `trassy`, есть страница-листинг `/blog/{рубрика}` с canonical на себя и `BreadcrumbList`; в sitemap она входит, если `is_index` и robots рубрики без `noindex`. Неизвестная рубрика отдаёт 404. Старый короткий адрес `/blog/{slug}` отдаёт один 301 (query сохраняется) на рубричный; пост без основной рубрики остаётся на `/blog/{slug}`. Рубрика `trassy` — исключение: её посты живут на страницах трасс `/blog/trassy/{road}`, где `slug` поста равен коду трассы (`m-4`), адрес сначала резолвится как трасса, а отдельного хаба `/blog/trassy` нет — он отдаёт 404. Совпадение слага поста рубрики `trassy` со слагом трассы ловит `npm run check:cms` и завершается с ошибкой.
 
-| # | Тема | Целевой ключ (источник) | Кластер | Тип | URL | Ссылки на hub |
+Таблица ниже — план тем. У снятых старых статей в колонке «Адрес» стоит прежний короткий адрес, который теперь отдаёт 301; у новых — слаг, а публичный адрес сайт собирает по рубрике (`primary_category_id`), поэтому у опубликованных постов он вида `/blog/akb/{slug}`. Фактические адреса — в CMS (`path`), например `/blog/akb/pochemu-mashina-ne-zavoditsya-v-minus-30`.
+
+| # | Тема | Целевой ключ (источник) | Кластер | Тип | Адрес | Ссылки на hub |
 |---|---|---|---|---|---|---|
-| 1 | Как правильно прикурить автомобиль | как правильно прикуривать автомобиль — 31 344 (панель 261) | `blog-kak-pravilno-prikurit-avtomobil` | инфо | `/blog/kak-pravilno-prikurit-avtomobil` — есть | `/{city}/services/tehpomosch/prikurit-avto` |
-| 2 | Как выбрать аккумулятор | как выбрать аккумулятор (панель 261) | `blog-kak-vybrat-akkumulyator` | инфо | `/blog/kak-vybrat-akkumulyator` — есть | `/{city}/services/tehpomosch/zamena-akkumulyatora` |
-| 3 | Почему не заводится авто в мороз | отогрев авто — 35 показов, 1 клик (ВМ) | `blog-pochemu-ne-zavoditsya-avto-v-moroz` | инфо | `/blog/pochemu-ne-zavoditsya-avto-v-moroz` — есть | `/{city}/services/tehpomosch/otogrev-avto` |
-| 4 | Где найти бензин: очереди 2026 | очередь на азс, цены на бензин | `blog-gde-nayti-benzin-ocheredi-2026` | инфо | `/blog/gde-nayti-benzin-ocheredi-2026` — есть | `/{city}/ceny-na-benzin`, `/queue` |
-| 5 | Доставка бензина: где найти топливо | доставка бензина — 62 125 (панель 258) | `blog-dostavka-benzina-gde-nayti-toplivo` | коммерция | `/blog/dostavka-benzina-gde-nayti-toplivo` — есть | `/{city}/services/toplivo/podvoz-benzina` |
-| 6 | Дефицит топлива в Сочи: что делать | дефицит бензина (панель 258/259) | `blog-deficit-topliva-sochi-chto-delat` | инфо | `/blog/deficit-topliva-sochi-chto-delat` — есть | `/sochi/ceny-na-benzin`, `/sochi/services/toplivo` |
-| 7 | Чат водителей: где бензин в Тюмени | чат водителей тюмень | `blog-gde-benzin-tyumen-chat-voditeley` | инфо | `/blog/gde-benzin-tyumen-chat-voditeley` — есть | `/tyumen/chat-voditeley` |
-| 8 | Взаимовыручка на дороге | помощь на дороге — 40 113 (панель 260) | `blog-pochemu-vazhna-vzaimovyruchka-na-doroge-tyumen` | инфо | `/blog/pochemu-vazhna-vzaimovyruchka-na-doroge-tyumen` — есть | `/tyumen/services/tehpomosch` |
-| 9 | Сколько бензина в бензовозе | сколько бензина в бензовозе — 63 027 (панель 259) | `blog-skolko-benzina-v-benzovoze` | инфо (новый) | `/blog/skolko-benzina-v-benzovoze` | `/{city}/services/toplivo/podvoz-benzina` |
-| 10 | Как сэкономить бензин | как сэкономить бензин (панель 258/259) | `blog-kak-sekonomit-benzin` | инфо (новый) | `/blog/kak-sekonomit-benzin` | `/{city}/ceny-na-benzin` |
-| 11 | Что делать, если авто сломалось в дороге | помощь на дороге <город> (ВМ, 225 показов) | `blog-chto-delat-esli-avto-slomalos-v-doroge` | инфо (новый) | `/blog/chto-delat-esli-avto-slomalos-v-doroge` | `/{city}/services/tehpomosch` |
-| 12 | Бензин на трассе М-4 «Дон»: где заправиться | наличие бензина на заправках трасса м1 — 3 показа, 2 клика (ВМ) | `road` / `road-blog` | инфо (новый) | `/blog/trassy/m-4` | `/route/m-4` |
+| 1 | Как правильно прикурить автомобиль | как правильно прикуривать автомобиль — 31 344 (панель 261) | `blog-kak-pravilno-prikurit-avtomobil` | инфо | `/blog/kak-pravilno-prikurit-avtomobil` — 301 на живой пост | `/{city}/services/tehpomosch/prikurit-avto` |
+| 2 | Как выбрать аккумулятор | как выбрать аккумулятор (панель 261) | `blog-kak-vybrat-akkumulyator` | инфо | `/blog/kak-vybrat-akkumulyator` — 301 на живой пост | `/{city}/services/tehpomosch/zamena-akkumulyatora` |
+| 3 | Почему не заводится авто в мороз | отогрев авто — 35 показов, 1 клик (ВМ) | `blog-pochemu-ne-zavoditsya-avto-v-moroz` | инфо | `/blog/pochemu-ne-zavoditsya-avto-v-moroz` — 301 на живой пост | `/{city}/services/tehpomosch/otogrev-avto` |
+| 4 | Где найти бензин: очереди 2026 | очередь на азс, цены на бензин | `blog-gde-nayti-benzin-ocheredi-2026` | инфо | `/blog/gde-nayti-benzin-ocheredi-2026` — 301 на живой пост | `/{city}/ceny-na-benzin`, `/queue` |
+| 5 | Доставка бензина: где найти топливо | доставка бензина — 62 125 (панель 258) | `blog-dostavka-benzina-gde-nayti-toplivo` | коммерция | `/blog/dostavka-benzina-gde-nayti-toplivo` — 301 на живой пост | `/{city}/services/toplivo/podvoz-benzina` |
+| 6 | Дефицит топлива в Сочи: что делать | дефицит бензина (панель 258/259) | `blog-deficit-topliva-sochi-chto-delat` | инфо | `/blog/deficit-topliva-sochi-chto-delat` — 301 на живой пост | `/sochi/ceny-na-benzin`, `/sochi/services/toplivo` |
+| 7 | Чат водителей: где бензин в Тюмени | чат водителей тюмень | `blog-gde-benzin-tyumen-chat-voditeley` | инфо | `/blog/gde-benzin-tyumen-chat-voditeley` — 301 на живой пост | `/tyumen/chat-voditeley` |
+| 8 | Взаимовыручка на дороге | помощь на дороге — 40 113 (панель 260) | `blog-pochemu-vazhna-vzaimovyruchka-na-doroge-tyumen` | инфо | `/blog/pochemu-vazhna-vzaimovyruchka-na-doroge-tyumen` — 301 на живой пост | `/tyumen/services/tehpomosch` |
+| 9 | Сколько бензина в бензовозе | сколько бензина в бензовозе — 63 027 (панель 259) | `blog-skolko-benzina-v-benzovoze` | инфо (новый) | `skolko-benzina-v-benzovoze` | `/{city}/services/toplivo/podvoz-benzina` |
+| 10 | Как сэкономить бензин | как сэкономить бензин (панель 258/259) | `blog-kak-sekonomit-benzin` | инфо (новый) | `kak-sekonomit-benzin` | `/{city}/ceny-na-benzin` |
+| 11 | Что делать, если авто сломалось в дороге | помощь на дороге <город> (ВМ, 225 показов) | `blog-chto-delat-esli-avto-slomalos-v-doroge` | инфо (новый) | `chto-delat-esli-avto-slomalos-v-doroge` | `/{city}/services/tehpomosch` |
+| 12 | Бензин на трассе М-4 «Дон»: где заправиться | наличие бензина на заправках трасса м1 — 3 показа, 2 клика (ВМ) | `road` / `road-blog` | инфо (новый) | `/blog/trassy/m-4` — страница трассы | `/route/m-4` |
 
-Существующий `/blog/evakuator-tyumen-kak-vybrat` сохраняется 1:1, но в перелинковку из услуг не выводится: эвакуатор не входит в перечень услуг проекта. Из 12 постов плана опубликовано 6; адреса остальных остаются в плане, пока материал не готов.
+Снятые статьи старого блога (`/blog/evakuator-tyumen-kak-vybrat` и остальные ключи `LEGACY_BLOG_POSTS`, `site/src/lib/redirects.ts`) отдают 301 на тематически близкий живой пост и в перелинковку из услуг не выводятся: эвакуатора в перечне услуг проекта нет. Из 12 постов плана опубликовано 6; адреса остальных остаются в плане, пока материал не готов.
 
 ## 4. SEO-шаблоны по типам страниц
 
@@ -274,7 +277,8 @@
 | Трасса `/route/{road}` | `Помощь на дороге {Трасса}: выезд 24/7` / `Помощь на дороге М-8: выезд 24/7` (32) | `Техпомощь и доставка топлива на трассе {Трасса}: км, ближайшие города, время подачи, цены. Круглосуточно.` | `Помощь на дороге {Трасса}` |
 | Трасса (топливо) `/blog/trassy/{road}` | `Бензин на трассе {Трасса}: заправки и цены` / `Бензин на трассе М-8: заправки и цены` (37) | `Наличие бензина и дизеля на трассе {Трасса}: АЗС по километрам, цены, очереди, объезды и где заправиться ночью.` | `Бензин на трассе {Трасса}` |
 | Топливная карта `/toplivnye-karty/{brand}` | `Топливная карта {Бренд}: условия и скидка` | `Топливная карта {Бренд}: условия выпуска, где принимают, скидка через za-rulem.org, отзывы водителей.` | `Топливная карта {Бренд}` |
-| Статья `/blog/{slug}` | `{Заголовок}: инструкция и цены` / `Как правильно прикурить автомобиль: пошагово` (44) | `{1–2 предложения по интенту}` + ссылка на услугу в тексте | `{Заголовок}` |
+| Рубрика блога `/blog/{category}` | `{Рубрика}: статьи и разборы` / `Аккумулятор и мороз: статьи и разборы` | `Статьи рубрики «{Рубрика}»: инструкции, разборы и советы для водителей — что делать в дороге и как не переплатить.` | `{Рубрика}` |
+| Статья `/blog/{category}/{slug}` | `{Заголовок}: инструкция и цены` / `Почему машина не заводится в −30: причины и порядок` (51) | `{1–2 предложения по интенту}` + ссылка на услугу в тексте | `{Заголовок}` |
 | FAQ `/voprosy/{slug}` | `{Вопрос} — ответ` / `Можно ли заказать бензин на дом` (31) | `{Короткий ответ на вопрос + условие заказа в вашем городе}` | `{Вопрос}` |
 | Каталог городов `/goroda` | `Города — техпомощь и доставка топлива` | `Все города, где работают исполнители za-rulem.org: техпомощь, топливо, цены на бензин, чат водителей.` | `Города` |
 
@@ -291,7 +295,7 @@
 | `чат водителей рязани` — 42 показа (ВМ) | `/ryazan/chat-voditeley` | `Чат водителей Рязани: где бензин и очереди` | `Водители Рязани пишут, где есть бензин…` |
 | `наличие бензина на заправках трасса м1` — 3 показа, 2 клика (ВМ) | `/blog/trassy/m-1` | `Бензин на трассе М-1: заправки и цены` | `Заправки на М-1 по километрам, наличие топлива…` |
 | `можно ли заказать бензин на дом` — 13 визитов (Метрика) | `/voprosy/dostavka-topliva` | `Можно ли заказать бензин на дом` | `Да, если есть исполнитель в городе: заявка, цена до выезда…` |
-| `как правильно прикуривать автомобиль` — 31 344 (панель 261) | `/blog/kak-pravilno-prikurit-avtomobil` | `Как правильно прикурить автомобиль: пошагово` | `Порядок подключения проводов, полярность, типичные ошибки…` |
+| `отогрев авто` — 35 показов, 1 клик (ВМ) | `/blog/akb/pochemu-mashina-ne-zavoditsya-v-minus-30` | `Почему машина не заводится в −30: причины и порядок` | `Аккумулятор, густое масло, замёрзшее топливо и влага в проводке…` |
 
 ## 6. Schema.org по типам
 

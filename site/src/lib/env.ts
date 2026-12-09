@@ -16,7 +16,8 @@ type EnvKey =
   | 'W1DO_BASE_URL'
   | 'W1DO_API_KEY'
   | 'SITE_URL'
-  | 'SITE_NOINDEX';
+  | 'SITE_NOINDEX'
+  | 'SITE_MARKDOWN_AUTOLINK';
 
 /**
  * Значения из `.env` (dev, import.meta.env) и из окружения процесса (собранный сервер
@@ -35,6 +36,7 @@ const metaEnv: Readonly<Record<EnvKey, string | undefined>> = {
   W1DO_API_KEY: import.meta.env.W1DO_API_KEY,
   SITE_URL: import.meta.env.SITE_URL,
   SITE_NOINDEX: import.meta.env.SITE_NOINDEX,
+  SITE_MARKDOWN_AUTOLINK: import.meta.env.SITE_MARKDOWN_AUTOLINK,
 };
 
 function readEnv(key: EnvKey): string | undefined {
@@ -60,6 +62,8 @@ function readFlag(key: EnvKey): boolean {
 export interface SiteEnv {
   readonly siteUrl: string;
   readonly siteNoindex: boolean;
+  /** Страховка рендера: голые внутренние пути в markdown CMS становятся ссылками. */
+  readonly markdownAutolink: boolean;
   readonly cmsBaseUrl: string | null;
   readonly cmsApiKey: string | null;
   readonly cmsTimeoutMs: number;
@@ -81,6 +85,7 @@ export function getSiteEnv(): SiteEnv {
   return {
     siteUrl: (readEnv('SITE_URL') ?? DEFAULT_SITE_URL).replace(/\/+$/, ''),
     siteNoindex: readFlag('SITE_NOINDEX'),
+    markdownAutolink: readFlag('SITE_MARKDOWN_AUTOLINK'),
     cmsBaseUrl: readEnv('CMS_BASE_URL') ?? null,
     cmsApiKey: readEnv('CMS_API_KEY') ?? null,
     cmsTimeoutMs: readPositiveInt('CMS_TIMEOUT_MS', DEFAULT_TIMEOUT_MS),

@@ -1,0 +1,27 @@
+---
+import BlogPostPage from '@/components/pages/BlogPostPage.astro';
+import { resolveBlogPostTarget } from '@/lib/blog';
+import { loadBlogEntryData } from '@/lib/cms/load';
+
+/**
+ * `/blog/{category}/{slug}` — канонический адрес статьи: рубрика из CMS плюс
+ * слаг поста. Расхождение (чужая рубрика, пост без рубрики) — один 301 на
+ * канонический адрес. Посты рубрики `trassy` живут на страницах трасс, их здесь
+ * не бывает: `/blog/trassy/{road}` отдаёт статический маршрут.
+ */
+const categorySegment = Astro.params['category'] ?? '';
+const segment = Astro.params['slug'] ?? '';
+const data = await loadBlogEntryData(segment);
+const target = resolveBlogPostTarget(categorySegment, segment, data.categories, data.post);
+
+if (target.kind === 'redirect') {
+  return Astro.redirect(`${target.location}${Astro.url.search}`, 301);
+}
+
+if (target.kind !== 'post') {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+---
+
+<BlogPostPage post={target.post} categories={data.categories} />

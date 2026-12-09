@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { canonicalRedirect, legacyRedirect, redirectLocation, trailingSlashRedirect } from '../src/lib/redirects';
+import {
+  canonicalRedirect,
+  legacyBlogPostTarget,
+  legacyRedirect,
+  redirectLocation,
+  trailingSlashRedirect,
+} from '../src/lib/redirects';
 import { onRequest } from '../src/middleware';
 
 const SITE_URL = 'https://za-rulem.org';
@@ -7,6 +13,8 @@ const SITE_URL = 'https://za-rulem.org';
 function run(url: string): Promise<Response> {
   const context = {
     url: new URL(url),
+    locals: {} as Record<string, unknown>,
+    cookies: { get: () => undefined, set: () => undefined },
     redirect: (location: string, status = 302) => new Response(null, { status, headers: { Location: location } }),
   };
   const next = vi.fn(() => Promise.resolve(new Response('ok', { status: 200 })));
@@ -29,13 +37,19 @@ describe('переносы со старого сайта', () => {
   });
 
   it('старая статья блога уходит на тематически близкий живой пост', () => {
-    expect(legacyRedirect('/blog/pochemu-ne-zavoditsya-avto-v-moroz')).toBe(
-      '/blog/pochemu-mashina-ne-zavoditsya-v-minus-30',
+    expect(legacyBlogPostTarget('pochemu-ne-zavoditsya-avto-v-moroz')).toBe(
+      'pochemu-mashina-ne-zavoditsya-v-minus-30',
     );
-    expect(legacyRedirect('/blog/gde-nayti-benzin-ocheredi-2026')).toBe(
-      '/blog/ocheredi-na-azs-kak-ne-poteryat-vremya',
+    expect(legacyBlogPostTarget('gde-nayti-benzin-ocheredi-2026')).toBe(
+      'ocheredi-na-azs-kak-ne-poteryat-vremya',
     );
-    expect(legacyRedirect('/blog/kak-vybrat-akkumulyator')).toBe('/blog/kak-podgotovit-mashinu-k-morozam');
+    expect(legacyBlogPostTarget('kak-vybrat-akkumulyator')).toBe('kak-podgotovit-mashinu-k-morozam');
+    expect(legacyBlogPostTarget('zhivaya-statya-2026')).toBeNull();
+  });
+
+  it('адрес статьи разбирает страница `/blog/{slug}`: финальный адрес зависит от рубрики CMS', () => {
+    expect(legacyRedirect('/blog/pochemu-ne-zavoditsya-avto-v-moroz')).toBeNull();
+    expect(legacyRedirect('/blog/pochemu-mashina-ne-zavoditsya-v-minus-30')).toBeNull();
   });
 
   it('профиль водителя старого сайта уходит в каталог водителей города', () => {

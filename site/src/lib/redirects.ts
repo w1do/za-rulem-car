@@ -41,9 +41,6 @@ const LEGACY_PAGES: Readonly<Record<string, string>> = {
   '/avtotovary/pokupka-avto/samye-krutye-tachki-v-mire.html': '/blog',
 };
 
-/** `/blog/{slug}` — статья старого блога, которой на сайте уже нет. */
-const BLOG_POST = new RegExp(`^/blog/(${SEGMENT})$`);
-
 /** `/drivers/{city}/binzin/{name}` — профиль водителя старого сайта. */
 const LEGACY_DRIVER_PROFILE = new RegExp(`^/drivers/(${SEGMENT})/binzin/${SEGMENT}$`);
 
@@ -63,18 +60,21 @@ const CITY_PARTNERS = new RegExp(`^/(${SEGMENT})/partners$`);
 const ROUTE_SECTION = /^\/route\/([^/]+)\/[^/]+-[^/]+$/;
 
 /**
+ * Удалённая статья старого блога → slug живого поста. Финальный адрес статьи
+ * зависит от рубрики в CMS, а middleware данных CMS не читает: 301 на рубричный
+ * адрес отдаёт страница `/blog/{slug}`, поэтому переход остаётся одним шагом.
+ */
+export function legacyBlogPostTarget(segment: string): string | null {
+  return LEGACY_BLOG_POSTS[segment] ?? null;
+}
+
+/**
  * Правила 301 со старого сайта (docs/seo/url-registry-full.csv): путь уже
  * без завершающего слэша, поэтому цепочки «слэш → перенос» не возникает.
  */
 export function legacyRedirect(pathname: string): string | null {
   const page = LEGACY_PAGES[pathname];
   if (page !== undefined) return page;
-
-  const post = BLOG_POST.exec(pathname);
-  if (post !== null) {
-    const target = LEGACY_BLOG_POSTS[post[1] ?? ''];
-    if (target !== undefined) return `/blog/${target}`;
-  }
 
   const section = ROUTE_SECTION.exec(pathname);
   if (section !== null) return `/route/${section[1] ?? ''}`;

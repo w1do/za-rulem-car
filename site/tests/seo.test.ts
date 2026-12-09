@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  canonicalPath,
+  blogPostJsonLd,
   canonicalLinkUrl,
+  canonicalPath,
   jsonLdHasContent,
   sanitizeJsonLd,
   withoutJsonLdType,
@@ -105,5 +106,33 @@ describe('JSON-LD без адресов CMS', () => {
     };
     expect(withoutJsonLdType(breadcrumbOnly, 'BreadcrumbList')).toBeNull();
     expect(jsonLdHasContent({ '@context': 'https://schema.org', '@graph': [] })).toBe(false);
+  });
+});
+
+
+describe('разметка поста блога', () => {
+  it('меняет Article на BlogPosting внутри @graph, остальные узлы не трогает', () => {
+    const schema = blogPostJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'Article', headline: 'Пост', url: 'https://za-rulem.org/blog/akb/post' },
+        { '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: '?' }] },
+      ],
+    });
+
+    expect(schema).toEqual({
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'BlogPosting', headline: 'Пост', url: 'https://za-rulem.org/blog/akb/post' },
+        { '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: '?' }] },
+      ],
+    });
+  });
+
+  it('не трогает другие типы верхнего уровня', () => {
+    expect(blogPostJsonLd({ '@type': 'WebPage', name: 'Страница' })).toEqual({
+      '@type': 'WebPage',
+      name: 'Страница',
+    });
   });
 });

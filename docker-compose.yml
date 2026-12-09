@@ -70,6 +70,7 @@ services:
       LEGACY_API_ORIGIN: ${LEGACY_API_ORIGIN:-}
       SITE_URL: ${SITE_URL:-https://za-rulem.org}
       SITE_NOINDEX: ${SITE_NOINDEX:-false}
+      SITE_MARKDOWN_AUTOLINK: ${SITE_MARKDOWN_AUTOLINK:-1}
       HOST: 0.0.0.0
       PORT: "4321"
     ports:

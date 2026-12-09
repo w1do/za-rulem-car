@@ -1,0 +1,32 @@
+---
+import BlogCard from './BlogCard.astro';
+import type { BlogCardItem } from '@/lib/blog';
+
+export interface Props {
+  items: readonly BlogCardItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 ? (
+    <ul class="blog-cards">
+      {items.map((item) => (
+        <BlogCard item={item} />
+      ))}
+    </ul>
+  ) : null
+}
+
+<style>
+  .blog-cards {
+    display: grid;
+    /* auto-fit: на широком экране карточки тянутся на всю ширину, а не кучкуются слева */
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

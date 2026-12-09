@@ -1,4 +1,4 @@
-import { isTrassyPost, trassyCategoryIds } from './blog';
+import { blogPostPath, isBlogCategoryPage, isTrassyPost } from './blog';
 import {
   findServiceCityEntry,
   isServiceCityIndexable,
@@ -14,6 +14,7 @@ import { isFuelBrandHubIndexable } from './fuel';
 import {
   isAzsKindIndexable,
   isBlogPostIndexable,
+  isBlogCategoryIndexable,
   isBlogRoadPageIndexable,
   isChatIndexable,
   isCityDriversIndexable,
@@ -134,9 +135,15 @@ export function collectSitemapEntries(
     add(routes.voprosyEntry(question.slug));
   }
 
-  const trassyIds = trassyCategoryIds(content.categories);
+  // Рубрики блога: `trassy` страницы-листинга не имеет, её посты идут страницами трасс.
+  for (const category of content.categories) {
+    if (!isBlogCategoryPage(category)) continue;
+    if (!isBlogCategoryIndexable(category)) continue;
+    add(routes.blogCategory(category.slug));
+  }
+
   for (const post of content.posts) {
-    if (isTrassyPost(post, trassyIds)) {
+    if (isTrassyPost(post, content.categories)) {
       if (isBlogRoadPageIndexable(post, roads.get(post.slug) ?? null)) {
         add(routes.blogRoad(post.slug), post.published_at);
       }
@@ -144,7 +151,8 @@ export function collectSitemapEntries(
     }
     if (post.slug === 'trassy') continue;
     if (!isBlogPostIndexable(post)) continue;
-    add(routes.blogPost(post.slug), post.published_at);
+    // Адрес статьи — рубричный; пост без рубрики остаётся на `/blog/{slug}`.
+    add(blogPostPath(post, content.categories), post.published_at);
   }
 
   // Трасса без статьи блога: страница топлива на трассе всё равно отдаётся.

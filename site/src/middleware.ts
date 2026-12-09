@@ -1,9 +1,13 @@
 import { defineMiddleware } from 'astro:middleware';
+import { CITY_COOKIE, cityCatalog, cityCookieOptions, resolveCity } from './lib/city-context';
 import { getSiteEnv } from '@/lib/env';
 import { canonicalRedirect, redirectLocation } from '@/lib/redirects';
 
 /** Текстовые ответы, которые сжимаются: HTML страниц, разметка sitemap, JSON API. */
 const COMPRESSIBLE = ['text/html', 'application/xml', 'text/xml', 'application/json'];
+
+/** Ответы без шапки: город им не нужен, справочник не читаем зря. */
+const CITYLESS_PREFIXES = ['/api'];
 
 /**
  * Сжатие ответа gzip. Node-адаптер отдаёт сгенерированные страницы без
@@ -38,5 +42,17 @@ function compressed(request: Request | undefined, response: Response): Response 
 export const onRequest = defineMiddleware(async (context, next) => {
   const location = canonicalRedirect(context.url);
   if (location !== null) return context.redirect(redirectLocation(location, getSiteEnv().siteUrl), 301);
+
+  if (!CITYLESS_PREFIXES.some((prefix) => context.url.pathname.startsWith(prefix))) {
+    const { city, remember } = resolveCity(
+      await cityCatalog(),
+      context.url.pathname,
+      context.cookies.get(CITY_COOKIE)?.value ?? null,
+    );
+    context.locals.city = city;
+    // `Set-Cookie` только при смене города: иначе каждый ответ переписывал бы заголовок.
+    if (remember !== null) context.cookies.set(CITY_COOKIE, remember.slug, cityCookieOptions());
+  }
+
   return compressed(context.request, await next());
 });

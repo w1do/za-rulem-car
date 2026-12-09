@@ -1,49 +1,201 @@
 ---
 import Icon from '@/components/ui/Icon.astro';
-import type { MenuGroup } from '@/lib/navigation';
+import type { CityContext } from '@/lib/city-context';
+import { isMenuItem } from '@/lib/navigation';
+import type { MenuGroup, MenuPromo } from '@/lib/navigation';
+import { routes } from '@/lib/routes';
 
 export interface Props {
   groups: readonly MenuGroup[];
+  /** Последний опубликованный пост блога; `null` — карточка без публикации. */
+  promo: MenuPromo | null;
+  /** Текущий город: подсвечиваем его в компактном списке городов. */
+  city: CityContext | null;
 }
 
-const { groups } = Astro.props;
+const { groups, promo = null, city = null } = Astro.props;
+const promoTitle = promo?.title ?? 'Блог';
+const promoText = promo?.description ?? 'Разборы, инструкции и ответы для водителей.';
+const promoHref = promo?.href ?? routes.blog();
+const currentCityHref = city === null ? null : routes.city(city.slug);
 ---
 
-<!-- Мега-меню работает без JS: раскрывается на hover и на focus-within. -->
-<div class="mega">
-  <a class="mega__trigger" href="/goroda" aria-haspopup="true">
+<!--
+  Кнопка раскрывает панель по клику, Enter и Space; закрывают Escape, клик вне
+  и повторный тап. Панель остаётся в документе и открывается классом `.mega--open`.
+-->
+<div class="mega" data-mega>
+  <button
+    type="button"
+    class="mega__trigger"
+    aria-expanded="false"
+    aria-controls="mega-panel"
+    data-mega-trigger
+  >
     Все разделы
     <Icon name="chevron-down" size={14} class="mega__caret" />
-  </a>
-  <div class="mega__panel">
-    <div class="mega__columns">
-      {
-        groups.map((group) => (
-          <section class="mega__column">
-            <h2 class="mega__title">{group.title}</h2>
-            <ul class="mega__links">
-              {group.links.map((link) => (
-                <li>
-                  <a href={link.href}>{link.label}</a>
-                </li>
-              ))}
-            </ul>
-            {group.more !== null ? (
-              <a class="mega__more" href={group.more.href}>
-                {group.more.label}
-                <Icon name="arrow-right" size={14} />
-              </a>
-            ) : null}
-          </section>
-        ))
-      }
+  </button>
+  <div class="mega__panel" id="mega-panel" data-mega-panel>
+    <div class="mega__card">
+      <div class="mega__groups">
+        {
+          groups.map((group) =>
+            group.compact === true ? (
+              <section class="mega__group">
+                <h2 class="mega__title">{group.title}</h2>
+                <ul class="mega__cities">
+                  {group.links.map((link) => (
+                    <li>
+                      <a
+                        class="mega__city"
+                        href={link.href}
+                        aria-current={link.href === currentCityHref ? 'page' : undefined}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                {group.more !== null ? (
+                  <a class="mega__more" href={group.more.href}>
+                    {group.more.label}
+                    <Icon name="arrow-right" size={14} />
+                  </a>
+                ) : null}
+              </section>
+            ) : (
+              <section class="mega__group">
+                <h2 class="mega__title">{group.title}</h2>
+                <ul class="mega__links">
+                  {group.links.map((link) => (
+                    <li>
+                      <a class="mega__link" href={link.href}>
+                        {isMenuItem(link) ? (
+                          <span class="mega__icon">
+                            <Icon name={link.icon} size={18} />
+                          </span>
+                        ) : null}
+                        <span class="mega__text">
+                          <span class="mega__label">{link.label}</span>
+                          {isMenuItem(link) ? (
+                            <span class="mega__description">{link.description}</span>
+                          ) : null}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                {group.more !== null ? (
+                  <a class="mega__more" href={group.more.href}>
+                    {group.more.label}
+                    <Icon name="arrow-right" size={14} />
+                  </a>
+                ) : null}
+              </section>
+            ),
+          )
+        }
+      </div>
+
+      <aside class="mega__promo">
+        <a class="mega__promo-link" href={promoHref}>
+          <h2 class="mega__promo-title">{promoTitle}</h2>
+          <p class="mega__promo-text">{promoText}</p>
+          {promo?.image !== null && promo?.image !== undefined ? (
+            <img
+              class="mega__promo-image"
+              src={promo.image.src}
+              alt={promo.image.alt}
+              width={320}
+              height={180}
+              loading="lazy"
+              decoding="async"
+            />
+          ) : null}
+        </a>
+        <a class="mega__promo-button" href={routes.blog()}>
+          Все статьи
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </aside>
+
+      <a class="mega__all" href={routes.goroda()}>
+        Все разделы
+        <Icon name="arrow-right" size={14} />
+      </a>
     </div>
   </div>
 </div>
 
+<script>
+  /**
+   * Мега-меню: открывают наведение, Enter/Space и тап, закрывают Escape, клик вне
+   * и повторный тап; `pointerleave` закрывает с задержкой 150 мс — курсор успевает
+   * дойти до пункта. Состояние живёт в классе `.mega--open`, а не в CSS `:hover`:
+   * иначе панель не закрывалась бы повторным тапом и по Escape.
+   */
+  for (const mega of document.querySelectorAll<HTMLElement>('[data-mega]')) {
+    const trigger = mega.querySelector<HTMLButtonElement>('[data-mega-trigger]');
+    if (trigger === null) continue;
+
+    let timer = 0;
+
+    const isOpen = (): boolean => mega.classList.contains('mega--open');
+
+    const setOpen = (open: boolean): void => {
+      window.clearTimeout(timer);
+      mega.classList.toggle('mega--open', open);
+      trigger.setAttribute('aria-expanded', String(open));
+    };
+
+    const closeLater = (): void => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        mega.classList.remove('mega--open');
+        trigger.setAttribute('aria-expanded', 'false');
+      }, 150);
+    };
+
+    const cancelClose = (): void => {
+      window.clearTimeout(timer);
+    };
+
+    trigger.addEventListener('click', () => {
+      setOpen(!isOpen());
+    });
+    mega.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') setOpen(true);
+    });
+    mega.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') closeLater();
+    });
+    mega.addEventListener('focusin', cancelClose);
+    mega.addEventListener('focusout', (event) => {
+      if (event.relatedTarget instanceof Node && mega.contains(event.relatedTarget)) return;
+      setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !isOpen()) return;
+      setOpen(false);
+      trigger.focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Node && mega.contains(event.target)) return;
+      if (isOpen()) setOpen(false);
+    });
+  }
+</script>
+
 <style>
   .mega {
-    position: static;
+    display: inline-flex;
+    align-items: center;
+    /*
+     * Невидимый отступ вокруг триггера: контейнер наведения доходит до панели,
+     * поэтому курсор не выходит из `.mega` по дороге к пункту.
+     */
+    padding-block: 18px;
+    margin-block: -18px;
   }
 
   .mega__trigger {
@@ -51,9 +203,14 @@ const { groups } = Astro.props;
     align-items: center;
     gap: var(--space-2);
     padding: 8px 12px;
+    border: 0;
     border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
     font-weight: 600;
     white-space: nowrap;
+    cursor: pointer;
     transition:
       background-color var(--transition),
       color var(--transition);
@@ -61,7 +218,7 @@ const { groups } = Astro.props;
 
   .mega__trigger:hover,
   .mega__trigger:focus-visible,
-  .mega:focus-within > .mega__trigger {
+  .mega--open > .mega__trigger {
     background: var(--color-surface-muted);
     color: var(--color-text);
   }
@@ -71,75 +228,289 @@ const { groups } = Astro.props;
     transition: transform var(--transition);
   }
 
-  .mega:hover :global(.mega__caret),
-  .mega:focus-within :global(.mega__caret) {
+  .mega--open :global(.mega__caret) {
     transform: rotate(180deg);
   }
 
+  /*
+   * Панель остаётся в документе (`visibility` + `opacity`): не мигает, не теряет
+   * фокус и не перехватывает клики, пока закрыта. Открывает её только скрипт.
+   */
   .mega__panel {
-    display: none;
     position: absolute;
+    inset-block-start: 100%;
     inset-inline: 0;
-    top: 100%;
     z-index: 40;
+    /* Прозрачная полоса над карточкой — часть панели, а не мёртвый зазор */
+    padding: 8px var(--container-padding) var(--container-padding);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition:
+      opacity var(--transition),
+      transform var(--transition),
+      visibility 0s linear 160ms;
+  }
+
+  .mega--open .mega__panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .mega__card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    grid-template-areas:
+      'groups promo'
+      'all promo';
+    gap: var(--space-5) var(--space-5);
+    align-items: start;
+    max-inline-size: var(--container-max);
+    max-block-size: calc(100vh - 104px);
+    margin-inline: auto;
+    padding: var(--space-5);
+    overflow-y: auto;
     background: var(--color-surface);
-    border-block-end: 1px solid var(--color-border);
-    border-block-start: 1px solid var(--color-border);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
 
-  .mega:hover .mega__panel,
-  .mega:focus-within .mega__panel {
-    display: block;
+  .mega__groups {
+    grid-area: groups;
+    display: grid;
+    /* Колонка городов шире: в две подколонки имена не должны обрезаться */
+    grid-template-columns: 1.3fr 1fr 1.35fr 1fr 1.1fr;
+    gap: var(--space-2) var(--space-4);
+    align-items: start;
   }
 
-  .mega__columns {
+  .mega__group {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-6);
-    width: 100%;
-    max-width: var(--container-max);
-    margin-inline: auto;
-    padding: var(--space-6) var(--container-padding) var(--space-7);
-  }
-
-  .mega__column {
-    display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
     align-content: start;
+    min-inline-size: 0;
   }
 
   .mega__title {
-    font-size: 12px;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: var(--color-muted);
   }
 
   .mega__links {
     display: grid;
     gap: 2px;
-    font-size: 15px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .mega__links a {
+  .mega__cities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mega__city {
     display: block;
-    padding: 5px 0;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
     font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+    transition: background-color var(--transition);
+  }
+
+  .mega__city:hover {
+    background: var(--color-surface-muted);
     color: var(--color-text);
   }
 
-  .mega__links a:hover {
-    color: var(--color-accent-dark);
+  .mega__city[aria-current='page'] {
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .mega__link {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 6px;
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: var(--radius-sm);
+    transition: background-color var(--transition);
+  }
+
+  .mega__link:hover,
+  .mega__link:focus-visible {
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+  }
+
+  .mega__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: var(--radius-sm);
+    background: var(--color-icon-bg);
+    color: var(--color-text-soft);
+    transition: background-color var(--transition);
+  }
+
+  .mega__link:hover .mega__icon {
+    background: var(--color-surface);
+  }
+
+  .mega__text {
+    display: grid;
+    gap: 1px;
+    min-inline-size: 0;
+  }
+
+  .mega__label {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .mega__description {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 11.5px;
+    line-height: 1.3;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 
   .mega__more {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    font-size: 14px;
-    font-weight: 600;
+    padding-inline: 8px;
     color: var(--color-accent-dark);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .mega__more:hover {
+    color: var(--color-accent);
+  }
+
+  .mega__all {
+    grid-area: all;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    justify-self: start;
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-border);
+    inline-size: 100%;
+    color: var(--color-accent-dark);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .mega__all:hover {
+    color: var(--color-accent);
+  }
+
+  .mega__promo {
+    grid-area: promo;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+  }
+
+  .mega__promo-link {
+    display: grid;
+    gap: var(--space-2);
+    color: var(--color-text);
+  }
+
+  .mega__promo-link:hover .mega__promo-title {
+    color: var(--color-accent-dark);
+  }
+
+  .mega__promo-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .mega__promo-text {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  .mega__promo-image {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  .mega__promo-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: auto;
+    padding: 9px var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .mega__promo-button:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-dark);
+  }
+
+  @media (max-width: 1400px) {
+    .mega__card {
+      grid-template-columns: minmax(0, 1fr) 232px;
+      gap: var(--space-4) var(--space-5);
+      padding: var(--space-5);
+    }
+
+    .mega__description {
+      display: none;
+    }
   }
 
   @media (max-width: 1180px) {

@@ -72,6 +72,8 @@
 | `/testimonials` | 1 | — | 0 | 23 | `/testimonials` | 1/0/0 |
 | `/toplivnye-karty` | 1 | — | 0 | 3 | `/toplivnye-karty` | 1/0/0 |
 
+Таблица — снимок живого сайта на 2026-12-08. В v2 статьи блога переехали с `/blog/{slug}` на рубричный адрес, см. §6.
+
 ## 3. Каноническая форма слэша
 
 **Каноническая форма — без трейлинг-слэша.** Проверено HEAD на 8 путях, обе формы:
@@ -146,7 +148,17 @@
 
 ## 5. Что это значит для рерайта
 
-- Обязательны к сохранению 1:1: городские хабы (293 + `tyumen`), `/{city}/ceny-na-benzin/`, `/{city}/services/…`, `/{city}/chat-voditeley/…`, `/{city}/drivers/`, `/{city}/ochered-na-azs/`, `/{city}/azs/{kind}/`, `/blog/…`, `/route/{road}/`, `/blog/trassy/{road}/`, `/toplivnye-karty/{brand}/`.
+- Обязательны к сохранению 1:1: городские хабы (293 + `tyumen`), `/{city}/ceny-na-benzin/`, `/{city}/services/…`, `/{city}/chat-voditeley/…`, `/{city}/drivers/`, `/{city}/ochered-na-azs/`, `/{city}/azs/{kind}/`, `/route/{road}/`, `/blog/trassy/{road}/`, `/toplivnye-karty/{brand}/`. Короткие `/blog/{slug}` статей — исключение: в v2 они отдают 301 на рубричный `/blog/{rubric}/{slug}` (§6).
 - 265 URL из реестра сейчас 404 (показы за 14 дней: 1421, клики: 38): лучше либо сгенерировать страницу, либо отдать 301 на ближайшую живую, а не 404.
 - `/route/{road}/{from}-{to}/` — 43 URL в индексе без страниц; решить: генерировать или 301 на `/route/{road}/`.
 - Sitemap расширить на все города: сейчас 120 URL = только Тюмень, это ~7% сайта; форма URL в sitemap уже каноническая (без слэша).
+
+## 6. Блог в v2: рубричные адреса
+
+С 2026-12-09 (задача #47) статья блога открывается по `/blog/{rubric}/{slug}`, где `rubric` — слаг основной рубрики из CMS: `toplivo`, `road-help`, `akb`, `goroda`, `marketplace`. Старый короткий `/blog/{slug}` отдаёт один 301 на рубричный адрес без промежуточных переходов, query-строка сохраняется; пост без основной рубрики остаётся на `/blog/{slug}`. Canonical и sitemap содержат только новые адреса, старые `/blog/{slug}` опубликованных постов в карту не входят.
+
+- `/blog/{rubric}` — индексируемый листинг рубрики с canonical на себя, `BreadcrumbList` и карточками постов; неизвестная рубрика — 404. На `/blog` есть переходы на все рубрики с листингом (`trassy` в навигацию не входит).
+- Рубрика `trassy` — исключение: её посты живут на страницах трасс `/blog/trassy/{road}`, `slug` поста равен коду трассы. При разрешении `/blog/trassy/{x}` сайт сначала ищет трассу и только потом пост, поэтому страницы трасс сохраняются 1:1. Отдельного хаба `/blog/trassy` нет — 404; навигация идёт из `/blog` и со страниц трасс.
+- Совпадение слага поста рубрики `trassy` со слагом трассы ловит `npm run check:cms` и завершается с ошибкой.
+
+Адреса строят `routes.blogCategory` / `routes.blogCategoryPost` / `routes.blogRoad` и `TRASSY_ROUTE_SEGMENT` (`site/src/lib/routes.ts`); выбор адреса поста и резолв маршрутов — `blogPostPath` / `resolveBlogIndexTarget` / `resolveBlogPostTarget` (`site/src/lib/blog.ts`). Маршруты: `site/src/pages/blog/[slug].astro` (рубрика или 301), `site/src/pages/blog/[category]/[slug].astro` (статья), `site/src/pages/blog/trassy/[road].astro` (страница трассы, приоритетнее динамики).

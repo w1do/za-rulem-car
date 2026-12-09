@@ -4,7 +4,8 @@ import Icon from '@/components/ui/Icon.astro';
 import CityPicker from './CityPicker.astro';
 import MegaMenu from './MegaMenu.astro';
 import MobileMenu from './MobileMenu.astro';
-import type { MenuGroup, MenuLink } from '@/lib/navigation';
+import type { CityContext } from '@/lib/city-context';
+import type { MenuGroup, MenuLink, MenuPromo } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
 export interface Props {
@@ -13,6 +14,10 @@ export interface Props {
   cities: readonly MenuLink[];
   /** Ссылка входа: «Кабинет» при сессии, «Войти» без неё. */
   account: MenuLink;
+  /** Текущий город из middleware; `null` — подпись «Город». */
+  city: CityContext | null;
+  /** Карточка блога справа в мега-меню. */
+  promo: MenuPromo | null;
   /**
    * Телефон проекта из настроек CMS для моно-подписи «Звонок: …».
    * Нет номера — блок не рендерится: выдуманных контактов на сайте нет.
@@ -20,7 +25,7 @@ export interface Props {
   phone?: string | null;
 }
 
-const { siteName, groups, cities, account, phone = null } = Astro.props;
+const { siteName, groups, cities, account, city = null, promo = null, phone = null } = Astro.props;
 
 const pathname = Astro.url.pathname;
 const phoneHref = phone === null ? null : `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -62,7 +67,7 @@ function isActive(href: string): boolean {
 
       <div class="site-header__aside">
         <nav class="site-header__nav" aria-label="Основная навигация">
-          <MegaMenu groups={groups} />
+          <MegaMenu groups={groups} promo={promo} city={city} />
           {
             links.map((link) => (
               <a
@@ -74,7 +79,7 @@ function isActive(href: string): boolean {
             ))
           }
         </nav>
-        <CityPicker cities={cities} />
+        <CityPicker cities={cities} city={city} />
         <a class="site-header__account" href={account.href}>{account.label}</a>
         <a class="site-header__cta" href={routes.contacts()}>Оставить заявку</a>
         <div class="site-header__mobile">

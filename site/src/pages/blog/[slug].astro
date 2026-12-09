@@ -1,73 +1,76 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
-import PostBody from '@/components/pages/PostBody.astro';
-import { articleJsonLd, absoluteUrl } from '@/lib/seo';
-import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
-import { blogPostPath, trassyCategoryIds, trassyRedirectPath } from '@/lib/blog';
-import { postTitle } from '@/lib/cms/content';
-import { loadBlogEntryData } from '@/lib/cms/load';
+import Block from '@/components/pages/Block.astro';
+import BlogList from '@/components/pages/BlogList.astro';
+import BlogPostPage from '@/components/pages/BlogPostPage.astro';
+import BlogRubricNav from '@/components/pages/BlogRubricNav.astro';
+import { blogCardItem, blogCategoryPath, resolveBlogIndexTarget } from '@/lib/blog';
+import { loadBlogEntryData, loadBlogSegmentData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
-import { getSiteEnv } from '@/lib/env';
-import { formatDate } from '@/lib/format';
-import { isBlogPostIndexable, metaRobots } from '@/lib/indexability';
-import { blogPostPageMeta } from '@/lib/page-seo';
+import { isBlogCategoryIndexable, metaRobots } from '@/lib/indexability';
+import { blogCategoryPageMeta } from '@/lib/page-seo';
+import { legacyBlogPostTarget } from '@/lib/redirects';
 import { routes } from '@/lib/routes';
+import type { BreadcrumbItem } from '@/lib/seo';
 
-const env = getSiteEnv();
-const slug = Astro.params['slug'] ?? '';
-const data = await loadBlogEntryData(slug);
-const post = data.post;
+/**
+ * Единственный обработчик односегментных адресов `/blog/{x}`: совпало с рубрикой —
+ * листинг рубрики, иначе статья и один 301 на её канонический адрес, иначе 404.
+ * Второй динамический файл на этой глубине (`blog/[category].astro`) не заводим.
+ * `/blog/trassy/{road}` отдаёт статический маршрут страницы трассы.
+ */
+const segment = Astro.params['slug'] ?? '';
+const data = await loadBlogSegmentData(segment);
+// Удалённая статья старого блога: финальный адрес живого поста знает только CMS.
+const legacyTarget = data.category === null ? legacyBlogPostTarget(segment) : null;
+const legacyPost = legacyTarget === null ? null : (await loadBlogEntryData(legacyTarget)).post;
+const target = resolveBlogIndexTarget(segment, data.categories, legacyPost ?? data.post);
 
-if (post === null) {
+if (target.kind === 'redirect') {
+  return Astro.redirect(`${target.location}${Astro.url.search}`, 301);
+}
+
+if (target.kind === 'not-found') {
   Astro.response.status = 404;
   return Astro.rewrite('/404');
 }
 
-const trassyIds = trassyCategoryIds(data.categories);
-const redirectPath = trassyRedirectPath(post, trassyIds);
-if (redirectPath !== null) return Astro.redirect(redirectPath, 301);
-
-const meta = blogPostPageMeta(post);
-const canonical = blogPostPath(post, trassyIds);
-const published = formatDate(post.published_at);
-const jsonLd: JsonLdObject[] = [
-  post.seo?.json_ld ??
-    articleJsonLd({
-      headline: meta.h1,
-      url: absoluteUrl(canonical, env.siteUrl),
-      description: meta.description,
-      datePublished: post.published_at,
-    }),
-];
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },
   { name: 'Блог', path: routes.blog() },
-  { name: postTitle(post), path: canonical },
 ];
+const meta = target.kind === 'category' ? blogCategoryPageMeta(target.category) : null;
 ---
 
-<PageLayout
-  title={meta.title}
-  description={meta.description}
-  canonical={canonical}
-  robots={metaRobots(isBlogPostIndexable(post), readText(post.seo?.robots))}
-  jsonLd={jsonLd}
-  breadcrumbs={breadcrumbs}
-  h1={meta.h1}
->
-  {
-    published !== null ? (
-      <p class="published">
-        <time datetime={post.published_at ?? undefined}>{published}</time>
-      </p>
-    ) : null
-  }
-  <PostBody post={post} />
-</PageLayout>
-
-<style>
-  .published {
-    color: var(--color-muted);
-    font-size: 14px;
-  }
-</style>
+{
+  target.kind === 'post' ? <BlogPostPage post={target.post} categories={data.categories} /> : null
+}
+{
+  target.kind === 'category' && meta !== null ? (
+    <PageLayout
+      title={meta.title}
+      description={meta.description}
+      canonical={blogCategoryPath(target.category)}
+      robots={metaRobots(isBlogCategoryIndexable(target.category), readText(target.category.seo?.robots))}
+      breadcrumbs={[
+        ...breadcrumbs,
+        { name: readText(target.category.name) ?? target.category.slug, path: blogCategoryPath(target.category) },
+      ]}
+      h1={meta.h1}
+      lead={meta.description}
+    >
+      <Block title="Рубрики">
+        <BlogRubricNav categories={data.categories} current={target.category.slug} />
+      </Block>
+      {
+        data.posts.length > 0 ? (
+          <Block title="Статьи">
+            <BlogList items={data.posts.map((post) => blogCardItem(post, data.categories))} />
+          </Block>
+        ) : (
+          <p>В этой рубрике пока нет статей.</p>
+        )
+      }
+    </PageLayout>
+  ) : null
+}

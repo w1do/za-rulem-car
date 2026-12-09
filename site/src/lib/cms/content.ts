@@ -38,6 +38,10 @@ export interface MenuContent {
   readonly fuelTypes: readonly FuelTypeEntry[];
   readonly fuelCards: readonly FuelCardEntry[];
   readonly cities: readonly City[];
+  /** Свежие посты блога для карточки мега-меню; запрос тот же, что у листинга. */
+  readonly posts: readonly Post[];
+  /** Рубрики постов: по ним строится адрес статьи в карточке меню. */
+  readonly categories: readonly Category[];
 }
 
 export function emptySiteContent(): SiteContent {
@@ -141,13 +145,15 @@ export async function loadCities(client: CmsClient): Promise<readonly City[]> {
 }
 
 export async function loadMenuContent(client: CmsClient): Promise<MenuContent> {
-  const [services, fuelTypes, fuelCards, cities] = await Promise.all([
+  const [services, fuelTypes, fuelCards, cities, posts, categories] = await Promise.all([
     loadServices(client),
     loadFuelTypes(client),
     loadFuelCards(client),
     loadCities(client),
+    client.posts(),
+    client.categories(),
   ]);
-  return { services, fuelTypes, fuelCards, cities: sortCities(cities) };
+  return { services, fuelTypes, fuelCards, cities: sortCities(cities), posts: posts.data, categories };
 }
 
 /** Полный срез опубликованного контента для страниц и sitemap. */

@@ -15,3 +15,13 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare namespace App {
+  interface Locals {
+    /**
+     * Город запроса из middleware: первый сегмент адреса или cookie `zr_city`.
+     * `null` — город не определён, шапка показывает «Город».
+     */
+    city: { readonly slug: string; readonly name: string } | null;
+  }
+}

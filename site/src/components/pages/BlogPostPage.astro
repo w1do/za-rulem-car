@@ -1,0 +1,74 @@
+---
+import PageLayout from '@/components/layout/PageLayout.astro';
+import PostBody from '@/components/pages/PostBody.astro';
+import { blogCategoryPath, blogPostPath, postCategory } from '@/lib/blog';
+import { postTitle } from '@/lib/cms/content';
+import type { Category, Post } from '@/lib/cms/types';
+import { readText } from '@/lib/cms/values';
+import { getSiteEnv } from '@/lib/env';
+import { formatDate } from '@/lib/format';
+import { isBlogPostIndexable, metaRobots } from '@/lib/indexability';
+import { blogPostPageMeta } from '@/lib/page-seo';
+import { routes } from '@/lib/routes';
+import { absoluteUrl, articleJsonLd, blogPostJsonLd } from '@/lib/seo';
+import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
+
+export interface Props {
+  post: Post;
+  categories: readonly Category[];
+}
+
+// Одна страница статьи на два маршрута: `/blog/{category}/{slug}` и `/blog/{slug}`
+// для поста без рубрики. Canonical всегда строит реестр маршрутов.
+const { post, categories } = Astro.props;
+const env = getSiteEnv();
+const meta = blogPostPageMeta(post);
+const canonical = blogPostPath(post, categories);
+const category = postCategory(post, categories);
+const published = formatDate(post.published_at);
+const jsonLd: JsonLdObject[] = [
+  post.seo?.json_ld === null || post.seo?.json_ld === undefined
+    ? articleJsonLd({
+        headline: meta.h1,
+        url: absoluteUrl(canonical, env.siteUrl),
+        description: meta.description,
+        datePublished: post.published_at,
+      })
+    : blogPostJsonLd(post.seo.json_ld),
+];
+const breadcrumbs: BreadcrumbItem[] = [
+  { name: 'Главная', path: routes.home() },
+  { name: 'Блог', path: routes.blog() },
+  ...(category === null ? [] : [{ name: readText(category.name) ?? category.slug, path: blogCategoryPath(category) }]),
+  { name: postTitle(post), path: canonical },
+];
+// Обложка поста — его `og:image`; без обложки остаётся картинка по умолчанию.
+const image = post.cover === null ? null : post.cover.url;
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  canonical={canonical}
+  image={image}
+  robots={metaRobots(isBlogPostIndexable(post), readText(post.seo?.robots))}
+  jsonLd={jsonLd}
+  breadcrumbs={breadcrumbs}
+  h1={meta.h1}
+>
+  {
+    published !== null ? (
+      <p class="published">
+        <time datetime={post.published_at ?? undefined}>{published}</time>
+      </p>
+    ) : null
+  }
+  <PostBody post={post} />
+</PageLayout>
+
+<style>
+  .published {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+</style>
