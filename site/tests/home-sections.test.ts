@@ -50,6 +50,7 @@ function fullContent(): SiteContent {
 const ALL_SECTIONS: readonly HomeSectionEntry[] = [
   section('hero', 'hero', 10),
   section('services', 'services', 20),
+  section('map', 'map', 25),
   section('cities', 'cities', 30),
   section('road-help', 'road_help', 40, { body: 'Сообщите километр и направление.' }),
   section('how-it-works', 'how_it_works', 50, { body: '1. Выберите услугу.' }),
@@ -71,6 +72,7 @@ describe('план секций главной', () => {
     expect(plan.map((item) => item.kind)).toEqual([
       'hero',
       'services',
+      'map',
       'cities',
       'road_help',
       'how_it_works',

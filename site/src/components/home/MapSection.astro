@@ -1,0 +1,304 @@
+---
+import MediaImage from '@/components/ui/MediaImage.astro';
+import Section from '@/components/ui/Section.astro';
+import HomeMap from './HomeMap';
+import { readText } from '@/lib/cms/values';
+import { citiesCountLabel, citiesInLabel, homeMapData, homeMapMarkers } from '@/lib/home-map';
+import { media } from '@/lib/media/assets';
+import { routes } from '@/lib/routes';
+import type { HomeSectionProps } from './props';
+
+/**
+ * Секция карты: все города сайта метками и ссылками. Заголовок двухтонный —
+ * начало берётся из записи CMS, число городов считается по данным (метки без
+ * координат не рисуются), поэтому цифра на странице не выдумана.
+ */
+export type Props = HomeSectionProps;
+
+const { section, content } = Astro.props;
+const { cities, points } = homeMapData(content.cities);
+const markers = homeMapMarkers(points);
+const count = points.length;
+const titleLead = readText(section.title) ?? 'Помощь рядом';
+const subtitle = readText(section.values.subtitle) ?? readText(section.values.body);
+---
+
+{
+  count > 0 ? (
+    <Section>
+      <div class="map">
+        <header class="map__head">
+          <p class="map__eyebrow">
+            <svg
+              class="map__target"
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="6.5" />
+              <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+              <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke-linecap="round" />
+            </svg>
+            Карта городов
+          </p>
+          <h2 class="map__title">
+            <span class="map__title-lead">{titleLead} —</span>{' '}
+            <span class="map__title-strong">{citiesInLabel(count)}</span>
+          </h2>
+          {subtitle !== null ? <p class="map__subtitle">{subtitle}</p> : null}
+        </header>
+
+        <div class="map__frame">
+          <div class="map__canvas">
+            <div class="map__placeholder" aria-hidden="true">
+              <MediaImage {...media.backgrounds.gridDashed} class="map__pattern" />
+              <p class="map__count">{citiesCountLabel(count)} на карте</p>
+            </div>
+            <HomeMap client:visible points={markers} />
+          </div>
+
+          <div class="map__card">
+            <p class="map__card-label">Городов на карте</p>
+            <p class="map__card-value">{count}</p>
+            <p class="map__card-note">Техпомощь на дороге и доставка топлива</p>
+            <a class="map__card-link" href={routes.goroda()}>
+              Выбрать город
+              <span class="map__card-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <ul class="map__list" aria-label="Города на карте">
+          {cities.map((city) => (
+            <li>
+              <a class="map__link" href={city.href}>
+                <span class="map__link-name">{city.name}</span>
+                {city.region !== null ? <span class="map__link-region">{city.region}</span> : null}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Section>
+  ) : null
+}
+
+<style>
+  .map {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .map__head {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 72rem;
+  }
+
+  .map__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-accent-dark);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .map__target {
+    flex: none;
+  }
+
+  .map__title {
+    font-size: var(--font-size-h2);
+  }
+
+  .map__title-lead {
+    color: var(--color-muted);
+  }
+
+  .map__title-strong {
+    color: var(--color-text);
+  }
+
+  .map__subtitle {
+    max-inline-size: 62ch;
+    color: var(--color-muted);
+    font-size: var(--font-size-lead);
+  }
+
+  /* Рамка карты: место занято плейсхолдером ещё до гидрации острова */
+  .map__frame {
+    position: relative;
+  }
+
+  .map__canvas {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1440 / 620;
+    min-block-size: 280px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-photo);
+    background: var(--color-surface-muted);
+  }
+
+  .map__placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+  }
+
+  .map__placeholder :global(img) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    border-radius: 0;
+    object-fit: cover;
+    opacity: var(--pattern-opacity-grid);
+  }
+
+  .map__count {
+    position: relative;
+    padding: 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  /* Плавающая белая карточка поверх карты */
+  .map__card {
+    position: absolute;
+    inset-block-end: clamp(16px, 2.4vw, 32px);
+    inset-inline-start: clamp(16px, 2.4vw, 32px);
+    z-index: 2;
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    inline-size: min(280px, calc(100% - 32px));
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .map__card-label {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .map__card-value {
+    font-size: clamp(40px, 4vw, 56px);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: 1;
+  }
+
+  .map__card-note {
+    color: var(--color-muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .map__card-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+    padding: 10px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background var(--transition);
+  }
+
+  .map__card-link:hover {
+    background: var(--color-accent-strong);
+    color: var(--color-on-accent);
+  }
+
+  .map__card-arrow {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  /* Список ссылок: работает без карты и без JavaScript */
+  .map__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--space-2);
+  }
+
+  .map__link {
+    display: grid;
+    gap: 2px;
+    block-size: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    transition:
+      border-color var(--transition),
+      color var(--transition);
+  }
+
+  .map__link:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-dark);
+  }
+
+  .map__link-name {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .map__link-region {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  @media (max-width: 768px) {
+    .map__canvas {
+      aspect-ratio: 4 / 3;
+    }
+
+    .map__card {
+      position: static;
+      inline-size: 100%;
+      margin-block-start: var(--space-3);
+      box-shadow: var(--shadow-card);
+    }
+
+    .map__list {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+  }
+</style>

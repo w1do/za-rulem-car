@@ -29,7 +29,7 @@ export function makeEntry<TValues>(collection: string, slug: string, values: TVa
   };
 }
 
-export function makeCity(slug: string, name: string, population: number): City {
+export function makeCity(slug: string, name: string, population: number, overrides: Partial<City> = {}): City {
   return {
     id: population,
     name,
@@ -42,6 +42,7 @@ export function makeCity(slug: string, name: string, population: number): City {
     path: null,
     url: null,
     seo: null,
+    ...overrides,
   };
 }
 
@@ -118,8 +119,9 @@ export function validIntegrityData(): IntegrityData {
   const homeSections: HomeSectionEntry[] = [
     makeEntry('home-sections', 'hero', { kind: 'hero', sort: 1 }),
     makeEntry('home-sections', 'services', { kind: 'services', items: 'prikurit-avto,podvoz-benzina', sort: 2 }),
-    makeEntry('home-sections', 'cities', { kind: 'cities', items: 'moscow', sort: 3 }),
-    makeEntry('home-sections', 'faq', { kind: 'faq', sort: 4 }),
+    makeEntry('home-sections', 'map', { kind: 'map', sort: 3 }),
+    makeEntry('home-sections', 'cities', { kind: 'cities', items: 'moscow', sort: 4 }),
+    makeEntry('home-sections', 'faq', { kind: 'faq', sort: 5 }),
   ];
   const cities: City[] = [makeCity('moscow', 'Москва', 13_010_112), makeCity('saint_petersburg', 'Санкт-Петербург', 5_601_911)];
   const posts: Post[] = [makePost('kak-prikurit-avto', 'Как прикурить авто')];

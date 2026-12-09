@@ -9,6 +9,7 @@ import FaqSection from './FaqSection.astro';
 import FooterCtaSection from './FooterCtaSection.astro';
 import HeroSection from './HeroSection.astro';
 import HowItWorks from './HowItWorks.astro';
+import MapSection from './MapSection.astro';
 import NumbersSection from './NumbersSection.astro';
 import PartnersSection from './PartnersSection.astro';
 import ReviewsSection from './ReviewsSection.astro';
@@ -29,6 +30,7 @@ const kind = readText(section.values.kind);
 
 {kind === 'hero' ? <HeroSection section={section} content={content} /> : null}
 {kind === 'services' ? <ServicesSection section={section} content={content} /> : null}
+{kind === 'map' ? <MapSection section={section} content={content} /> : null}
 {kind === 'cities' ? <CitiesSection section={section} content={content} /> : null}
 {kind === 'road_help' ? <RoadHelpSection section={section} content={content} /> : null}
 {kind === 'how_it_works' ? <HowItWorks section={section} content={content} /> : null}

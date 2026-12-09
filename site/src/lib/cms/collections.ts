@@ -166,6 +166,7 @@ export interface ReviewValues {
 export const HOME_SECTION_KINDS = [
   'hero',
   'services',
+  'map',
   'cities',
   'partners',
   'cases',

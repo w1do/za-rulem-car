@@ -4,6 +4,7 @@ import type { SiteContent } from './cms/content';
 import { readBoolean, readNumber, readText } from './cms/values';
 import type { City } from './cms/types';
 import { publicCitySlug } from './cities';
+import { homeMapData } from './home-map';
 import type { FaqItem } from './seo';
 
 /**
@@ -21,6 +22,7 @@ export interface HomeSectionPlanItem {
 /** Секции, которые заполняются записями коллекций: без записей их не рендерим. */
 const DATA_KINDS: ReadonlySet<HomeSectionKind> = new Set([
   'services',
+  'map',
   'cities',
   'partners',
   'cases',
@@ -175,6 +177,8 @@ function hasData(kind: HomeSectionKind, section: HomeSectionEntry, content: Site
   switch (kind) {
     case 'services':
       return servicesWithGroup(content.services).length > 0;
+    case 'map':
+      return homeMapData(content.cities).points.length > 0;
     case 'cities':
       return content.cities.length > 0;
     case 'partners':
