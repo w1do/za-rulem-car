@@ -263,6 +263,6 @@
   padding: 10px var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-accent);
-  color: #1a1a1a;
+  color: var(--color-on-accent);
   font-weight: 600;
 }

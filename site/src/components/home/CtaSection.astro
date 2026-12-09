@@ -41,7 +41,7 @@ const hasCities = content.cities.length > 0;
     position: relative;
     overflow: hidden;
     background: var(--color-accent-soft);
-    border-block: 1px solid rgb(245 183 84 / 40%);
+    border-block: 1px solid var(--color-accent-line);
   }
 
   .cta::before {
@@ -52,7 +52,7 @@ const hasCities = content.cities.length > 0;
     inline-size: 420px;
     block-size: 420px;
     border-radius: var(--radius-pill);
-    background: radial-gradient(circle, rgb(245 183 84 / 38%), transparent 68%);
+    background: radial-gradient(circle, var(--color-accent-line), transparent 68%);
     pointer-events: none;
   }
 
@@ -76,7 +76,7 @@ const hasCities = content.cities.length > 0;
   }
 
   .cta__subtitle {
-    color: rgb(41 49 58 / 78%);
+    color: var(--color-text-soft);
     font-size: var(--font-size-lead);
   }
 
@@ -102,7 +102,7 @@ const hasCities = content.cities.length > 0;
   .cta__hint a {
     font-weight: 600;
     text-decoration: underline;
-    text-decoration-color: rgb(41 49 58 / 30%);
+    text-decoration-color: var(--color-border-strong);
     text-underline-offset: 3px;
   }
 

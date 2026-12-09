@@ -46,7 +46,7 @@
 }
 
 .request-form__field em {
-  color: #b91c1c;
+  color: var(--color-danger);
   font-style: normal;
 }
 
@@ -78,8 +78,8 @@
 .request-form__error {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
-  background: #fdecec;
-  color: #9b1c1c;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
   font-weight: 600;
 }
 

@@ -31,7 +31,7 @@
 .contact-form input:focus,
 .contact-form textarea:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgb(245 183 84 / 24%);
+  box-shadow: 0 0 0 3px var(--color-accent-focus);
   outline: none;
 }
 
@@ -70,7 +70,7 @@
 
 .contact-form__error {
   margin: 0;
-  color: #b91c1c;
+  color: var(--color-danger);
   font-weight: 600;
 }
 

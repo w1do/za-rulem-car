@@ -85,8 +85,8 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
     position: relative;
     overflow: hidden;
     background:
-      radial-gradient(120% 110% at 100% 0%, var(--color-accent-soft) 0%, rgb(253 242 221 / 0%) 58%),
-      radial-gradient(80% 90% at 0% 100%, #ffffff 0%, rgb(255 255 255 / 0%) 62%),
+      radial-gradient(120% 110% at 100% 0%, var(--color-accent-soft) 0%, transparent 58%),
+      radial-gradient(80% 90% at 0% 100%, var(--color-surface) 0%, transparent 62%),
       var(--color-surface);
     border-block-end: 1px solid var(--color-border);
   }
@@ -95,8 +95,9 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgb(41 49 58 / 8%) 1px, transparent 1px);
+    background-image: radial-gradient(var(--color-text) 1px, transparent 1px);
     background-size: 22px 22px;
+    opacity: var(--pattern-opacity-grid);
     mask-image: linear-gradient(105deg, transparent 42%, #000 100%);
     pointer-events: none;
   }
