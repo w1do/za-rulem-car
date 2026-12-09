@@ -209,14 +209,14 @@
 
 Для Schema.org `AggregateRating` нужны минимум 3 отзыва на страницу и явное согласие на публикацию.
 
-### 2.10 `home-sections` — секции главной (~15)
+### 2.10 `home-sections` — секции главной (16)
 
 `slug`, `url_segment = home-sections`, `has_entry_pages = false`.
 
 | Поле | Тип |
 |---|---|
 | `subtitle` | textarea |
-| `kind` | select (`hero`, `services`, `cities`, `partners`, `cases`, `blog`, `faq`, `how_it_works`, `why_us`, `reviews`, `numbers`, `safety`, `road_help`, `cta`, `footer_cta`) |
+| `kind` | select (`hero`, `services`, `map`, `cities`, `partners`, `cases`, `blog`, `faq`, `how_it_works`, `why_us`, `reviews`, `numbers`, `safety`, `road_help`, `cta`, `footer_cta`) |
 | `layout` | select (`grid`, `carousel`, `list`, `split`) |
 | `body` | rich_text |
 | `items` | text (slug услуг, городов, партнёров, кейсов или статей через запятую) |
@@ -225,7 +225,15 @@
 | `sort` | number |
 | `is_published` | boolean |
 
-Заголовок секции — системный `title`, он же H1 блока. Carousel-секция услуг главной — одна запись `kind=services` с `layout=carousel` и двумя наборами `items` (верхний ряд вправо, нижний влево); данные берутся из `services`, а не дублируются текстом. Опубликованы все 15 записей (15/15); порядок и состав задаёт `sort`, пустая секция в план главной не попадает (`site/src/lib/home.ts`).
+Заголовок секции — системный `title`. Порядок главной в CMS: hero 10, услуги 20, карта городов 25, города 30, помощь на трассе 40, как заказать 50, почему мы 60, цифры 70, безопасность 80, партнёры 90, кейсы 100, отзывы 110, блог 120, FAQ 130, CTA 140, футер-навигация 150. Опубликованы все 16 записей (16/16); порядок и состав задаёт `sort`, секция без данных в план не попадает (`site/src/lib/home.ts:205-223`), неизвестный `kind` пропускается с предупреждением. Надзаголовок секции полем не задаётся: подписи («Услуги», «Трасса», «Почему мы») зашиты в компонентах, в CMS меняется только `title`.
+
+`kind=map` — карта городов, ставится сразу после услуг (`sort` 25, запись CMS 488). Значение `map` есть в `settings.options` поля `kind`; в коде — `HOME_SECTION_KINDS` (`site/src/lib/cms/collections.ts:166-184`) и ветка `SectionRenderer`. Секция даёт внутренние ссылки на все 294 города сайта (277 из CMS плюс 17 статических) — список ссылок под картой работает без JS, метки острова ведут на те же `/<city>/`, без завершающего слэша.
+
+Консоль главной чистая: единственный ресурс, который раньше давал 404, — `/favicon.ico`; теперь в `head` стоит `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` (`site/src/components/layout/BaseLayout.astro:83`), файл лежит в `site/public/favicon.svg` и отдаётся статикой.
+
+Секция услуг — одна запись `kind=services` с `layout=carousel`: `items` задаёт порядок услуг, а два ряда и их направления (техпомощь вправо, топливо влево) зашиты в `site/src/components/home/ServicesSection.astro` и `ServicesCarousels.tsx`; тексты карточек берутся из коллекции `services`, а не дублируются в записи.
+
+Что это даёт SEO: один `h1` на главной (в hero), `h2` в каждой секции, JSON-LD `Organization` + `WebSite` + `FAQPage` из тех же 8 вопросов, что раскрываются в видимых `details` блока FAQ (`site/src/components/home/FaqSection.astro:19`), canonical и `og:image` по умолчанию — `/media/og-default.png` 1200×630 (`media.openGraph.default`, `site/src/components/Seo.astro:51-54`). Двухтонные заголовки — один `h2` с двумя `span`, поэтому запрос не рвётся на две строки для поиска и читалок. Витрина примитивов `/dev/primitives` в продакшен-сборке отвечает 404, несёт `noindex` в обоих режимах и в sitemap не входит.
 
 ## 3. Категории блога и план постов
 
@@ -306,12 +314,12 @@
 2. `seo_noindex=true` — точечное исключение: ставится, когда страницу нельзя показывать в индексе (нет данных, дубль canonical). Для `service-city` правило ранней итерации «закрывать всё без цен и исполнителей» отменено: у всех 70 записей флаг снят, страницы индексируются.
 3. `description` не дублируется между городами: подставляются город, цена и срок подачи из `service-city`.
 4. Внутренние ссылки на hub обязательны в каждом сателлите (поле `related_*` — не пустое).
-5. Изображения — из реестра `site/src/lib/media/assets.ts` (24 файла в `site/public/media`: 23 SVG и `og-default.png`): путь, alt, ширина и высота; выводит `MediaImage`, пропорции держатся до загрузки, замена файла не требует правок вёрстки.
+5. Изображения — из реестра `site/src/lib/media/assets.ts` (53 файла в `site/public/media`: 52 SVG и `og-default.png`): путь, alt, ширина и высота; выводит `MediaImage`, пропорции держатся до загрузки, замена файла не требует правок вёрстки.
 6. Заголовки из текущего топа не меняем там, где страница уже в топ-10 (см. `avg_position` в `semantic-core.csv`): сначала фиксируем текущий title в CMS, потом улучшаем.
 
 ### Статус наполнения на 2026-12-08
 
-Опубликовано в CMS: `faq` 23, `services` 12, `service-city` 70, `roads` 29, `fuel-cards` 15, `fuel-types` 4 (`ai92`, `ai95`, `ai100`, `dt`), `home-sections` 15 (15/15), `reviews` 12 (демо), `partners` 8 (демо), `cases` 3 (демо). Посты блога — 6 опубликованных из 12 в плане §3. Страницы — 5: `/about`, `/privacy-policy`, `/terms`, `/testimonials`, `/pochemu-neobhodima-predoplata`; ещё две (`glossary`, `knowledge`) остаются черновиками и публичным API не отдаются.
+Опубликовано в CMS: `faq` 23, `services` 12, `service-city` 70, `roads` 29, `fuel-cards` 15, `fuel-types` 4 (`ai92`, `ai95`, `ai100`, `dt`), `home-sections` 16 (16/16, последняя — `kind=map`), `reviews` 12 (демо), `partners` 8 (демо), `cases` 3 (демо). Посты блога — 6 опубликованных из 12 в плане §3. Страницы — 5: `/about`, `/privacy-policy`, `/terms`, `/testimonials`, `/pochemu-neobhodima-predoplata`; ещё две (`glossary`, `knowledge`) остаются черновиками и публичным API не отдаются.
 
 `service-city` — 10 городов: хабы `toplivo` и `tehpomosch`, услуги `avtoelektrik`, `vyezdnoy-master` и `vyezdnoy-shinomontazh` для всех 10, плюс 20 сателлитов на живые URL старого сайта. `seo_noindex` снят у всех 70 записей — страницы «услуга × город» индексируются и входят в sitemap.
 
