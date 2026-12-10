@@ -1,0 +1,48 @@
+# Выкат в Dokploy (deploy.w1do.ru): только публичный сайт site/ (Astro SSR).
+# Локальный стек — docker-compose.yml (db, api, web, site). Наружу — через Traefik
+# в сети dokploy-network, без ports: домен и TLS задаются в Dokploy.
+# Значения секретов берутся из окружения стека Dokploy и в git не попадают.
+
+services:
+  site:
+    build:
+      context: ./site
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      CMS_BASE_URL: ${W1DO_BASE_URL}
+      CMS_API_KEY: ${W1DO_API_KEY}
+      W1DO_BASE_URL: ${W1DO_BASE_URL}
+      W1DO_API_KEY: ${W1DO_API_KEY}
+      CMS_CACHE_TTL_SECONDS: ${CMS_CACHE_TTL_SECONDS}
+      CMS_TIMEOUT_MS: ${CMS_TIMEOUT_MS}
+      API_BASE_URL: ${API_BASE_URL}
+      API_TIMEOUT_MS: ${API_TIMEOUT_MS}
+      API_SESSION_COOKIE: ${API_SESSION_COOKIE}
+      LEGACY_API_ORIGIN: ${LEGACY_API_ORIGIN}
+      SITE_URL: ${SITE_URL:-https://za-rulem.org}
+      SITE_NOINDEX: ${SITE_NOINDEX}
+      SITE_MARKDOWN_AUTOLINK: ${SITE_MARKDOWN_AUTOLINK}
+      BOT_URL: ${BOT_URL}
+      YANDEX_METRIKA_ID: ${YANDEX_METRIKA_ID:-108393118}
+      HOST: 0.0.0.0
+      PORT: "4321"
+      NODE_ENV: production
+    expose:
+      - "4321"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4321/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true

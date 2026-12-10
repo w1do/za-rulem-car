@@ -22,6 +22,12 @@ open http://localhost:8000/api/docs
 
 Сервис `site` в compose передаёт `CMS_BASE_URL`/`CMS_API_KEY`, `W1DO_BASE_URL`/`W1DO_API_KEY` (оба имени — адрес и ключ одной платформы), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`, `SITE_MARKDOWN_AUTOLINK`, `BOT_URL`; для каталога и кабинетов добавьте в compose `API_BASE_URL` (см. §3) — без него сайт отдаёт страницы, а каталог и кабинеты показывают «сервис не подключён». Приём заявок с `/request` от `API_BASE_URL` не зависит: форма уходит на `/api/leads`, тот — в платформу w1do (§12).
 
+### Выкат сайта в Dokploy
+
+Прод-сайт выкатывается отдельным файлом `docker-compose.dokploy.yml` (локальный `docker-compose.yml` не меняется): один сервис `site` собирается из `site/Dockerfile`, слушает внутри контейнера 4321 (`expose`, без `ports`), стоит только во внешней сети `dokploy-network`, наружу — через Traefik.
+
+Домен и TLS задаются в Dokploy у стека; переменные (`W1DO_BASE_URL`/`W1DO_API_KEY`, `CMS_*`, `SITE_*` и остальные из §3) — в окружении стека Dokploy, в git они не попадают. Проверка файла: `docker compose -f docker-compose.dokploy.yml config -q`.
+
 ## 2. Локально без Docker
 
 ```bash
