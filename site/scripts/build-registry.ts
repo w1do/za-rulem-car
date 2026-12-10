@@ -6,8 +6,12 @@
  * остальные такие страницы уходят в `noindex` (см. `src/lib/indexability.ts`).
  * Генерация идёт до `astro build` (`prebuild`) и результат коммитится: сборке
  * не нужен разбор CSV и доступ к `docs/` во время старта.
+ *
+ * Образ собирается из контекста `site/`, где CSV нет. Тогда скрипт не падает,
+ * а оставляет закоммиченный JSON и предупреждает в stderr: реестр в образе
+ * тот же, что и локально.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const SOURCE = fileURLToPath(new URL('../../docs/seo/url-registry-full.csv', import.meta.url));
@@ -72,29 +76,64 @@ function toRegistryPath(raw: string): string | null {
   return trimmed === '' ? '/' : trimmed;
 }
 
-const rows = parseCsv(readFileSync(SOURCE, 'utf8'));
-const [header = [], ...data] = rows;
-const pathColumn = header.findIndex((column) => column.trim() === 'path');
-if (pathColumn < 0) {
-  console.error('[registry] в CSV нет колонки path');
-  process.exit(1);
-}
-
-const paths = new Set<string>();
-let skipped = 0;
-for (const row of data) {
-  const path = toRegistryPath(row[pathColumn] ?? '');
-  if (path === null) {
-    if (row.length > 1) skipped += 1;
-    continue;
+/**
+ * CSV вне контекста образа: берём закоммиченный артефакт как есть. Пустой или
+ * битый JSON — это потеря реестра, поэтому сборка падает, а не публикует сайт
+ * без старых адресов.
+ */
+function keepCommittedRegistry(): void {
+  if (!existsSync(TARGET)) {
+    console.error(
+      '[registry] нет ни docs/seo/url-registry-full.csv, ни src/lib/legacy-registry.json: реестр восстанавливать не из чего',
+    );
+    process.exit(1);
   }
-  paths.add(path);
+
+  let committed: unknown;
+  try {
+    committed = JSON.parse(readFileSync(TARGET, 'utf8'));
+  } catch (error) {
+    console.error(`[registry] src/lib/legacy-registry.json не разбирается: ${String(error)}`);
+    process.exit(1);
+  }
+
+  if (!Array.isArray(committed) || committed.length === 0) {
+    console.error('[registry] src/lib/legacy-registry.json пуст или это не список адресов');
+    process.exit(1);
+  }
+
+  console.error(
+    `[registry] CSV docs/seo/url-registry-full.csv не найден, реестр берётся из закоммиченного src/lib/legacy-registry.json (${committed.length} адресов)`,
+  );
 }
 
-const sorted = [...paths].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
-const body = sorted.map((path) => `  ${JSON.stringify(path)}`).join(',\n');
-writeFileSync(TARGET, `[\n${body}\n]\n`, 'utf8');
+if (existsSync(SOURCE)) {
+  const rows = parseCsv(readFileSync(SOURCE, 'utf8'));
+  const [header = [], ...data] = rows;
+  const pathColumn = header.findIndex((column) => column.trim() === 'path');
+  if (pathColumn < 0) {
+    console.error('[registry] в CSV нет колонки path');
+    process.exit(1);
+  }
 
-console.log(
-  `[registry] ${sorted.length} адресов из ${data.length} строк реестра, пропущено ${skipped} → src/lib/legacy-registry.json`,
-);
+  const paths = new Set<string>();
+  let skipped = 0;
+  for (const row of data) {
+    const path = toRegistryPath(row[pathColumn] ?? '');
+    if (path === null) {
+      if (row.length > 1) skipped += 1;
+      continue;
+    }
+    paths.add(path);
+  }
+
+  const sorted = [...paths].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+  const body = sorted.map((path) => `  ${JSON.stringify(path)}`).join(',\n');
+  writeFileSync(TARGET, `[\n${body}\n]\n`, 'utf8');
+
+  console.log(
+    `[registry] ${sorted.length} адресов из ${data.length} строк реестра, пропущено ${skipped} → src/lib/legacy-registry.json`,
+  );
+} else {
+  keepCommittedRegistry();
+}
