@@ -1,17 +1,28 @@
 ---
 import Block from '@/components/pages/Block.astro';
-import FaqList from '@/components/pages/FaqList.astro';
 import { QUEUE_FAQ } from '@/components/pages/legacyFaq';
 import Card from '@/components/ui/Card.astro';
+import Faq from '@/components/ui/Faq.astro';
 import MediaImage from '@/components/ui/MediaImage.astro';
 import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
+import { FAQ_SEO_BLOCKS } from '@/lib/seo-blocks';
+import type { FaqItemEntry } from '@/lib/cms/collections';
 
 /**
  * Содержимое «Очередь на АЗС»: тексты старого сайта дословно.
  * Живая карта заявок на живом сайте показывает демо-данные из бандла,
  * поэтому здесь статичная заглушка вместо выдуманных заявок.
  */
+export interface Props {
+  /** Записи `faq-items`: компонент отбирает их по слагу `queue` и городу. */
+  faqEntries?: readonly FaqItemEntry[];
+  /** Публичный slug города: сужает записи с полем `cities`. */
+  faqCity?: string | null;
+}
+
+const { faqEntries = [], faqCity = null } = Astro.props;
+
 const situations = [
   {
     title: 'Опаздываете на работу',
@@ -82,12 +93,11 @@ const urgency = [
 ---
 
 <Block title="Обсудить очереди на АЗС в Тюмени">
-  <p>
-    Спросите водителей, сколько машин сейчас на заправке, как движется очередь и где можно заправиться быстрее.
-  </p>
-  <p>
-    <a href={routes.chats()}>Городские чаты водителей</a>
-  </p>
+  <Card href={routes.chats()} icon={media.icons.supportChat} title="Городские чаты водителей">
+    <p>
+      Спросите водителей, сколько машин сейчас на заправке, как движется очередь и где можно заправиться быстрее.
+    </p>
+  </Card>
 </Block>
 
 <Block title="Когда пригодится заявка на очередь">
@@ -147,7 +157,15 @@ const urgency = [
 </Block>
 
 <Block title="Частые вопросы об очереди на АЗС">
-  <FaqList items={QUEUE_FAQ} />
+  <Faq
+    id="faq-queue"
+    entries={faqEntries}
+    slug="queue"
+    city={faqCity}
+    items={QUEUE_FAQ}
+    illustration={media.illustrations.supportChat}
+    blocks={FAQ_SEO_BLOCKS.queue}
+  />
 </Block>
 
 <Block title="Нужна техпомощь на дороге?">

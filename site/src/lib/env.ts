@@ -17,7 +17,9 @@ type EnvKey =
   | 'W1DO_API_KEY'
   | 'SITE_URL'
   | 'SITE_NOINDEX'
-  | 'SITE_MARKDOWN_AUTOLINK';
+  | 'SITE_MARKDOWN_AUTOLINK'
+  | 'BOT_URL'
+  | 'YANDEX_METRIKA_ID';
 
 /**
  * Значения из `.env` (dev, import.meta.env) и из окружения процесса (собранный сервер
@@ -37,6 +39,8 @@ const metaEnv: Readonly<Record<EnvKey, string | undefined>> = {
   SITE_URL: import.meta.env.SITE_URL,
   SITE_NOINDEX: import.meta.env.SITE_NOINDEX,
   SITE_MARKDOWN_AUTOLINK: import.meta.env.SITE_MARKDOWN_AUTOLINK,
+  BOT_URL: import.meta.env.BOT_URL,
+  YANDEX_METRIKA_ID: import.meta.env.YANDEX_METRIKA_ID,
 };
 
 function readEnv(key: EnvKey): string | undefined {
@@ -57,6 +61,27 @@ function readFlag(key: EnvKey): boolean {
   const raw = readEnv(key);
   if (raw === undefined) return false;
   return ['1', 'true', 'yes', 'on'].includes(raw.toLowerCase());
+}
+
+/**
+ * Номер счётчика Яндекс.Метрики: только цифры, 5–12 знаков. Пусто или мусор —
+ * `null`, и тогда счётчик не рендерится: в разметку попадают лишь цифры.
+ */
+function readMetrikaId(): string | null {
+  const raw = readEnv('YANDEX_METRIKA_ID');
+  return raw !== undefined && /^\d{5,12}$/u.test(raw) ? raw : null;
+}
+
+/** Адрес принимаем только http(s): `mailto:`, опечатка и мусор — `null`. */
+function readHttpUrl(key: EnvKey): string | null {
+  const raw = readEnv(key);
+  if (raw === undefined) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? raw : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface SiteEnv {
@@ -85,6 +110,16 @@ export interface SiteEnv {
    * `CMS_API_KEY` — ключ того же проекта: им же работает путь заявок.
    */
   readonly w1doApiKey: string | null;
+  /**
+   * Ссылка на бота для заявок, например `https://t.me/example_bot`; `null` —
+   * переменная не задана или это не `http(s)`, и CTA ведёт на форму `/request`.
+   */
+  readonly botUrl: string | null;
+  /**
+   * Номер счётчика Яндекс.Метрики, только цифры; `null` — переменная не задана
+   * или невалидна, и счётчика на страницах нет.
+   */
+  readonly yandexMetrikaId: string | null;
 }
 
 export function getSiteEnv(): SiteEnv {
@@ -102,5 +137,7 @@ export function getSiteEnv(): SiteEnv {
     legacyApiOrigin: readEnv('LEGACY_API_ORIGIN')?.replace(/\/+$/, '') ?? null,
     w1doBaseUrl: (readEnv('W1DO_BASE_URL') ?? readEnv('CMS_BASE_URL'))?.replace(/\/+$/, '') ?? null,
     w1doApiKey: readEnv('W1DO_API_KEY') ?? readEnv('CMS_API_KEY') ?? null,
+    botUrl: readHttpUrl('BOT_URL'),
+    yandexMetrikaId: readMetrikaId(),
   };
 }

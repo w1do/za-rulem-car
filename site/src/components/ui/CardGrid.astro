@@ -1,0 +1,23 @@
+---
+/**
+ * Bento-сетка карточек: колонки считаются от минимальной ширины тайла, поэтому
+ * на узком экране сетка сама становится одноколоночной. Обёртка только
+ * раскладывает тайлы — пластику задаёт `ui/Card.astro`. Классы
+ * `.card-grid__wide` и `.card-grid__tall` объявлены в `global.css`, чтобы их
+ * можно было навешивать и на ячейку сетки, и на сам тайл.
+ */
+export interface Props {
+  min?: number;
+  gap?: string;
+  class?: string;
+}
+
+const { min = 290, gap = 'var(--card-gap)', class: className } = Astro.props;
+---
+
+<div
+  class:list={['card-grid', className]}
+  style={`grid-template-columns: repeat(auto-fit, minmax(min(100%, ${min}px), 1fr)); gap: ${gap};`}
+>
+  <slot />
+</div>

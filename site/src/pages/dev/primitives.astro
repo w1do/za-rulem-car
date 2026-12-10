@@ -2,14 +2,25 @@
 import BaseLayout from '@/components/layout/BaseLayout.astro';
 import Container from '@/components/ui/Container.astro';
 import Button from '@/components/ui/Button.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Card from '@/components/ui/Card.astro';
+import CardGrid from '@/components/ui/CardGrid.astro';
+import CardVisual from '@/components/ui/CardVisual.astro';
+import Faq from '@/components/ui/Faq.astro';
+import BlogCard from '@/components/pages/BlogCard.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
 import FloatingCard from '@/components/ui/FloatingCard.astro';
 import GiantWord from '@/components/ui/GiantWord.astro';
+import Icon from '@/components/ui/Icon.astro';
 import MediaMask from '@/components/ui/MediaMask.astro';
 import MonoLabel from '@/components/ui/MonoLabel.astro';
 import RulerDivider from '@/components/ui/RulerDivider.astro';
+import SectionTitle from '@/components/ui/SectionTitle.astro';
+import SeoText from '@/components/ui/SeoText.astro';
 import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
+import type { BlogCardItem } from '@/lib/blog';
+import type { FaqItem } from '@/lib/faq-items';
 
 /**
  * `/dev/primitives` — витрина примитивов редизайна для визуальной приёмки.
@@ -27,6 +38,39 @@ const description = isProduction
   ? 'Служебная витрина примитивов в продакшене закрыта.'
   : 'Служебная страница: примитивы редизайна главной.';
 
+/** Карточки витрины: все тона, все раскладки и все варианты мокапа. */
+const cardTones = ['surface', 'tint', 'dark'] as const;
+const cardLayouts = ['visual-top', 'text-top', 'plain'] as const;
+const visualVariants = ['rows', 'stat', 'chart', 'avatars', 'window', 'glyph'] as const;
+const visualTones = ['mint', 'azure', 'dark'] as const;
+
+/** Пост с обложкой и без: полная форма карточки блога. */
+const blogItems: readonly BlogCardItem[] = [
+  {
+    href: routes.blog(),
+    title: 'Как прикурить автомобиль зимой',
+    note: 'Порядок клемм, полярность и ошибки при запуске двигателя на морозе.',
+    date: '8 декабря 2026',
+    cover: {
+      url: media.backgrounds.sections.src,
+      alt: 'Схема прикуривания',
+      width: media.backgrounds.sections.width,
+      height: media.backgrounds.sections.height,
+    },
+    readingMinutes: 6,
+    category: { name: 'Топливо', href: routes.blog() },
+  },
+  {
+    href: routes.blog(),
+    title: 'Помощь на трассе без обложки',
+    note: 'Карточка показывает градиентную панель вместо пустой рамки.',
+    date: '1 декабря 2026',
+    cover: null,
+    readingMinutes: null,
+    category: { name: 'Трассы', href: null },
+  },
+];
+
 const decorVariants = [
   'hero-gradient',
   'footer-gradient',
@@ -38,6 +82,58 @@ const decorVariants = [
   'dots',
   'tools-scatter',
 ] as const;
+
+/** Вопросы для витрины FAQ: обе категории и общая запись без категории. */
+const faqDemo: readonly FaqItem[] = [
+  {
+    question: 'Сколько ждать мастера?',
+    answer: 'В городе — 20–40 минут, за городом время зависит от трассы и погоды.',
+    shortAnswer: 'В городе обычно 20–40 минут.',
+    category: 'Техпомощь',
+    sort: 10,
+    sourceUrl: null,
+    pages: [],
+    cities: [],
+  },
+  {
+    question: 'Можно ли прикурить автомобиль на морозе?',
+    answer: 'Да, мастер приезжает с проводами и пусковым устройством; порядок клемм не меняется.',
+    shortAnswer: 'Да, с проводами и пусковым устройством.',
+    category: 'Техпомощь',
+    sort: 20,
+    sourceUrl: null,
+    pages: [],
+    cities: [],
+  },
+  {
+    question: 'Как оплатить заказ?',
+    answer: 'Оплата после выполнения работ: наличными или переводом по реквизитам из заявки.',
+    shortAnswer: null,
+    category: null,
+    sort: 30,
+    sourceUrl: null,
+    pages: [],
+    cities: [],
+  },
+];
+
+/** Блоки SEO-текста: ровно те четыре типа, которые поддерживает компонент. */
+const seoDemo = [
+  { type: 'heading', text: 'Помощь на дороге: как это устроено', level: 2 },
+  {
+    type: 'paragraph',
+    text: 'Мастер выезжает к месту стоянки, поэтому не нужно буксировать машину до сервиса.',
+    lead: true,
+  },
+  { type: 'paragraph', text: 'Стоимость зависит от услуги, расстояния и времени суток.' },
+  { type: 'list', items: ['Прикурить автомобиль', 'Подвезти топливо', 'Заменить колесо'], ordered: false },
+  {
+    type: 'callout',
+    text: 'Сообщите точный адрес и ориентир — так мастер приедет быстрее.',
+    title: 'Совет',
+    tone: 'accent',
+  },
+];
 ---
 
 <BaseLayout title={title} description={description} canonical={null} noindex>
@@ -61,8 +157,11 @@ const decorVariants = [
           <MonoLabel counter="/dev">Служебная страница</MonoLabel>
           <h1>Примитивы дизайн-системы</h1>
           <p class="intro__lead">
-            Витрина компонентов группы 2: линейка, маски фото, плавающие карточки, моно-подписи,
-            кнопка-стрелка, гигантское слово и фоновый слой. Страница закрыта от индексации.
+            Витрина компонентов: линейка, маски фото, плавающие карточки, моно-подписи,
+            кнопка-стрелка, гигантское слово, фоновый слой и карточки — тайлы в трёх тонах,
+            панели-мокапы, bento-сетка и карточка поста. Радиусы 8–10 px, многослойные тени,
+            иконки в плашке 40×40 и фоновые паттерны берутся из токенов; страница закрыта
+            от индексации.
           </p>
         </header>
 
@@ -135,7 +234,7 @@ const decorVariants = [
           <div class="demo-row">
             <FloatingCard tone="surface" class="demo-card-static">
               <p class="demo-card__mono">Белая карточка</p>
-              <p class="demo-card__note">Обводка 1px, в потоке</p>
+              <p class="demo-card__note">Бордер 1 px и многослойная тень, в потоке</p>
             </FloatingCard>
           </div>
         </section>
@@ -167,6 +266,151 @@ const decorVariants = [
             ))}
           </div>
         </section>
+        <section class="block">
+          <MonoLabel counter="/08">Карточки</MonoLabel>
+          <h2>Card</h2>
+          <p class="block__lead">
+            Три тона × три раскладки: панель-мокап сверху, под текстом или без неё. Скругления,
+            бордер и тень приходят из токенов — локальных радиусов больше 10 px в карточке нет.
+          </p>
+          <div class="demo-canvas">
+            <CardGrid min={260}>
+              {cardTones.map((tone) =>
+                cardLayouts.map((layout) => (
+                  <Card tone={tone} layout={layout}>
+                    <Fragment slot="visual">
+                      <CardVisual variant="glyph" tone={tone === 'dark' ? 'dark' : 'azure'} />
+                    </Fragment>
+                    <p class="demo-card__mono">{tone} · {layout}</p>
+                    <h3>Тайл карточки</h3>
+                    <p class="demo-card__note">
+                      Радиус 8–10 px, бордер 1 px и многослойная тень; наведение и фокус поднимают тайл.
+                    </p>
+                    <Fragment slot="meta">
+                      <span class="demo-card__mono">meta</span>
+                      <span class="demo-card__mono">12 мин</span>
+                    </Fragment>
+                  </Card>
+                )),
+              )}
+            </CardGrid>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/09">Панели-мокапы</MonoLabel>
+          <h2>CardVisual</h2>
+          <p class="block__lead">
+            Шесть вариантов декоративной панели × три тона. Внутри только CSS-мокап: он скрыт от
+            читалки и не содержит поддельных данных.
+          </p>
+          <div class="demo-canvas">
+            <CardGrid min={240}>
+              {visualTones.map((tone) =>
+                visualVariants.map((variant) => (
+                  <div class="demo-visual">
+                    <CardVisual variant={variant} tone={tone} />
+                    <p class="demo-card__mono">{variant} · {tone}</p>
+                  </div>
+                )),
+              )}
+            </CardGrid>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/10">Сетка и широкие тайлы</MonoLabel>
+          <h2>CardGrid</h2>
+          <p class="block__lead">
+            Колонки считаются от минимальной ширины тайла; на ≥980px «широкий» тайл занимает две
+            колонки, «высокий» — две строки.
+          </p>
+          <div class="demo-canvas">
+            <CardGrid min={240}>
+              <Card class="card-grid__wide">
+                <h3>Широкий тайл</h3>
+                <p class="demo-card__note">Две колонки на десктопе, одна на мобиле.</p>
+              </Card>
+              <Card class="card-grid__tall">
+                <Fragment slot="visual">
+                  <CardVisual variant="avatars" />
+                </Fragment>
+                <h3>Высокий тайл</h3>
+                <p class="demo-card__note">Две строки сетки.</p>
+              </Card>
+              <Card>
+                <h3>Обычный тайл</h3>
+                <p class="demo-card__note">Одна колонка.</p>
+              </Card>
+              <Card>
+                <h3>Ещё тайл</h3>
+                <p class="demo-card__note">Сетка сама добирает колонки.</p>
+              </Card>
+            </CardGrid>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/11">Карточка поста</MonoLabel>
+          <h2>BlogCard</h2>
+          <p class="block__lead">С обложкой и без: во втором случае верхнюю зону держит градиентная панель.</p>
+          <div class="demo-canvas">
+            <CardGrid min={280}>
+              {blogItems.map((item) => (
+                <BlogCard item={item} />
+              ))}
+            </CardGrid>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/12">Шапка, иконки, бейджи</MonoLabel>
+          <h2>SectionTitle и Icon</h2>
+          <p class="block__lead">
+            Шапка секции с паттерном и иллюстрацией; иконка — в квадратной плашке 40×40;
+            бейдж — с малым радиусом и тонким бордером.
+          </p>
+          <div class="demo-canvas">
+            <SectionTitle
+              prefix="demo-section"
+              eyebrow="Дизайн-система"
+              title="Заголовок секции в две строки"
+              subtitle="Начало приглушённое, конец тёмный; текст остаётся заголовком CMS."
+              decor="dots"
+              illustration={media.illustrations.mapPin}
+            />
+          </div>
+          <div class="demo-row">
+            <Icon name="wrench" plate />
+            <Icon name="fuel" plate plateTone="accent" />
+            <Icon name="shield" plate plateTone="inverse" />
+            <Badge>neutral</Badge>
+            <Badge tone="accent">−15 %</Badge>
+            <Badge tone="muted">muted</Badge>
+          </div>
+        </section>
+
+        <section class="block">
+          <MonoLabel counter="/13">FAQ и SEO-текст</MonoLabel>
+          <h2>Faq и SeoText</h2>
+          <p class="block__lead">
+            Две колонки: слева SEO-текст с иллюстрацией, справа аккордеон по категориям. Без
+            скрипта вопросы раскрываются нативными `details/summary`.
+          </p>
+          <Faq
+            id="demo-faq"
+            items={faqDemo}
+            eyebrow="Вопросы и ответы"
+            title="Частые вопросы о помощи на дороге"
+            subtitle="Ответы для витрины, не для продакшена."
+            illustration={media.illustrations.mapNavigation}
+            blocks={seoDemo}
+          />
+          <div class="demo-canvas">
+            <SeoText blocks={seoDemo} />
+          </div>
+        </section>
+
       </Container>
     )
   }
@@ -182,6 +426,24 @@ const decorVariants = [
   .intro__lead {
     max-inline-size: 720px;
     color: var(--color-text-soft);
+  }
+
+  .block__lead {
+    max-inline-size: 72ch;
+    color: var(--color-muted);
+    font-size: 15px;
+  }
+
+  /* Подложка витрины карточек: белый тайл виден только на светлом холсте */
+  .demo-canvas {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-muted);
+  }
+
+  .demo-visual {
+    display: grid;
+    gap: var(--space-2);
   }
 
   /* Ответ 404: короткий блок вместо витрины */
@@ -288,6 +550,11 @@ const decorVariants = [
   .demo-card__note {
     color: var(--color-text-soft);
     font-size: 14px;
+  }
+
+  /* На тёмном тайле подпись светлеет: иначе текст тонет в фоне */
+  :global(.card--dark) .demo-card__note {
+    color: color-mix(in srgb, var(--color-on-accent) 82%, transparent);
   }
 
   .demo-tile {

@@ -1,14 +1,16 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
-import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { serviceCardPrice, serviceCardTitle, serviceGroupTags } from '@/components/services/card-data';
+import ServiceGrid from '@/components/services/ServiceGrid.astro';
+import type { Props as ServiceCardProps } from '@/components/services/ServiceCard.astro';
 import { cityServiceList, findCityByPublicSlug } from '@/lib/catalog';
 import { SERVICE_GROUPS } from '@/lib/cms/collections';
 import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
 import { isCityServicesHubIndexable, metaRobots } from '@/lib/indexability';
-import type { LinkItem } from '@/lib/links';
+import { serviceIcon } from '@/lib/links';
 import { cityServicesPageMeta, serviceGroupLabel } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
@@ -25,17 +27,22 @@ if (city === null) {
 const name = cityLabel(city);
 const meta = cityServicesPageMeta(city);
 const catalog = cityServiceList(data.serviceCity, data.services, publicSlug);
+/** Короткие названия веток — те же пилюли, что у карточек на главной. */
+const tags = serviceGroupTags(data.services);
 const groups = SERVICE_GROUPS.map((group) => ({
   group,
   items: catalog.items
     .filter((item) => item.group === group)
-    .map<LinkItem>((item) => ({
+    .map<ServiceCardProps>((item) => ({
       href: item.href,
-      label: readText(item.service.values.name) ?? item.service.title,
+      title: serviceCardTitle(item.service),
+      tag: tags.get(item.group) ?? serviceGroupLabel(item.group),
       note:
         item.entry === null
           ? readText(item.service.values.description)
           : (readText(item.entry.values.intro) ?? readText(item.service.values.description)),
+      icon: serviceIcon(item.service.slug, item.group),
+      price: serviceCardPrice(item.service, item.entry),
     })),
 }));
 const fallback = catalog.fallback ? 'all-services' : null;
@@ -59,7 +66,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     groups.map(({ group, items }) =>
       items.length > 0 ? (
         <Block title={serviceGroupLabel(group)} dataFallback={fallback}>
-          <LinkGrid items={items} />
+          <ServiceGrid items={items} />
         </Block>
       ) : null,
     )

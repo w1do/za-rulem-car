@@ -2,13 +2,12 @@
 import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
 import Badge from '@/components/ui/Badge.astro';
+import Card from '@/components/ui/Card.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
 import Icon from '@/components/ui/Icon.astro';
-import MonoLabel from '@/components/ui/MonoLabel.astro';
-import RulerDivider from '@/components/ui/RulerDivider.astro';
+import SectionTitle from '@/components/ui/SectionTitle.astro';
 import { readText } from '@/lib/cms/values';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -17,10 +16,6 @@ const { section, content } = Astro.props;
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
 const note = readText(section.values.body);
-const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
-const lead = rest.length > 0 ? first : '';
-const tail = rest.length > 0 ? rest.join(' ') : first;
-const gap = lead === '' ? '' : ' ';
 const partners = content.partners.slice(0, 8);
 ---
 
@@ -30,36 +25,24 @@ const partners = content.partners.slice(0, 8);
       <div class="partners-block">
         <DecorBackground variant="grid" />
         <div class="partners-block__body">
-          <RulerDivider />
-          <header class="partners-block__head">
-            <MonoLabel>Партнёры</MonoLabel>
-            {title !== null ? (
-              <h2 class="partners-block__title">
-                {lead !== '' ? <span class="partners-block__title-lead">{lead}</span> : null}{gap}
-                <span class="partners-block__title-tail">{tail}</span>
-              </h2>
-            ) : null}
-            {subtitle !== null ? <p class="partners-block__subtitle">{subtitle}</p> : null}
-          </header>
-          <ul class="partners">
+          <SectionTitle prefix="partners-block" eyebrow="Партнёры" title={title} subtitle={subtitle} />
+          <ul class="card-grid">
             {partners.map((partner) => {
               const discount = readText(partner.values.discount);
               const description = readText(partner.values.description);
               return (
                 <li class="partners__item">
-                  <a class="partners__card" href={routes.partner(partner.slug)}>
-                    <span class="partners__icon" aria-hidden="true">
-                      <Icon name="discount" size={20} />
-                    </span>
+                  <Card href={routes.partner(partner.slug)}>
+                    <Icon name="discount" size={20} plate />
                     <h3 class="partners__name">{readText(partner.values.name) ?? partner.title}</h3>
                     {description !== null ? <p class="partners__text">{description}</p> : null}
-                    <div class="partners__foot">
+                    <div class="partners__foot" slot="meta">
                       {discount !== null ? <Badge tone="accent">{discount}</Badge> : null}
                       <span class="partners__arrow" aria-hidden="true">
                         <Icon name="arrow-up-right" size={16} />
                       </span>
                     </div>
-                  </a>
+                  </Card>
                 </li>
               );
             })}
@@ -86,70 +69,8 @@ const partners = content.partners.slice(0, 8);
     gap: var(--space-5);
   }
 
-  .partners-block__head {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 60rem;
-  }
-
-  .partners-block__title {
-    font-size: var(--font-size-h2);
-  }
-
-  .partners-block__title-lead {
-    display: block;
-    color: var(--color-muted);
-  }
-
-  .partners-block__title-tail {
-    display: block;
-    color: var(--color-text);
-  }
-
-  .partners-block__subtitle {
-    max-inline-size: 62ch;
-    color: var(--color-muted);
-    font-size: var(--font-size-lead);
-  }
-
-  .partners {
-    display: grid;
-    /* auto-fit: на широком экране карточки тянутся на всю ширину, а не кучкуются слева */
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: var(--space-4);
-  }
-
   .partners__item {
     display: flex;
-  }
-
-  /* Карточка партнёра: обводка 1px, радиус токена, иконка в круге --color-icon-bg */
-  .partners__card {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-    inline-size: 100%;
-    padding: var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    transition: border-color var(--transition);
-  }
-
-  .partners__card:hover {
-    border-color: var(--color-accent);
-    color: inherit;
-  }
-
-  .partners__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 44px;
-    block-size: 44px;
-    border-radius: var(--radius-pill);
-    background: var(--color-icon-bg);
-    color: var(--color-text);
   }
 
   .partners__name {
@@ -165,7 +86,7 @@ const partners = content.partners.slice(0, 8);
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin-block-start: var(--space-1);
+    inline-size: 100%;
   }
 
   .partners__arrow {

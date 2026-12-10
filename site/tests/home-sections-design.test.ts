@@ -27,6 +27,7 @@ import { makeCategory, makeCity, makeEntry, makePost } from './fixtures/cms';
 type SectionComponent = Parameters<AstroContainer['renderToString']>[0];
 
 const SECTION_FILES = [
+  'CtaSection.astro',
   'FaqSection.astro',
   'BlogSection.astro',
   'PartnersSection.astro',

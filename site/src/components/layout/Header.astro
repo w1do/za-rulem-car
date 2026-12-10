@@ -4,6 +4,7 @@ import Icon from '@/components/ui/Icon.astro';
 import CityPicker from './CityPicker.astro';
 import MegaMenu from './MegaMenu.astro';
 import MobileMenu from './MobileMenu.astro';
+import { BOT_CTA_LABEL, botHref } from '@/lib/bot';
 import type { CityContext } from '@/lib/city-context';
 import type { MenuGroup, MenuLink, MenuPromo } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
@@ -81,6 +82,17 @@ function isActive(href: string): boolean {
         </nav>
         <CityPicker cities={cities} city={city} />
         <a class="site-header__account" href={account.href}>{account.label}</a>
+        <a
+          class="site-header__bot"
+          href={botHref()}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="telegram" size={18} />
+          <span class="site-header__bot-label">{BOT_CTA_LABEL}</span>
+          <span class="site-header__bot-short">Бот</span>
+          <span class="visually-hidden">— откроется в новой вкладке</span>
+        </a>
         <a class="site-header__cta" href={routes.contacts()}>Оставить заявку</a>
         <div class="site-header__mobile">
           <MobileMenu groups={groups} />
@@ -125,6 +137,9 @@ function isActive(href: string): boolean {
     justify-content: center;
     inline-size: 34px;
     block-size: 34px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
     color: var(--color-text);
   }
 
@@ -165,17 +180,20 @@ function isActive(href: string): boolean {
 
   .site-header__link {
     padding: 9px 14px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     font-weight: 500;
     white-space: nowrap;
     transition:
       background-color var(--transition),
-      color var(--transition);
+      color var(--transition),
+      box-shadow var(--transition);
   }
 
-  .site-header__link:hover {
+  .site-header__link:hover,
+  .site-header__link:focus-visible {
     background: var(--color-surface);
     color: var(--color-text);
+    box-shadow: var(--card-shadow);
   }
 
   .site-header__link--active,
@@ -203,7 +221,7 @@ function isActive(href: string): boolean {
     display: inline-flex;
     align-items: center;
     padding: 12px 22px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-md);
     background: var(--color-dark-button);
     color: var(--color-on-accent);
     font-size: 14px;
@@ -214,14 +232,59 @@ function isActive(href: string): boolean {
       transform var(--transition);
   }
 
-  .site-header__cta:hover {
+  .site-header__cta:hover,
+  .site-header__cta:focus-visible {
     background: var(--color-dark);
     color: var(--color-on-accent);
     transform: translateY(-1px);
   }
 
+  /* Бот заявок: светлая пилюля рядом с тёмной кнопкой — заметна, но не спорит с ней */
+  .site-header__bot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 44px;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      border-color var(--transition),
+      color var(--transition);
+  }
+
+  .site-header__bot:hover,
+  .site-header__bot:focus-visible {
+    border-color: var(--color-accent);
+    color: var(--color-accent-dark);
+  }
+
+  .site-header__bot-short {
+    display: none;
+  }
+
   .site-header__mobile {
     display: none;
+  }
+
+  /* 1181–1360: пункты меню ещё в шапке, поэтому подпись бота короткая — «Бот» */
+  @media (min-width: 1181px) and (max-width: 1360px) {
+    .site-header__bot {
+      padding-inline: var(--space-3);
+    }
+
+    .site-header__bot-label {
+      display: none;
+    }
+
+    .site-header__bot-short {
+      display: inline;
+    }
   }
 
   @media (max-width: 1180px) {
@@ -231,6 +294,13 @@ function isActive(href: string): boolean {
 
     .site-header__mobile {
       display: block;
+    }
+  }
+
+  /* 701–840: в шапке не хватает места даже на короткую подпись — бот живёт в меню */
+  @media (max-width: 840px) {
+    .site-header__bot {
+      display: none;
     }
   }
 

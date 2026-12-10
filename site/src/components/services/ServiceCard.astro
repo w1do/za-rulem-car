@@ -1,0 +1,147 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import type { IconName } from '@/components/ui/Icon.astro';
+
+/**
+ * Карточка услуги: одна на главную и хаб «Все услуги города». В верхней строке
+ * линейная иконка и стрелка, ниже — пилюля-тег ветки, заголовок, описание и
+ * цена моно-текстом. Вся карточка — одна ссылка, поэтому доступное имя
+ * собирается из её текста: иконка, стрелка и её круглый бейдж декоративны
+ * и скрыты от читалки. Раскладку сетки задаёт `ServiceGrid`.
+ */
+export interface Props {
+  /** Адрес услуги: страница «услуга × город» или ветка услуг города. */
+  readonly href: string;
+  readonly title: string;
+  /** Пилюля-тег ветки: «Техпомощь», «Топливо». */
+  readonly tag: string;
+  readonly icon: IconName;
+  readonly note: string | null;
+  readonly price: string | null;
+}
+
+const { href, title, tag, icon, note, price } = Astro.props;
+---
+
+<a class="service-card" href={href}>
+  <span class="service-card__top">
+    <span class="service-card__icon" aria-hidden="true">
+      <Icon name={icon} size={40} />
+    </span>
+    <span class="service-card__arrow" aria-hidden="true">
+      <Icon name="arrow-right" size={18} />
+    </span>
+  </span>
+  <span class="service-card__tag">{tag}</span>
+  <span class="service-card__title">{title}</span>
+  {note === null ? null : <span class="service-card__note">{note}</span>}
+  {price === null ? null : <span class="service-card__price">{price}</span>}
+</a>
+
+<style>
+  /*
+   * Плашка карточки: светлая поверхность на «листе» страницы. Прозрачная рамка
+   * держит место под акцентную рамку наведения — сетка не дёргается.
+   */
+  .service-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    block-size: 100%;
+    padding: var(--card-padding);
+    border: 2px solid transparent;
+    border-radius: var(--radius-card-16);
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+    text-decoration: none;
+    transition:
+      background-color var(--transition),
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .service-card:hover,
+  .service-card:focus-visible {
+    /* Текст остаётся основным цветом: ссылка не должна «синеть» на наведении */
+    color: var(--color-text);
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  .service-card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+  }
+
+  .service-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    color: var(--color-text);
+  }
+
+  /* Стрелка в покое — просто знак, на наведении — круглый акцентный бейдж */
+  .service-card__arrow {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    transition:
+      background-color var(--transition),
+      color var(--transition);
+  }
+
+  .service-card:hover .service-card__arrow,
+  .service-card:focus-visible .service-card__arrow {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .service-card__tag {
+    justify-self: start;
+    padding: 4px 10px;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-pill);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .service-card__title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-title);
+  }
+
+  /* Описание — 3–5 строк: дальше текст обрезается, карточки ряда не разъезжаются */
+  .service-card__note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .service-card__price {
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    letter-spacing: var(--letter-spacing-mono);
+    line-height: 1.4;
+  }
+</style>

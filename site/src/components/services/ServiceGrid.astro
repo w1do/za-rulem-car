@@ -1,0 +1,55 @@
+---
+import ServiceCard from './ServiceCard.astro';
+import type { Props as ServiceCardProps } from './ServiceCard.astro';
+
+/**
+ * Сетка карточек услуг — одна на главную и хаб «Все услуги города», чтобы вид
+ * не разъезжался: четыре колонки на десктопе, две на планшете, одна на телефоне.
+ * Список семантический (`ul/li`), карточки ряда выравниваются по высоте.
+ */
+export interface Props {
+  readonly items: readonly ServiceCardProps[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 ? (
+    <ul class="service-grid">
+      {items.map((item) => (
+        <li class="service-grid__cell">
+          <ServiceCard {...item} />
+        </li>
+      ))}
+    </ul>
+  ) : null
+}
+
+<style>
+  .service-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .service-grid__cell {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  @media (max-width: 1024px) {
+    .service-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .service-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

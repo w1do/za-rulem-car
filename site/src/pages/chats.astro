@@ -1,13 +1,15 @@
 ---
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
-import FaqList from '@/components/pages/FaqList.astro';
 import { CHATS_FAQ } from '@/components/pages/legacyFaq';
 import Card from '@/components/ui/Card.astro';
+import Faq from '@/components/ui/Faq.astro';
 import { findCityByPublicSlug } from '@/lib/catalog';
 import { uniquePublicCitySlugs } from '@/lib/cities';
 import { cityLabel } from '@/lib/cms/content';
 import { loadCitiesData } from '@/lib/cms/load';
+import { flattenFaqGroups, groupFaqItems } from '@/lib/faq-items';
+import { media } from '@/lib/media/assets';
 import { chatsPageMeta } from '@/lib/page-seo';
 import { CHAT_FUELS, routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
@@ -15,6 +17,8 @@ import { faqPageJsonLd } from '@/lib/seo';
 
 /** Список городских чатов строится из словаря городов сайта, а не из хардкода. */
 const data = await loadCitiesData();
+/** Порядок тот же, что в аккордеоне: `FAQPage` повторяет видимый список вопросов. */
+const faqItems = flattenFaqGroups(groupFaqItems(CHATS_FAQ));
 const cities = uniquePublicCitySlugs(data.cities).map((slug) => {
   const entry = findCityByPublicSlug(data.cities, slug);
   return { slug, name: entry === null ? slug : cityLabel(entry) };
@@ -24,14 +28,17 @@ const topics = [
   {
     title: 'Где есть бензин и сколько он стоит',
     text: 'Сравните средние цены АИ-92, АИ-95, АИ-100 и дизеля, затем уточните наличие на конкретной АЗС у водителей.',
+    icon: media.icons.calculator,
   },
   {
     title: 'Очереди, лимиты и работа колонок',
     text: 'Спросите адрес заправки, длину очереди, действующие ограничения и время последнего наблюдения перед поездкой.',
+    icon: media.icons.schedule,
   },
   {
     title: 'Курьеры и доставка топлива',
     text: 'Если автомобиль остановился, обсудите район, вид и объём топлива, время выезда и итоговые условия доставки.',
+    icon: media.icons.deliveryTruck,
   },
 ];
 
@@ -63,13 +70,13 @@ const breadcrumbs: BreadcrumbItem[] = [
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
-  jsonLd={[faqPageJsonLd(CHATS_FAQ)]}
+  jsonLd={[faqPageJsonLd(faqItems)]}
 >
   <Block title="Найдите город, сравните цены и уточните обстановку на АЗС">
     <ul class="cards">
       {topics.map((topic) => (
         <li>
-          <Card title={topic.title}>
+          <Card title={topic.title} icon={topic.icon}>
             <p>{topic.text}</p>
           </Card>
         </li>
@@ -100,7 +107,8 @@ const breadcrumbs: BreadcrumbItem[] = [
   </Block>
 
   <Block title="Бензин, очереди на АЗС, курьеры и доставка">
-    <FaqList items={CHATS_FAQ} />
+    {/* Коллекция `faq-items` эту страницу пока не ведёт: вопросы берём из старого набора. */}
+    <Faq id="faq-chats" items={CHATS_FAQ} illustration={media.illustrations.supportChat} />
   </Block>
 
   <Block title="Найдите город и войдите без пароля и SMS">

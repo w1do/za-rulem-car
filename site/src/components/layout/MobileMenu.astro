@@ -1,4 +1,6 @@
 ---
+import Icon from '@/components/ui/Icon.astro';
+import { BOT_CTA_LABEL, botHref } from '@/lib/bot';
 import type { MenuGroup } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 import './MobileMenu.css';
@@ -23,6 +25,11 @@ const { groups } = Astro.props;
   </button>
   <div class="mobile-menu__panel" id="mobile-menu-panel" hidden data-mobile-menu-panel>
     <a class="mobile-menu__cta" href={routes.contacts()}>Оставить заявку</a>
+    <a class="mobile-menu__bot" href={botHref()} target="_blank" rel="noopener noreferrer">
+      <Icon name="telegram" size={18} />
+      {BOT_CTA_LABEL}
+      <span class="visually-hidden">— откроется в новой вкладке</span>
+    </a>
     {
       groups.map((group) => (
         <details class="mobile-menu__group">

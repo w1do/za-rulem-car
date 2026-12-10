@@ -2,14 +2,12 @@
 import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
-import MonoLabel from '@/components/ui/MonoLabel.astro';
-import RulerDivider from '@/components/ui/RulerDivider.astro';
+import SectionTitle from '@/components/ui/SectionTitle.astro';
 import BlogList from '@/components/pages/BlogList.astro';
 import { readSlugList, readText } from '@/lib/cms/values';
 import { orderBySlugs } from '@/lib/home';
 import { blogCardItem } from '@/lib/blog';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -17,10 +15,6 @@ export type Props = HomeSectionProps;
 const { section, content } = Astro.props;
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
-const lead = rest.length > 0 ? first : '';
-const tail = rest.length > 0 ? rest.join(' ') : first;
-const gap = lead === '' ? '' : ' ';
 // Порядок статей задаёт `items` секции; статьи вне списка идут следом,
 // чтобы блок не пустовал из-за несовпадения slug-ов.
 const ordered = orderBySlugs(readSlugList(section.values.items), content.posts, (post) => post.slug);
@@ -35,17 +29,7 @@ const items = posts.map((post) => blogCardItem(post, content.categories));
       <div class="blog-block">
         <DecorBackground variant="dots" />
         <div class="blog-block__body">
-          <RulerDivider />
-          <header class="blog-block__head">
-            <MonoLabel>Блог</MonoLabel>
-            {title !== null ? (
-              <h2 class="blog-block__title">
-                {lead !== '' ? <span class="blog-block__title-lead">{lead}</span> : null}{gap}
-                <span class="blog-block__title-tail">{tail}</span>
-              </h2>
-            ) : null}
-            {subtitle !== null ? <p class="blog-block__subtitle">{subtitle}</p> : null}
-          </header>
+          <SectionTitle prefix="blog-block" eyebrow="Блог" title={title} subtitle={subtitle} />
           <BlogList items={items} />
           <div class="blog-block__more">
             <Button href={routes.blog()} variant="arrow">Все статьи блога</Button>
@@ -66,32 +50,6 @@ const items = posts.map((post) => blogCardItem(post, content.categories));
     z-index: 1;
     display: grid;
     gap: var(--space-5);
-  }
-
-  .blog-block__head {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 60rem;
-  }
-
-  .blog-block__title {
-    font-size: var(--font-size-h2);
-  }
-
-  .blog-block__title-lead {
-    display: block;
-    color: var(--color-muted);
-  }
-
-  .blog-block__title-tail {
-    display: block;
-    color: var(--color-text);
-  }
-
-  .blog-block__subtitle {
-    max-inline-size: 62ch;
-    color: var(--color-muted);
-    font-size: var(--font-size-lead);
   }
 
   .blog-block__more {

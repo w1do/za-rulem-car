@@ -1,5 +1,7 @@
 ---
 import '@/styles/global.css';
+import YandexMetrika from '@/components/analytics/YandexMetrika.astro';
+import YandexMetrikaNoscript from '@/components/analytics/YandexMetrikaNoscript.astro';
 import Seo from '@/components/Seo.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
@@ -84,8 +86,10 @@ const account: MenuLink = { href: accountHref(signedIn), label: signedIn ? 'Ка
       <link rel="preload" as="image" href={href} fetchpriority="high" />
     ))}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <YandexMetrika />
   </head>
   <body>
+    <YandexMetrikaNoscript />
     <a class="skip-link" href="#main">К содержимому</a>
     <Header siteName={SITE_NAME} groups={menu} cities={cityLinks} account={account} city={city} promo={promo} />
     <main id="main">

@@ -1,106 +1,100 @@
 ---
+import Card from '@/components/ui/Card.astro';
+import CardVisual from '@/components/ui/CardVisual.astro';
 import Icon from '@/components/ui/Icon.astro';
+import { formatReadingTime } from '@/lib/reading-time';
 import type { BlogCardItem } from '@/lib/blog';
 
+/**
+ * Карточка поста: обложка или градиентная панель сверху, мятная пилюля рубрики,
+ * заголовок в две строки и подпись с датой и временем чтения. Ссылку
+ * растягивает заголовок: карточка кликабельна целиком, а ссылка рубрики лежит
+ * поверх и остаётся отдельной целью.
+ *
+ * Время чтения приходит из `BlogCardItem` и считается по полному тексту поста:
+ * короткое SEO-описание дало бы «1 мин» даже для длинной статьи.
+ */
 export interface Props {
   item: BlogCardItem;
 }
 
 const { item } = Astro.props;
+const readTime = item.readingMinutes === null ? null : formatReadingTime(item.readingMinutes);
 ---
 
-<li class="blog-card">
+<Card class="blog-card">
+  <Fragment slot="visual">
+    {
+      item.cover === null ? (
+        <CardVisual variant="chart" tone="azure" />
+      ) : (
+        <img
+          class="blog-card__cover"
+          src={item.cover.url}
+          alt={item.cover.alt ?? ''}
+          width={item.cover.width}
+          height={item.cover.height}
+          loading="lazy"
+          decoding="async"
+        />
+      )
+    }
+  </Fragment>
+
   {
-    item.cover !== null ? (
-      <img
-        class="blog-card__cover"
-        src={item.cover.url}
-        alt={item.cover.alt ?? ''}
-        width={item.cover.width}
-        height={item.cover.height}
-        loading="lazy"
-        decoding="async"
-      />
-    ) : (
-      <span class="blog-card__cover blog-card__cover--empty" aria-hidden="true" />
+    item.category === null ? null : (
+      <p class="blog-card__rubric">
+        {item.category.href === null ? (
+          <span class="blog-card__category">{item.category.name}</span>
+        ) : (
+          <a class="blog-card__category" href={item.category.href}>
+            {item.category.name}
+          </a>
+        )}
+      </p>
     )
   }
-  <div class="blog-card__body">
-    <p class="blog-card__meta">
-      {
-        item.category !== null ? (
-          item.category.href !== null ? (
-            <a class="blog-card__category" href={item.category.href}>
-              {item.category.name}
-            </a>
-          ) : (
-            <span class="blog-card__category">{item.category.name}</span>
-          )
-        ) : null
-      }
-      {item.date !== null ? <span class="blog-card__date">{item.date}</span> : null}
-      <span class="blog-card__arrow" aria-hidden="true"><Icon name="arrow-up-right" size={16} /></span>
-    </p>
-    <h3 class="blog-card__title"><a href={item.href}>{item.title}</a></h3>
-    {item.note !== null ? <p class="blog-card__note">{item.note}</p> : null}
-  </div>
-</li>
+
+  <h3 class="blog-card__title"><a href={item.href}>{item.title}</a></h3>
+  {item.note === null ? null : <p class="blog-card__note">{item.note}</p>}
+
+  <Fragment slot="meta">
+    {item.date === null ? null : <span class="blog-card__date">{item.date}</span>}
+    {readTime === null ? null : <span class="blog-card__reading">{readTime}</span>}
+    <span class="blog-card__arrow" aria-hidden="true"><Icon name="arrow-up-right" size={16} /></span>
+  </Fragment>
+</Card>
 
 <style>
-  /* Обложка держит пропорции 16:9 и без картинки: вёрстка не прыгает при загрузке */
-  .blog-card {
-    position: relative;
-    display: grid;
-    align-content: start;
-    block-size: 100%;
-    overflow: hidden;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    transition: border-color var(--transition);
-  }
-
-  .blog-card:hover {
-    border-color: var(--color-accent);
-  }
-
+  /* Обложка держит пропорции 16:9: вёрстка не прыгает при загрузке */
   .blog-card__cover {
-    inline-size: 100%;
-    block-size: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    background: var(--color-surface-muted);
-  }
-
-  .blog-card__cover--empty {
     display: block;
-    background:
-      linear-gradient(135deg, var(--color-surface-muted) 0%, var(--color-surface) 100%);
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--card-visual-radius);
+    background: var(--color-surface-muted);
+    object-fit: cover;
   }
 
-  .blog-card__body {
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-5);
-  }
-
-  .blog-card__meta {
+  .blog-card__rubric {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    margin: 0;
     min-inline-size: 0;
   }
 
-  /* Рубрика — таблетка моно-капсом: ссылка остаётся кликабельной поверх карточки */
+  /*
+   * Рубрика — мятная пилюля моно-капсом. Ссылка лежит над растянутой ссылкой
+   * заголовка, поэтому остаётся кликабельной.
+   */
   .blog-card__category {
     position: relative;
     z-index: 1;
     overflow: hidden;
     padding: 4px 12px;
-    border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
-    color: var(--color-text-soft);
+    background: var(--color-mint);
+    color: var(--color-dark);
     font-family: var(--font-mono);
     font-size: var(--font-size-mono-sm);
     font-weight: 500;
@@ -112,17 +106,43 @@ const { item } = Astro.props;
   }
 
   a.blog-card__category:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent-dark);
+    background: var(--color-mint-dark);
+    color: var(--color-on-accent);
+  }
+
+  /* Заголовок — две строки, ссылка тянется на всю карточку */
+  .blog-card__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .blog-card__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .blog-card__note {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 15px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
   .blog-card__date {
-    color: var(--color-text-soft);
     font-family: var(--font-mono);
     font-size: var(--font-size-mono-sm);
     letter-spacing: var(--letter-spacing-mono);
     line-height: 1.4;
     text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .blog-card__reading {
     white-space: nowrap;
   }
 
@@ -132,24 +152,16 @@ const { item } = Astro.props;
     color: var(--color-accent);
   }
 
-  .blog-card__title {
-    font-size: var(--font-size-h3);
+  /* Карточка кликабельна по растянутой ссылке заголовка: hover ведёт всю карточку */
+  :global(.blog-card):hover {
+    transform: translateY(var(--card-lift));
+    border-color: var(--card-border-hover);
+    box-shadow: var(--card-shadow-hover);
   }
 
-  /* Растянутая ссылка заголовка делает кликабельной всю карточку */
-  .blog-card__title a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-
-  .blog-card__note {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    margin: 0;
-    overflow: hidden;
-    color: var(--color-muted);
-    font-size: 15px;
+  @media (prefers-reduced-motion: reduce) {
+    :global(.blog-card):hover {
+      transform: none;
+    }
   }
 </style>

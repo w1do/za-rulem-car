@@ -6,7 +6,8 @@ import { getCmsClient } from '@/lib/cms';
 import { emptySiteContent, loadSiteContent } from '@/lib/cms/content';
 import type { SiteContent } from '@/lib/cms/content';
 import { getSiteEnv } from '@/lib/env';
-import { homeFaqItems, homeSectionPlan } from '@/lib/home';
+import { homeFaqGroups, homeSectionPlan } from '@/lib/home';
+import { flattenFaqGroups } from '@/lib/faq-items';
 import { media } from '@/lib/media/assets';
 import { faqPageJsonLd, organizationJsonLd, SITE_NAME, websiteJsonLd } from '@/lib/seo';
 import type { JsonLdObject } from '@/lib/seo';
@@ -25,20 +26,21 @@ try {
 const plan = homeSectionPlan(content);
 const hasHero = plan.some((item) => item.kind === 'hero');
 
-// FAQPage повторяет видимый блок: те же вопросы, что в секции.
-const faqItems = plan.some((item) => item.kind === 'faq') ? homeFaqItems(content).slice(0, 8) : [];
+// FAQPage повторяет видимый блок: тот же набор вопросов, что в секции FAQ.
+const faqItems = plan.some((item) => item.kind === 'faq') ? flattenFaqGroups(homeFaqGroups(content)) : [];
 const jsonLd: JsonLdObject[] = [organizationJsonLd(env.siteUrl), websiteJsonLd(env.siteUrl)];
 if (faqItems.length > 0) jsonLd.push(faqPageJsonLd(faqItems));
 
 const title = `${SITE_NAME} — помощь водителям на дороге`;
 const description =
   'Техпомощь на дороге, доставка топлива, цены на бензин и трассы: справочник по городам, партнёры и ответы на частые вопросы.';
-// Фон первого экрана браузер иначе находит только после раскладки: preload
-// ставит его в очередь загрузки сразу, ещё до первого байта CSS.
-const heroBackground = [media.home.heroBackground.src];
+// Правую колонку первого экрана заполняют логотипы партнёров из CMS, их до
+// запроса не знает никто. Без партнёров там иллюстрация из реестра — её и
+// ставим в preload, чтобы браузер не нашёл картинку только после раскладки.
+const heroImages = content.partners.length === 0 ? [media.illustrations.mapNavigation.src] : [];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={jsonLd} preloadImages={heroBackground}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} preloadImages={heroImages}>
   {hasHero ? null : <HeroSection section={null} content={content} />}
   {plan.map((item) => <SectionRenderer section={item.section} content={content} />)}
 </BaseLayout>

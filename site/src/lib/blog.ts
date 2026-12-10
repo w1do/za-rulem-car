@@ -2,6 +2,7 @@ import type { Category, Post } from './cms/types';
 import { postTitle } from './cms/content';
 import { readText } from './cms/values';
 import { formatDate } from './format';
+import { readingTime } from './reading-time';
 import { routes, TRASSY_ROUTE_SEGMENT } from './routes';
 
 /**
@@ -136,8 +137,26 @@ export interface BlogCardItem {
   readonly note: string | null;
   readonly date: string | null;
   readonly cover: BlogCover | null;
+  /**
+   * Минуты чтения по полному тексту поста (тело и блоки), а не по короткому
+   * описанию: `null` — текста в записи нет, подпись в карточке не выводится.
+   */
+  readonly readingMinutes: number | null;
   /** Рубрика карточки; `href` пуст, если страницы рубрики нет (`trassy`). */
   readonly category: { readonly name: string; readonly href: string | null } | null;
+}
+
+/** Текст поста целиком: тело записи плюс markdown всех блоков. */
+function postCardText(post: Post): string {
+  return [post.body, ...post.blocks.map((block) => block.markdown)]
+    .filter((part): part is string => part !== null && part.trim() !== '')
+    .join('\n\n');
+}
+
+/** Минуты чтения карточки: считаются по всему тексту, пустая запись — `null`. */
+export function postReadingMinutes(post: Post): number | null {
+  const text = postCardText(post);
+  return text === '' ? null : readingTime(text);
 }
 
 export function blogCardItem(post: Post, categories: readonly Category[]): BlogCardItem {
@@ -147,6 +166,7 @@ export function blogCardItem(post: Post, categories: readonly Category[]): BlogC
     title: postTitle(post),
     note: readText(post.seo?.description),
     date: formatDate(post.published_at),
+    readingMinutes: postReadingMinutes(post),
     cover:
       post.cover === null
         ? null

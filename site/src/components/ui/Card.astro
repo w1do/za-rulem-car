@@ -2,98 +2,201 @@
 import MediaImage from '@/components/ui/MediaImage.astro';
 import type { MediaAsset } from '@/lib/media/assets';
 
+/**
+ * Тайл bento-сетки: белая поверхность, малый радиус (8–10 px), тонкий бордер и
+ * многослойная тень. Панель-мокап (`ui/CardVisual.astro`) и тело — слоты, их
+ * порядок задаёт `layout`: `visual-top` ставит панель над текстом, `text-top` —
+ * под текстом. Слот `meta` прижимается к низу карточки, поэтому в одной строке
+ * сетки подписи стоят на одной линии.
+ *
+ * Карточка-ссылка на наведении и на `:focus-visible` поднимается на 2–4 px,
+ * усиливает тень и получает акцентный бордер — состояние не живёт только в hover.
+ *
+ * При `href` корень карточки — ссылка: ячейка кликабельна целиком, отдельная
+ * растянутая `::after` не нужна. Вложенных ссылок в карточке быть не должно.
+ *
+ * `title` и `icon` — поля старых страниц (`CalculatorContent`, `QueueContent`,
+ * `chats`, `404`, `avtopomoshch`): заголовок и иконка рисуются в теле карточки.
+ * Новые карточки собирают заголовок в слоте сами.
+ */
 export interface Props {
   href?: string | null;
+  tone?: 'surface' | 'tint' | 'dark';
+  layout?: 'visual-top' | 'text-top' | 'plain';
+  size?: 'md' | 'lg';
   title?: string | null;
-  /** Иконка над заголовком: плитки услуг, партнёры, статьи. */
   icon?: MediaAsset | null;
   class?: string;
 }
 
-const { href = null, title = null, icon = null, class: className } = Astro.props;
+const {
+  href = null,
+  tone = 'surface',
+  layout = 'plain',
+  size = 'md',
+  title = null,
+  icon = null,
+  class: className,
+} = Astro.props;
+
+const hasVisual = Astro.slots.has('visual');
+const hasMeta = Astro.slots.has('meta');
+const Tag = href === null ? 'article' : 'a';
 ---
 
-<article class:list={['card', { 'card--link': href !== null }, className]}>
+<Tag
+  class:list={[
+    'card',
+    `card--${tone}`,
+    `card--${layout}`,
+    size === 'lg' ? 'card--lg' : null,
+    href === null ? null : 'card--link',
+    className,
+  ]}
+  href={href ?? undefined}
+>
+  <div class="card__body">
+    {
+      icon === null ? null : (
+        <span class="card__icon">
+          <MediaImage {...icon} alt="" size={26} />
+        </span>
+      )
+    }
+    {title === null ? null : <h3 class="card__title">{title}</h3>}
+    <slot />
+  </div>
   {
-    href !== null ? (
-      <a class="card__body" href={href}>
-        {icon !== null ? (
-          <span class="card__icon">
-            <MediaImage {...icon} alt="" size={26} />
-          </span>
-        ) : null}
-        {title !== null ? <h3 class="card__title">{title}</h3> : null}
-        <div class="card__content">
-          <slot />
-        </div>
-      </a>
-    ) : (
-      <div class="card__body">
-        {icon !== null ? (
-          <span class="card__icon">
-            <MediaImage {...icon} alt="" size={26} />
-          </span>
-        ) : null}
-        {title !== null ? <h3 class="card__title">{title}</h3> : null}
-        <div class="card__content">
-          <slot />
-        </div>
+    hasVisual ? (
+      <div class="card__visual">
+        <slot name="visual" />
       </div>
-    )
+    ) : null
   }
-</article>
+  {
+    hasMeta ? (
+      <div class="card__meta">
+        <slot name="meta" />
+      </div>
+    ) : null
+  }
+</Tag>
 
 <style>
   .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-gap);
+    inline-size: 100%;
     block-size: 100%;
+    padding: var(--card-padding);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--color-surface);
+    box-shadow: var(--card-shadow);
+    color: var(--color-text);
     transition:
-      border-color var(--transition),
+      transform var(--transition),
       box-shadow var(--transition),
-      transform var(--transition);
+      border-color var(--transition);
   }
 
-  .card--link:hover {
-    border-color: var(--color-accent);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-2px);
+  .card--lg {
+    border-radius: var(--card-radius-feature);
+  }
+
+  .card--tint {
+    background: var(--color-surface-muted);
+  }
+
+  .card--dark {
+    border-color: color-mix(in srgb, var(--color-on-accent) 16%, transparent);
+    background: var(--color-dark);
+    color: var(--color-on-accent);
+  }
+
+  /* Порядок задаётся `order`, поэтому разметка одна: тело, визуал, подпись */
+  .card__visual {
+    order: 1;
+    min-inline-size: 0;
   }
 
   .card__body {
+    order: 2;
     display: grid;
-    gap: var(--space-3);
-    padding: var(--space-5);
-    color: inherit;
-    block-size: 100%;
     align-content: start;
+    gap: var(--space-3);
+    min-inline-size: 0;
   }
 
-  .card--link .card__body:hover {
-    color: inherit;
+  .card--text-top .card__visual {
+    order: 2;
+  }
+
+  .card--text-top .card__body {
+    order: 1;
+  }
+
+  .card__meta {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-block-start: auto;
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  /*
+   * Заголовок карточки: кегль из общего токена, полужирный — в референсе
+   * заголовки тайлов плотнее текста секции.
+   */
+  .card__body :global(h3),
+  .card__body :global(h4) {
+    font-size: var(--font-size-h3);
+    font-weight: 600;
+    line-height: var(--line-height-title);
   }
 
   .card__icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: 46px;
-    block-size: 46px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-dark);
+    inline-size: var(--icon-plate-size);
+    block-size: var(--icon-plate-size);
+    border: var(--icon-plate-border);
+    border-radius: var(--icon-plate-radius);
+    background: var(--icon-plate-bg);
+    color: var(--icon-plate-color);
   }
 
   .card__title {
-    margin: 0;
     font-size: var(--font-size-h3);
+    font-weight: 600;
   }
 
-  .card__content {
-    display: grid;
-    gap: var(--space-2);
-    color: var(--color-muted);
-    font-size: 15px;
+  /* Наведение и фокус несут одно состояние: подъём, тень и акцентный бордер */
+  .card--link:hover,
+  .card--link:focus-visible {
+    transform: translateY(var(--card-lift));
+    box-shadow: var(--card-shadow-hover);
+    border-color: var(--card-border-hover);
+  }
+
+  .card--link:focus-visible {
+    box-shadow: var(--card-shadow-focus);
+  }
+
+  .card--link.card--dark:hover {
+    color: var(--color-on-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card--link:hover,
+    .card--link:focus-visible {
+      transform: none;
+    }
   }
 </style>

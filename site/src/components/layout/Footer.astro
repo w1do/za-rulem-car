@@ -2,6 +2,7 @@
 import Container from '@/components/ui/Container.astro';
 import Icon from '@/components/ui/Icon.astro';
 import RulerDivider from '@/components/ui/RulerDivider.astro';
+import { BOT_CTA_LABEL, botHandle, botHref } from '@/lib/bot';
 import type { MenuGroup, MenuLink } from '@/lib/navigation';
 import { routes } from '@/lib/routes';
 
@@ -14,6 +15,8 @@ export interface Props {
 
 const { siteName, groups, account } = Astro.props;
 const year = new Date().getFullYear();
+const botUrl = botHref();
+const handle = botHandle();
 
 /**
  * Соцсети — только ссылки, которые уже есть на сайте (страница исполнителей).
@@ -35,7 +38,7 @@ const aside = groups.slice(2);
       <div class="site-footer__top">
         <div class="site-footer__about">
           <a class="site-footer__logo" href={routes.home()}>
-            <Icon name="target" size={34} />
+            <Icon name="target" size={20} plate plateTone="inverse" />
             <span>{siteName}</span>
           </a>
           <p class="site-footer__text">
@@ -44,20 +47,33 @@ const aside = groups.slice(2);
           </p>
         </div>
 
-        {
-          SOCIAL_LINKS.length > 0 ? (
-            <ul class="site-footer__socials">
-              {SOCIAL_LINKS.map((link) => (
-                <li>
-                  <a class="site-footer__social" href={link.href} rel="noopener noreferrer" target="_blank">
-                    {link.label}
-                    <Icon name="arrow-up-right" size={14} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : null
-        }
+        <div class="site-footer__contacts">
+          <a class="site-footer__bot" href={botUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="telegram" size={20} />
+            <span class="site-footer__bot-label">{BOT_CTA_LABEL}</span>
+            {handle === null ? null : <span class="site-footer__bot-handle">{handle}</span>}
+            <span class="visually-hidden">— откроется в новой вкладке</span>
+          </a>
+          {
+            SOCIAL_LINKS.length > 0 ? (
+              <ul class="site-footer__socials">
+                {SOCIAL_LINKS.map((link) => (
+                  <li>
+                    <a
+                      class="site-footer__social"
+                      href={link.href}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {link.label}
+                      <Icon name="arrow-up-right" size={14} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null
+          }
+        </div>
       </div>
 
       <div class="site-footer__grid">
@@ -70,7 +86,7 @@ const aside = groups.slice(2);
         <div class="site-footer__main">
           <a class="site-footer__request" href={routes.request()}>
             Оставить заявку
-            <Icon name="arrow-up-right" size={24} />
+            <Icon name="arrow-up-right" size={18} plate plateTone="inverse" />
           </a>
 
           <nav class="site-footer__columns" aria-label="Разделы сайта">
@@ -138,8 +154,22 @@ const aside = groups.slice(2);
 
 <style>
   .site-footer {
+    position: relative;
+    isolation: isolate;
     background: var(--color-footer-bg);
     color: var(--color-on-accent);
+  }
+
+  /* Паттерн футера: точки белым, непрозрачность ограничена токеном сетки */
+  .site-footer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--pattern-dots-inverse);
+    background-size: var(--pattern-dots-size);
+    opacity: var(--pattern-opacity-grid);
+    pointer-events: none;
   }
 
   .site-footer__inner {
@@ -193,6 +223,34 @@ const aside = groups.slice(2);
     gap: var(--space-2) var(--space-5);
   }
 
+  .site-footer__contacts {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-4);
+  }
+
+  /* Бот заявок в футере: крупная строка с именем бота — видно сразу, не только иконкой */
+  .site-footer__bot {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--color-footer-text);
+    border-radius: var(--radius-pill);
+    color: var(--color-on-accent);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .site-footer__bot-handle {
+    color: var(--color-on-accent);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    font-weight: 400;
+    letter-spacing: var(--letter-spacing-mono);
+  }
+
   .site-footer__social {
     display: inline-flex;
     align-items: center;
@@ -209,6 +267,8 @@ const aside = groups.slice(2);
     display: grid;
     grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.1fr) minmax(220px, 1fr);
     border: 1px solid var(--color-footer-line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
   }
 
   .site-footer__mark {
@@ -387,6 +447,10 @@ const aside = groups.slice(2);
   @media (max-width: 760px) {
     .site-footer__columns {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .site-footer__contacts {
+      justify-items: start;
     }
   }
 </style>

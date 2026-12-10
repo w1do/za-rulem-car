@@ -53,10 +53,20 @@ const schemas: readonly JsonLdObject[] = [
 >
   <Container>
     <Breadcrumbs items={breadcrumbs} />
-    <header class="page-header">
-      <h1>{h1}</h1>
-      {lead !== null ? <p class="page-header__lead">{lead}</p> : null}
-    </header>
+    {
+      // Страница с собственной шапкой (например, пост блога с рубрикой и мета-строкой)
+      // подменяет её слотом `header`: h1 и лид тогда рисует сама страница.
+      Astro.slots.has('header') ? (
+        <header class="page-header">
+          <slot name="header" />
+        </header>
+      ) : (
+        <header class="page-header">
+          <h1>{h1}</h1>
+          {lead !== null ? <p class="page-header__lead">{lead}</p> : null}
+        </header>
+      )
+    }
     <div class="page-body">
       <slot />
     </div>

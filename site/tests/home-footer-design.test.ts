@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import CtaSection from '../src/components/home/CtaSection.astro';
 import FooterCtaSection from '../src/components/home/FooterCtaSection.astro';
@@ -11,10 +11,11 @@ import type { MenuGroup } from '../src/lib/navigation';
 import { makeCity, makeEntry } from './fixtures/cms';
 
 /**
- * Группа 7 редизайна: секция процесса, лента с заявкой и футер. Тест держит
+ * Группа 7 редизайна: секция процесса, полоса с заявкой и футер. Тест держит
  * обещания разметки — декор вне дерева доступности и вне заголовков, шаги и
- * ссылки из CMS на месте, форма заявки уходит тем же маршрутом, а выдуманных
- * контактов в футере нет.
+ * ссылки из CMS на месте, кнопка заявки ведёт на бота через `botHref()`
+ * (`BOT_URL` переопределяет адрес, без неё — бот по умолчанию), формы телефона
+ * в полосе нет, а выдуманных контактов в футере нет.
  */
 async function render(
   Component: Parameters<AstroContainer['renderToString']>[0],
@@ -108,8 +109,12 @@ describe('«Как это работает»', () => {
   });
 });
 
-describe('Лента с заявкой', () => {
-  it('гигантское слово декоративное, заголовок секции один', async () => {
+describe('Полоса с заявкой', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('полоса с одним заголовком, надзаголовком и роботом-ассистентом', async () => {
     const html = await render(CtaSection, {
       props: {
         section: section('cta', { subtitle: 'Оставьте заявку: город, место и что случилось.' }),
@@ -117,26 +122,59 @@ describe('Лента с заявкой', () => {
       },
     });
 
-    expect(html).toContain('giant-word');
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('ЗА РУЛЁМ');
+    expect(html).toContain('cta__band');
+    expect(html).toContain('cta__badge');
+    expect(html).not.toContain('giant-word');
+    expect(html).not.toContain('ЗА РУЛЁМ');
     expect(html).toMatch(/<h2[^>]*id="cta-title"/);
     expect(html).not.toMatch(/<h1[\s>]/);
     expect(html).toContain('Оставьте заявку: город, место и что случилось.');
+
+    const visual = /<div class="[^"]*cta__visual[^"]*"[^>]*aria-hidden="true"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/.exec(html);
+    expect(visual).not.toBeNull();
+    expect(visual?.[1] ?? '').toContain('/media/ill-robot.svg');
   });
 
-  it('форма: поле телефона, кнопка-стрелка и тот же маршрут /request', async () => {
+  it('кнопка заявки ведёт на бота из BOT_URL в новой вкладке', async () => {
+    vi.stubEnv('BOT_URL', 'https://t.me/zarulem_help');
+
     const html = await render(CtaSection, {
       props: { section: section('cta'), content: content() },
     });
 
-    expect(html).toContain('data-lead-form');
-    expect(html).toMatch(/action="\/request"/);
-    expect(html).toMatch(/<input[^>]*name="phone"/);
-    expect(html).toMatch(/<input[^>]*type="tel"/);
-    expect(html).toContain('button--arrow');
-    expect(html).toMatch(/<button[^>]*type="submit"/);
-    expect(html).toContain('data-lead-status');
+    const action = /<a[^>]*class="[^"]*cta__action[^"]*"[^>]*>([\s\S]*?)<\/a>/.exec(html);
+    expect(action).not.toBeNull();
+    expect(action?.[0] ?? '').toContain('href="https://t.me/zarulem_help"');
+    expect(action?.[0] ?? '').toContain('target="_blank"');
+    expect(action?.[0] ?? '').toContain('rel="noopener noreferrer"');
+    expect(action?.[1] ?? '').toContain('Оставить заявку');
+  });
+
+  it('без рабочего BOT_URL кнопка ведёт на бота по умолчанию', async () => {
+    // Мусор вместо адреса: значение не пустое, поэтому подменяет и `.env`, и окружение.
+    vi.stubEnv('BOT_URL', 't.me/zarulem_help');
+
+    const html = await render(CtaSection, {
+      props: { section: section('cta'), content: content() },
+    });
+
+    const action = /<a[^>]*class="[^"]*cta__action[^"]*"[^>]*>/.exec(html);
+    expect(action).not.toBeNull();
+    expect(action?.[0] ?? '').toContain('href="https://t.me/help_zarulem_bot"');
+    expect(action?.[0] ?? '').toContain('target="_blank"');
+    expect(action?.[0] ?? '').toContain('rel="noopener noreferrer"');
+  });
+
+  it('формы телефона в полосе больше нет', async () => {
+    const html = await render(CtaSection, {
+      props: { section: section('cta'), content: content() },
+    });
+
+    expect(html).not.toContain('<form');
+    expect(html).not.toContain('data-lead-form');
+    expect(html).not.toContain('data-lead-status');
+    expect(html).not.toContain('name="phone"');
+    expect(html).not.toContain('name="company"');
   });
 });
 

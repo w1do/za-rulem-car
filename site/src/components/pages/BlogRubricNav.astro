@@ -43,7 +43,7 @@ const rubrics = categories.filter(isBlogCategoryPage);
   .blog-rubrics__item {
     padding: 6px 14px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     color: var(--color-text-soft);
     font-family: var(--font-mono);
     font-size: var(--font-size-mono-sm);
@@ -54,6 +54,7 @@ const rubrics = categories.filter(isBlogCategoryPage);
 
   .blog-rubrics__item:hover {
     border-color: var(--color-accent);
+    box-shadow: var(--card-shadow);
   }
 
   .blog-rubrics__item[aria-current='page'] {

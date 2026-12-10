@@ -1,7 +1,8 @@
 ---
 /**
- * Иконки интерфейса: inline SVG в сетке 24×24, штрих 1.5 наследует цвет текста.
- * Без гидрации и внешних спрайтов — иконка есть в разметке страницы.
+ * Иконки интерфейса: inline SVG в сетке 24×24, единый штрих 1.5 наследует цвет
+ * текста. Без гидрации и внешних спрайтов — иконка есть в разметке страницы.
+ * `plate` ставит иконку в квадратную плашку 40×40 из токенов `--icon-plate-*`.
  */
 export type IconName =
   | 'wrench'
@@ -25,6 +26,7 @@ export type IconName =
   | 'discount'
   | 'check'
   | 'chat'
+  | 'telegram'
   | 'price-tag'
   | 'book'
   | 'city'
@@ -52,10 +54,16 @@ export interface Props {
   size?: number;
   /** Подпись для незрячих: с ней иконка перестаёт быть декоративной. */
   title?: string;
+  /** Квадратная плашка 40×40 вокруг иконки. */
+  plate?: boolean;
+  /** Тон плашки: светлый, акцентный или для тёмного фона. */
+  plateTone?: 'soft' | 'accent' | 'inverse';
   class?: string;
 }
 
-const { name, size = 24, title, class: className } = Astro.props;
+const { name, size = 24, title, plate = false, plateTone = 'soft', class: className } = Astro.props;
+
+const side = plate ? 40 : size;
 
 const paths: Readonly<Record<IconName, string>> = {
   wrench:
@@ -88,6 +96,8 @@ const paths: Readonly<Record<IconName, string>> = {
     '<path d="M20.5 12.8 12.8 20.5a2.2 2.2 0 0 1-3.1 0L3.5 14.3V3.5h10.8l6.2 6.2a2.2 2.2 0 0 1 0 3.1z"/><circle cx="8.4" cy="8.4" r="1.5"/>',
   check: '<path d="M4.5 12.5 9.6 17.6 19.5 6.8"/>',
   chat: '<path d="M4.6 6.3A2.3 2.3 0 0 1 6.9 4h10.2a2.3 2.3 0 0 1 2.3 2.3v7a2.3 2.3 0 0 1-2.3 2.3H9.7l-4.2 3.3a.6.6 0 0 1-1-.5z"/><path d="M8.5 8.4h7M8.5 11.6h4.6"/>',
+  telegram:
+    '<path d="M20.6 4.2 3.5 10.9a.6.6 0 0 0 .04 1.13l4.7 1.5 1.8 5.5a.6.6 0 0 0 1.03.2l2.6-3 4.5 3.3a.6.6 0 0 0 .95-.34l2.2-13.4a.6.6 0 0 0-.77-.67z"/><path d="M8.3 13.5l9.5-6.6-6.6 7.9"/>',
   'price-tag':
     '<path d="M11.6 3.5H5.3a1.8 1.8 0 0 0-1.8 1.8v6.3a1.8 1.8 0 0 0 .5 1.3l7.3 7.3a1.8 1.8 0 0 0 2.6 0l6-6a1.8 1.8 0 0 0 0-2.6l-7.1-7.3a1.8 1.8 0 0 0-1.2-.5z"/><circle cx="8" cy="8" r="1.4"/><path d="M12.4 13.2v-3.6l-1.6.9"/>',
   book: '<path d="M4.6 19.2V6.4a2.9 2.9 0 0 1 2.9-2.9h12v13.2h-12a2.9 2.9 0 0 0-2.9 2.9 2.9 2.9 0 0 0 2.9 2.9h12V20"/><path d="M8.8 7.6h6.8M8.8 10.8h4.8"/>',
@@ -119,9 +129,9 @@ const paths: Readonly<Record<IconName, string>> = {
 ---
 
 <svg
-  class:list={['icon', className]}
-  width={size}
-  height={size}
+  class:list={['icon', plate ? `icon--plate icon--plate-${plateTone}` : null, className]}
+  width={side}
+  height={side}
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
@@ -143,5 +153,27 @@ const paths: Readonly<Record<IconName, string>> = {
     flex: none;
     max-inline-size: 100%;
     block-size: auto;
+  }
+
+  /* Плашка: тот же SVG получает фон, бордер и внутренний отступ 9 px */
+  .icon--plate {
+    padding: 9px;
+    inline-size: var(--icon-plate-size);
+    block-size: var(--icon-plate-size);
+    border: var(--icon-plate-border);
+    border-radius: var(--icon-plate-radius);
+    background: var(--icon-plate-bg);
+    color: var(--icon-plate-color);
+  }
+
+  .icon--plate-accent {
+    border-color: var(--icon-plate-line-accent);
+    background: var(--icon-plate-bg-accent);
+  }
+
+  .icon--plate-inverse {
+    border-color: var(--icon-plate-inverse-line);
+    background: var(--icon-plate-inverse-bg);
+    color: var(--color-on-accent);
   }
 </style>

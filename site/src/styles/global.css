@@ -70,12 +70,109 @@
   --color-accent-focus: rgb(0 77 192 / 24%);
   --color-on-accent: #ffffff;
 
+  /*
+   * Второй акцент — мятно-зелёный. Синий остаётся главным; мятный работает
+   * только в градиентах, подложках и маркерах карточек. Текст мятным цветом —
+   * только тёмный тон: `--color-mint-dark` на белом даёт 5.35:1, на
+   * `--color-mint-soft` 4.92:1, белый текст на нём — 5.35:1 (AA для 11–15px).
+   * Сам `--color-mint` на белом — 2.40:1: это заливка пилюль и маркеров, текст
+   * на ней только `--color-text` (7.32:1), белым по мятному писать нельзя.
+   */
+  --color-mint: #2fbd85;
+  --color-mint-dark: #0f7a52;
+  --color-mint-soft: #e6faf1;
+  --color-mint-line: #bfeeda;
+  --gradient-mint: linear-gradient(145deg, #e9fbf2 0%, #f7fefb 55%, #ffffff 100%);
+  --gradient-azure: linear-gradient(145deg, #e8f0ff 0%, #f4f8ff 60%, #ffffff 100%);
+  --gradient-glow-mint: radial-gradient(70% 80% at 75% 15%, rgb(47 189 133 / 0.22), transparent 70%);
+  --gradient-glow-azure: radial-gradient(70% 80% at 25% 12%, rgb(0 77 192 / 0.16), transparent 70%);
+
+  /*
+   * Пластика карточек: объёмный тайл на светлом холсте — малый радиус 8–10 px,
+   * тонкий бордер 1 px и тень в три слоя вместо жёсткой обводки. Все карточки
+   * сайта берут значения отсюда: `--card-radius-feature` — для крупного тайла,
+   * `--card-mock-*` — плашки внутри градиентных мокапов `ui/CardVisual.astro`.
+   */
+  --card-radius: var(--radius-lg);
+  --card-radius-feature: var(--radius-lg);
+  --card-padding: var(--space-5);
+  --card-gap: var(--space-4);
+  --card-border: color-mix(in srgb, var(--color-border) 55%, transparent);
+  --card-border-hover: var(--color-accent);
+  --card-shadow:
+    0 1px 1px rgb(25 25 25 / 0.04),
+    0 4px 10px -4px rgb(25 25 25 / 0.08),
+    0 16px 32px -18px rgb(25 25 25 / 0.14);
+  --card-shadow-hover:
+    0 1px 2px rgb(25 25 25 / 0.05),
+    0 8px 18px -6px rgb(25 25 25 / 0.1),
+    0 28px 56px -22px rgb(25 25 25 / 0.2);
+  --card-shadow-focus:
+    0 0 0 3px var(--color-accent-focus),
+    0 8px 18px -6px rgb(25 25 25 / 0.1),
+    0 28px 56px -22px rgb(25 25 25 / 0.2);
+  --card-lift: -3px;
+  --card-visual-radius: var(--radius-md);
+  --card-mock-line: color-mix(in srgb, var(--color-text) 8%, transparent);
+  --card-mock-line-strong: color-mix(in srgb, var(--color-text) 16%, transparent);
+  --card-mock-surface: rgb(255 255 255 / 78%);
+  --card-mock-surface-strong: rgb(255 255 255 / 96%);
+  --card-mock-shadow: 0 6px 16px -10px rgb(25 25 25 / 26%);
+
+  /*
+   * Иконка в квадратной плашке 40×40: одна геометрия на все карточки секций,
+   * ссылки и футер. Размер и радиус — из токенов, поэтому плашка не разъезжается.
+   */
+  --icon-plate-size: 40px;
+  --icon-plate-radius: var(--radius-md);
+  --icon-plate-bg: var(--color-surface-muted);
+  --icon-plate-border: 1px solid var(--color-border);
+  --icon-plate-color: var(--color-accent-dark);
+  --icon-plate-bg-accent: var(--color-accent-soft);
+  --icon-plate-line-accent: var(--color-accent-line);
+  --icon-plate-inverse-bg: rgb(255 255 255 / 8%);
+  --icon-plate-inverse-line: rgb(255 255 255 / 24%);
+
+  /* Страница поста: одна ширина колонки — текст и обложка стоят по одним границам */
+  --measure-post: 1180px;
+  --prose-font-size: 1.125rem;
+  --prose-line-height: 1.75;
+  --prose-quote-size: clamp(20px, 2vw, 26px);
+
   /* Тёмные секции и таблетки */
   --color-dark: #191919;
   --color-dark-button: #3c3d3d;
   --color-tab: #c9cdd1;
   --color-icon-bg: #f0f0f0;
   --color-bar-empty: #d9d9d9;
+
+  /*
+   * Тёмная панель первого экрана: почти чёрное стекло, карточки на тонкой
+   * светлой обводке и голубой акцент для текста на тёмном. Синий
+   * `--color-accent` на почти чёрном даёт 2.3:1, поэтому подсветка слова в
+   * `h1`, подписи и заливка монограмм берут только светлый тон
+   * `--color-panel-accent` (8.1:1). Точки — фон правой колонки, гаснут
+   * маской; размер и плотность не выше `--pattern-opacity-scatter`.
+   */
+  --color-panel-bg: #151718;
+  --color-panel-text: #f4f5f7;
+  --color-panel-muted: rgb(255 255 255 / 66%);
+  --color-panel-accent: #9dbcff;
+  --color-panel-line: rgb(255 255 255 / 12%);
+  --color-panel-line-strong: rgb(255 255 255 / 26%);
+  --color-panel-surface: rgb(255 255 255 / 6%);
+  --color-panel-card: rgb(255 255 255 / 9%);
+  --gradient-panel: linear-gradient(155deg, #24282b 0%, #191b1c 48%, #121415 100%);
+  --gradient-panel-cta: linear-gradient(180deg, #3d4144 0%, #242628 55%, #2d3032 100%);
+  --radius-panel: 34px;
+  --radius-panel-card: 22px;
+  --shadow-panel: 0 42px 90px -46px rgb(25 25 25 / 55%);
+  --shadow-panel-card: 0 28px 60px -32px rgb(0 0 0 / 70%);
+  --pattern-dots-panel: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 22%) 1px, transparent 0);
+  --pattern-dots-panel-size: 12px 12px;
+  --mask-dots-panel: radial-gradient(90% 85% at 58% 34%, #000 0%, transparent 76%);
+  /* Узкая колонка: точки гаснут до верхней границы визуала, без резкого обрыва */
+  --mask-dots-panel-compact: radial-gradient(70% 55% at 55% 66%, #000 0%, transparent 74%);
 
   /* Футер: фон #004dc0, линии и водяной знак — его оттенки */
   --color-footer-bg: #004dc0;
@@ -108,11 +205,18 @@
   --space-9: 96px;
   --section-space: clamp(52px, 5.5vw, 88px);
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
-  --radius-photo: 32px;
+  /*
+   * Скругления: карточки, секции и контентные блоки держатся в 8–10 px, чтобы
+   * тайлы выглядели объёмными, а не «пузырями». `--radius-pill` остаётся только
+   * для кнопок, бейджей и круглых плашек-иконок.
+   */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-photo: 10px;
+  --radius-band: 20px;
+  --radius-card-16: 16px;
   --radius-pill: 999px;
 
   /* Графический слой: линейка-«штрихкод» и прозрачность паттернов */
@@ -122,6 +226,28 @@
   --ruler-color-inverse: rgb(255 255 255 / 20%);
   --pattern-opacity-grid: 0.08;
   --pattern-opacity-scatter: 0.06;
+  /*
+   * Фоновые паттерны шапок секций: сетка, точки и россыпь. Рисуются градиентами
+   * в CSS, поэтому не грузят файлы; непрозрачность ограничена токенами выше.
+   */
+  --pattern-grid:
+    linear-gradient(to right, var(--color-border-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-strong) 1px, transparent 1px);
+  --pattern-grid-size: 48px 48px;
+  --pattern-dots: radial-gradient(circle at 1px 1px, var(--color-border-strong) 1px, transparent 0);
+  --pattern-dots-size: 22px 22px;
+  --pattern-dots-inverse: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 28%) 1px, transparent 0);
+
+  /*
+   * Полосы секций: тонкий бордер по краям, мягкий градиент поверхности и
+   * градиентная линия-акцент. Используются в шапках и на стыках секций.
+   */
+  --border-width: 1px;
+  --border-hairline: 1px solid var(--card-border);
+  --border-shell: 1px solid var(--color-border);
+  --gradient-band: linear-gradient(180deg, var(--color-surface-muted) 0%, var(--color-surface) 100%);
+  --gradient-band-accent: linear-gradient(90deg, transparent 0%, var(--color-accent-line) 50%, transparent 100%);
+  --band-line-height: 1px;
 
   /* Боковые отступы блоков: 16px на узком экране, 48px на широком */
   --container-padding: clamp(16px, 3.2vw, 48px);
@@ -304,6 +430,81 @@ button {
 
 .mono-label--sm {
   font-size: var(--font-size-mono-sm);
+}
+
+/*
+ * Паттерн шапки секции: декоративный слой за содержимым, к низу растворяется.
+ * Ставится на `header` или обёртку шапки, а не на всю секцию, чтобы длинные
+ * SEO-страницы не тяжелели от фона. Непрозрачность — из токенов `--pattern-*`.
+ */
+.section-pattern {
+  position: relative;
+  isolation: isolate;
+}
+
+.section-pattern::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) 0 auto;
+  z-index: -1;
+  block-size: min(240px, 70%);
+  background-image: var(--pattern-grid);
+  background-size: var(--pattern-grid-size);
+  opacity: var(--pattern-opacity-grid);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.section-pattern--dots::before {
+  background-image: var(--pattern-dots);
+  background-size: var(--pattern-dots-size);
+  opacity: var(--pattern-opacity-scatter);
+}
+
+/* Полоса секции: градиент поверхности и тонкие линии по краям */
+.section-band {
+  background: var(--gradient-band);
+  border-block: var(--border-hairline);
+}
+
+/* Градиентная линия-акцент: стык шапки секции и содержимого */
+.section-band__line {
+  block-size: var(--band-line-height);
+  background: var(--gradient-band-accent);
+}
+
+/*
+ * Bento-сетка карточек: колонки тянутся от минимальной ширины тайла, «широкий»
+ * тайл занимает две колонки на ≥980px, «высокий» — две строки. Классы
+ * глобальные, потому что потребители навешивают их и на ячейку списка (`li`),
+ * и на сам тайл, а не только внутри `ui/CardGrid.astro`.
+ */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: var(--card-gap);
+}
+
+/* Ячейка сетки не должна разъезжаться от длинного слова в заголовке карточки */
+.card-grid > * {
+  min-inline-size: 0;
+}
+
+.card-grid__tall {
+  grid-row: span 2;
+}
+
+@media (min-width: 980px) {
+  .card-grid__wide {
+    grid-column: span 2;
+  }
+}
+
+/* На узком экране вся сетка — одна колонка: растянутые тайлы теряют смысл */
+@media (max-width: 767px) {
+  .card-grid__tall {
+    grid-row: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

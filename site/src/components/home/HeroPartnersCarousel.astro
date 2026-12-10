@@ -1,0 +1,485 @@
+---
+/**
+ * Правая колонка первого экрана: стопка карточек партнёров и стрелки.
+ * Прокрутка — нативная CSS scroll-snap, стрелки и активная карточка — маленький
+ * скрипт. Логотипа нет — рисуем монограмму из инициалов на акцентной плашке.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import MediaImage from '@/components/ui/MediaImage.astro';
+import { media } from '@/lib/media/assets';
+import { routes } from '@/lib/routes';
+import type { HeroPartner } from './hero-partners-data';
+
+export interface Props {
+  readonly partners: readonly HeroPartner[];
+}
+
+const { partners } = Astro.props;
+
+const hasSlides = partners.length > 0;
+---
+
+<div class="hero-partners" data-hero-partners>
+  {
+    hasSlides ? (
+      <>
+        {partners.length > 1 ? (
+          <div class="hero-partners__nav">
+            <button
+              type="button"
+              class="hero-partners__nav-button hero-partners__nav-button--prev"
+              data-hero-prev
+              aria-label="Предыдущий партнёр"
+              aria-controls="hero-partners-track"
+            >
+              <span class="hero-partners__nav-icon" aria-hidden="true">
+                <Icon name="chevron-down" size={18} />
+              </span>
+            </button>
+            <button
+              type="button"
+              class="hero-partners__nav-button hero-partners__nav-button--next"
+              data-hero-next
+              aria-label="Следующий партнёр"
+              aria-controls="hero-partners-track"
+            >
+              <span class="hero-partners__nav-icon" aria-hidden="true">
+                <Icon name="chevron-down" size={18} />
+              </span>
+            </button>
+          </div>
+        ) : null}
+
+        <div class="hero-partners__viewport">
+          <ul class="hero-partners__track" id="hero-partners-track" data-hero-track aria-label="Партнёры программы">
+            {partners.map((slide, index) => (
+              <li
+                class="hero-partners__slide"
+                data-hero-slide
+                data-active={String(index === 0)}
+              >
+                <article class="hero-partners__card">
+                  <div class="hero-partners__head">
+                    <span
+                      class:list={[
+                        'hero-partners__avatar',
+                        { 'hero-partners__avatar--initials': slide.logo === null },
+                      ]}
+                    >
+                      {slide.logo === null ? (
+                        <span class="hero-partners__initials" aria-hidden="true">
+                          {slide.initials}
+                        </span>
+                      ) : (
+                        <img
+                          class="hero-partners__logo"
+                          src={slide.logo.url}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
+                    </span>
+                    <p class="hero-partners__name">
+                      <span class="hero-partners__name-text">{slide.name}</span>
+                    </p>
+                  </div>
+
+                  {slide.discount === null ? null : <p class="hero-partners__discount">{slide.discount}</p>}
+                  {slide.description === null ? null : <p class="hero-partners__quote">{slide.description}</p>}
+
+                  <p class="hero-partners__caption">{slide.caption}</p>
+
+                  <a class="hero-partners__link" href={routes.partner(slide.slug)}>
+                    <span class="visually-hidden">{`Партнёр «${slide.name}»`}</span>
+                  </a>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </>
+    ) : (
+      <div class="hero-partners__empty">
+        <span class="hero-partners__empty-frame">
+          <MediaImage {...media.illustrations.mapNavigation} priority />
+        </span>
+      </div>
+    )
+  }
+</div>
+
+<script>
+  /*
+   * Прогрессивное улучшение: без скрипта карточки листаются свайпом и
+   * колесом, стрелки просто не работают. Скрипт держит активную карточку,
+   * обновляет подпись и индикатор в нижней полосе и уважает reduced-motion.
+   */
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-hero-partners]')) {
+    if (root.dataset['heroPartners'] === 'ready') continue;
+    root.dataset['heroPartners'] = 'ready';
+
+    const track = root.querySelector<HTMLElement>('[data-hero-track]');
+    if (track === null) continue;
+
+    const slides = [...track.querySelectorAll<HTMLElement>('[data-hero-slide]')];
+    if (slides.length === 0) continue;
+
+    const hero = root.closest<HTMLElement>('[data-hero]');
+    const labels = hero === null ? [] : [...hero.querySelectorAll<HTMLElement>('[data-hero-label]')];
+    let active = 0;
+
+    const apply = (index: number): void => {
+      active = index;
+      slides.forEach((slide, slideIndex) => {
+        slide.dataset['active'] = String(slideIndex === index);
+      });
+      for (const label of labels) {
+        label.dataset['active'] = String(Number(label.dataset['heroLabel']) === index);
+      }
+      hero?.style.setProperty('--hero-partners-index', String(index));
+    };
+
+    /** Активная — карточка, чей центр ближе всех к центру ленты. */
+    const centered = (): number => {
+      const center = track.scrollLeft + track.clientWidth / 2;
+      let best = 0;
+      let distance = Number.POSITIVE_INFINITY;
+      slides.forEach((slide, index) => {
+        const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+        const current = Math.abs(slideCenter - center);
+        if (current < distance) {
+          distance = current;
+          best = index;
+        }
+      });
+      return best;
+    };
+
+    const go = (step: number): void => {
+      const next = (active + step + slides.length) % slides.length;
+      const slide = slides[next];
+      if (slide !== undefined) {
+        track.scrollTo({
+          left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2,
+          behavior: reducedMotion.matches ? 'auto' : 'smooth',
+        });
+      }
+      apply(next);
+    };
+
+    root.querySelector<HTMLElement>('[data-hero-prev]')?.addEventListener('click', () => go(-1));
+    root.querySelector<HTMLElement>('[data-hero-next]')?.addEventListener('click', () => go(1));
+
+    /*
+     * Пока идёт плавная прокрутка, центр ленты проходит через соседние
+     * карточки: подпись меняем только когда лента остановилась, иначе она
+     * мигает всеми партнёрами по пути.
+     */
+    let settle = 0;
+    track.addEventListener(
+      'scroll',
+      () => {
+        window.clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          apply(centered());
+        }, 90);
+      },
+      { passive: true },
+    );
+
+    apply(0);
+  }
+</script>
+
+<style>
+  .hero-partners {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    /* Ширина карточки и запас по краям: соседи выглядывают из-за центральной */
+    --hero-partner-card-width: clamp(260px, 23vw, 340px);
+    --hero-partner-card-overlap: clamp(12px, 2vw, 28px);
+  }
+
+  .hero-partners__nav {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    /* Панель выносит стопку до края: стрелки возвращаем на боковой отступ */
+    padding-inline-end: calc(-1 * var(--hero-bleed-end, 0px));
+  }
+
+  .hero-partners__nav-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 1px solid var(--color-panel-line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-panel-surface);
+    color: var(--color-panel-text);
+    cursor: pointer;
+    transition:
+      border-color var(--transition),
+      background-color var(--transition);
+  }
+
+  .hero-partners__nav-button:hover {
+    border-color: var(--color-panel-accent);
+    background: var(--color-panel-card);
+  }
+
+  .hero-partners__nav-button:focus-visible {
+    outline-color: var(--color-panel-accent);
+  }
+
+  .hero-partners__nav-icon {
+    display: inline-flex;
+  }
+
+  /* Chevron-down поворачиваем: влево и вправо, без новых иконок в наборе */
+  .hero-partners__nav-button--prev .hero-partners__nav-icon {
+    transform: rotate(90deg);
+  }
+
+  .hero-partners__nav-button--next .hero-partners__nav-icon {
+    transform: rotate(-90deg);
+  }
+
+  .hero-partners__viewport {
+    position: relative;
+    min-inline-size: 0;
+  }
+
+  /*
+   * Лента со scroll-snap по центру: половина свободного места по краям
+   * в padding, поэтому и первая, и последняя карточка встают в центр.
+   */
+  .hero-partners__track {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    gap: 0;
+    padding-inline: calc((100% - var(--hero-partner-card-width)) / 2);
+    padding-block: clamp(10px, 1.4vw, 20px);
+  }
+
+  .hero-partners__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hero-partners__slide {
+    flex: 0 0 var(--hero-partner-card-width);
+    inline-size: var(--hero-partner-card-width);
+    min-inline-size: 0;
+    scroll-snap-align: center;
+    opacity: 0.42;
+    transition: opacity var(--transition);
+  }
+
+  /* Соседние карточки подныривают под активную, как стопка на референсе */
+  .hero-partners__slide + .hero-partners__slide {
+    margin-inline-start: calc(-1 * var(--hero-partner-card-overlap));
+  }
+
+  .hero-partners__slide[data-active='true'] {
+    z-index: 1;
+    opacity: 1;
+  }
+
+  .hero-partners__card {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    flex-direction: column;
+    gap: var(--space-4);
+    block-size: clamp(270px, 22vw, 316px);
+    padding: clamp(20px, 2.2vw, 28px);
+    border: 1px solid var(--color-panel-line);
+    border-radius: var(--radius-panel-card);
+    background: var(--color-panel-card);
+    color: var(--color-panel-text);
+    backdrop-filter: blur(14px);
+    transition:
+      border-color var(--transition),
+      box-shadow var(--transition);
+  }
+
+  .hero-partners__slide[data-active='true'] .hero-partners__card {
+    border-color: var(--color-panel-line-strong);
+    box-shadow: var(--shadow-panel-card);
+  }
+
+  .hero-partners__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .hero-partners__avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    overflow: hidden;
+    inline-size: 52px;
+    block-size: 52px;
+    border: 1px solid var(--color-panel-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-panel-surface);
+  }
+
+  /* Монограмма — круг с инициалами на акцентном фоне, текст тёмный */
+  .hero-partners__avatar--initials {
+    border-color: transparent;
+    background: var(--color-panel-accent);
+  }
+
+  .hero-partners__logo {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  /* Монограмма вместо логотипа: инициалы названия на акцентной плашке */
+  .hero-partners__initials {
+    color: var(--color-panel-bg);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-mono);
+  }
+
+  .hero-partners__name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--color-panel-text);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  /* Имя живёт в границах карточки: одна строка с многоточием у правого края */
+  .hero-partners__name-text {
+    overflow: hidden;
+    min-inline-size: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Акцентный маркер перед именем — как точка у подписи на референсе */
+  .hero-partners__name::before {
+    content: '';
+    flex: none;
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-panel-accent);
+  }
+
+  .hero-partners__discount {
+    color: var(--color-panel-accent);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  .hero-partners__quote {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-panel-text);
+    font-size: clamp(15px, 1.15vw, 18px);
+    font-weight: 500;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .hero-partners__caption {
+    margin-block-start: auto;
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-panel-line);
+    color: var(--color-panel-muted);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 500;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  /* Ссылка накрывает карточку целиком: кликабельна вся плитка, имя — её подпись */
+  .hero-partners__link {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-panel-card);
+  }
+
+  .hero-partners__link:focus-visible {
+    outline-color: var(--color-panel-accent);
+    /* Карточка обрезает содержимое по скруглению: фокус рисуем внутрь */
+    outline-offset: -4px;
+  }
+
+  .hero-partners__empty {
+    display: grid;
+    justify-self: center;
+    place-items: center;
+    overflow: hidden;
+    inline-size: min(100%, 500px);
+    padding: clamp(16px, 2vw, 28px);
+    border: 1px solid var(--color-panel-line);
+    border-radius: var(--radius-panel-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-panel-card);
+  }
+
+  .hero-partners__empty-frame {
+    display: block;
+    overflow: hidden;
+    inline-size: min(100%, 440px);
+    border-radius: var(--radius-md);
+  }
+
+  @media (max-width: 1024px) {
+    .hero-partners {
+      --hero-partner-card-width: clamp(240px, 46vw, 320px);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hero-partners {
+      --hero-partner-card-width: calc(100vw - 128px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-partners__track {
+      scroll-behavior: auto;
+    }
+
+    .hero-partners__slide,
+    .hero-partners__card,
+    .hero-partners__nav-button {
+      transition: none;
+    }
+  }
+</style>

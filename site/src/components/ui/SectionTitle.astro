@@ -1,0 +1,166 @@
+---
+import MediaImage from '@/components/ui/MediaImage.astro';
+import MonoLabel from '@/components/ui/MonoLabel.astro';
+import RulerDivider from '@/components/ui/RulerDivider.astro';
+import { splitSectionHeading } from '@/lib/section-heading';
+import type { MediaAsset } from '@/lib/media/assets';
+
+/**
+ * Шапка секции: моно-надзаголовок, двухтонный `h2` (приглушённое начало и
+ * тёмный конец), подзаголовок, декор-линейка или паттерн и место под
+ * иллюстрацию. Секции задают свой `prefix`, поэтому имена классов остаются
+ * прежними (`cities-block__title` и т. п.), а вид приходит из одного компонента.
+ *
+ * Слоты: `illustration` — картинка справа или под шапкой, `action` — кнопка
+ * «все …». Без `title` шапка рисует только надзаголовок и подзаголовок.
+ */
+export interface Props {
+  title?: string | null;
+  eyebrow?: string | null;
+  subtitle?: string | null;
+  /** Префикс классов секции: `cities-block`, `blog-block`, `faq-block`. */
+  prefix?: string;
+  /** Декор: линейка сверху, паттерн сетки/точек за шапкой или ничего. */
+  decor?: 'ruler' | 'grid' | 'dots' | 'none';
+  tone?: 'surface' | 'inverse';
+  /** Иллюстрация из реестра `media`; слот `illustration` важнее пропса. */
+  illustration?: MediaAsset | null;
+  class?: string;
+}
+
+const {
+  title = null,
+  eyebrow = null,
+  subtitle = null,
+  prefix = 'section',
+  decor = 'ruler',
+  tone = 'surface',
+  illustration = null,
+  class: className,
+} = Astro.props;
+
+const [first = '', ...rest] = splitSectionHeading(title ?? '', { maxLines: 2, balance: 'words' });
+const lead = rest.length > 0 ? first : '';
+const tail = rest.length > 0 ? rest.join(' ') : first;
+const gap = lead === '' ? '' : ' ';
+
+const hasIllustration = Astro.slots.has('illustration') || illustration !== null;
+const hasAction = Astro.slots.has('action');
+
+const pattern = decor === 'grid' || decor === 'dots';
+const patternClass = decor === 'dots' ? 'section-pattern section-pattern--dots' : 'section-pattern';
+---
+
+<div
+  class:list={[
+    'section-title',
+    tone === 'inverse' ? 'section-title--inverse' : null,
+    hasIllustration ? 'section-title--with-illustration' : null,
+    className,
+  ]}
+>
+  {decor === 'ruler' ? <RulerDivider inverse={tone === 'inverse'} /> : null}
+
+  <header class:list={['section-title__head', pattern ? patternClass : null]}>
+    {
+      eyebrow === null ? null : (
+        <MonoLabel tone={tone === 'inverse' ? 'inverse' : 'soft'}>{eyebrow}</MonoLabel>
+      )
+    }
+    {
+      title === null ? null : (
+        <h2 class:list={['section-title__title', `${prefix}__title`]}>
+          {lead !== '' ? (
+            <span class={`${prefix}__title-lead`} data-tone="dim">
+              {lead}
+            </span>
+          ) : null}
+          {gap}
+          <span class={`${prefix}__title-tail`} data-tone="strong">
+            {tail}
+          </span>
+        </h2>
+      )
+    }
+    {
+      subtitle === null ? null : (
+        <p class:list={['section-title__subtitle', `${prefix}__subtitle`]}>{subtitle}</p>
+      )
+    }
+    {
+      hasAction ? (
+        <div class="section-title__action">
+          <slot name="action" />
+        </div>
+      ) : null
+    }
+  </header>
+
+  {
+    hasIllustration ? (
+      <div class="section-title__illo">
+        {Astro.slots.has('illustration') ? <slot name="illustration" /> : null}
+        {illustration === null ? null : <MediaImage {...illustration} />}
+      </div>
+    ) : null
+  }
+</div>
+
+<style>
+  .section-title {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .section-title__head {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 60rem;
+  }
+
+  .section-title__title {
+    font-size: var(--font-size-h2);
+  }
+
+  /*
+   * Цвет двух частей заголовка задаётся атрибутом, а не классом: секции
+   * сохраняют свои имена (`cities-block__title-lead`) без лишних классов.
+   */
+  .section-title :global([data-tone='dim']) {
+    display: block;
+    color: var(--color-muted);
+  }
+
+  .section-title :global([data-tone='strong']) {
+    display: block;
+    color: var(--color-text);
+  }
+
+  .section-title__subtitle {
+    max-inline-size: 62ch;
+    color: var(--color-muted);
+    font-size: var(--font-size-lead);
+  }
+
+  .section-title--inverse :global([data-tone='dim']) {
+    color: var(--color-footer-text);
+  }
+
+  .section-title--inverse :global([data-tone='strong']) {
+    color: var(--color-on-accent);
+  }
+
+  .section-title--inverse .section-title__subtitle {
+    color: var(--color-on-accent);
+  }
+
+  .section-title__action {
+    display: flex;
+  }
+
+  .section-title__illo {
+    display: grid;
+    min-inline-size: 0;
+  }
+</style>

@@ -4,6 +4,8 @@ import type { SiteContent } from './cms/content';
 import { readBoolean, readNumber, readText } from './cms/values';
 import type { City } from './cms/types';
 import { publicCitySlug } from './cities';
+import { faqGroupsFor } from './faq-items';
+import type { FaqGroup } from './faq-items';
 import { homeMapData } from './home-map';
 import type { FaqItem } from './seo';
 
@@ -80,6 +82,15 @@ export function homeFaqItems(content: SiteContent): readonly FaqItem[] {
     items.push({ question: readText(entry.values.question) ?? entry.title, answer });
   }
   return items;
+}
+
+/**
+ * Вопросы секции FAQ на главной: записи `faq-items` со слагом `index`, а пока
+ * таких нет — вопросы коллекции `faq` с коротким ответом. Из этого же набора
+ * собирается `FAQPage`, поэтому разметка и видимый аккордеон не расходятся.
+ */
+export function homeFaqGroups(content: SiteContent): readonly FaqGroup[] {
+  return faqGroupsFor(content.faqItems, { slug: 'index' }, homeFaqItems(content).slice(0, 8));
 }
 
 /**
@@ -190,7 +201,7 @@ function hasData(kind: HomeSectionKind, section: HomeSectionEntry, content: Site
     case 'reviews':
       return content.reviews.length > 0;
     case 'faq':
-      return homeFaqItems(content).length > 0;
+      return homeFaqGroups(content).length > 0;
     case 'numbers':
       return homeNumbers(content).length > 0;
     default:

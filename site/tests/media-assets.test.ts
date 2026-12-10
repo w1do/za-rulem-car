@@ -18,7 +18,7 @@ interface RegistryEntry {
 
 /** Декоративные слои: пустой alt, в дерево доступности не попадают. */
 function isDecorative(path: string): boolean {
-  return path.startsWith('backgrounds.') || path.startsWith('decor.') || path === 'home.heroBackground';
+  return path.startsWith('backgrounds.') || path.startsWith('decor.');
 }
 
 function isAsset(value: unknown): value is MediaAsset {

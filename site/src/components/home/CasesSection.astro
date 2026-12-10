@@ -1,14 +1,14 @@
 ---
+import Card from '@/components/ui/Card.astro';
+import CardVisual from '@/components/ui/CardVisual.astro';
 import Section from '@/components/ui/Section.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
 import Icon from '@/components/ui/Icon.astro';
-import MonoLabel from '@/components/ui/MonoLabel.astro';
-import RulerDivider from '@/components/ui/RulerDivider.astro';
+import SectionTitle from '@/components/ui/SectionTitle.astro';
 import { readMoneyMinor, readNumber, readText } from '@/lib/cms/values';
 import { formatMoneyMinor } from '@/lib/format';
 import { cityNameBySlug, serviceNameBySlug } from '@/lib/home';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -16,10 +16,6 @@ export type Props = HomeSectionProps;
 const { section, content } = Astro.props;
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
-const lead = rest.length > 0 ? first : '';
-const tail = rest.length > 0 ? rest.join(' ') : first;
-const gap = lead === '' ? '' : ' ';
 const cases = content.cases.slice(0, 6);
 ---
 
@@ -29,32 +25,26 @@ const cases = content.cases.slice(0, 6);
       <div class="cases-block">
         <DecorBackground variant="tools-scatter" />
         <div class="cases-block__body">
-          <RulerDivider />
-          <header class="cases-block__head">
-            <MonoLabel>Кейсы</MonoLabel>
-            {title !== null ? (
-              <h2 class="cases-block__title">
-                {lead !== '' ? <span class="cases-block__title-lead">{lead}</span> : null}{gap}
-                <span class="cases-block__title-tail">{tail}</span>
-              </h2>
-            ) : null}
-            {subtitle !== null ? <p class="cases-block__subtitle">{subtitle}</p> : null}
-          </header>
-          <ul class="cases">
-            {cases.map((item) => {
+          <SectionTitle prefix="cases-block" eyebrow="Кейсы" title={title} subtitle={subtitle} />
+          {/* Первый кейс — широкий тайл с панелью-мокапом: остальные без визуала */}
+          <ul class="card-grid">
+            {cases.map((item, index) => {
               const city = cityNameBySlug(content.cities, readText(item.values.city));
               const service = serviceNameBySlug(content.services, readText(item.values.service));
               const price = formatMoneyMinor(readMoneyMinor(item.values.price));
               const duration = readNumber(item.values.duration_minutes);
               const problem = readText(item.values.problem);
               const place = [city, service].filter((value): value is string => value !== null).join(' · ');
+              const feature = index === 0;
               return (
-                <li class="cases__item">
-                  <a class="cases__card" href={routes.caseEntry(item.slug)}>
+                <li class:list={['cases__item', feature ? 'card-grid__wide' : null]}>
+                  <Card
+                    href={routes.caseEntry(item.slug)}
+                    size={feature ? 'lg' : 'md'}
+                    layout={feature ? 'text-top' : 'plain'}
+                  >
                     <div class="cases__top">
-                      <span class="cases__icon" aria-hidden="true">
-                        <Icon name="check" size={20} />
-                      </span>
+                      <Icon name="check" size={20} plate />
                       {place !== '' ? <p class="cases__place">{place}</p> : null}
                       <span class="cases__arrow" aria-hidden="true">
                         <Icon name="arrow-up-right" size={16} />
@@ -62,11 +52,12 @@ const cases = content.cases.slice(0, 6);
                     </div>
                     <h3 class="cases__title">{item.title}</h3>
                     {problem !== null ? <p class="cases__text">{problem}</p> : null}
-                    <p class="cases__meta">
+                    <p class="cases__meta" slot="meta">
                       {duration !== null ? <span>{duration} мин</span> : null}
                       {price !== null ? <span>{price}</span> : null}
                     </p>
-                  </a>
+                    {feature ? <CardVisual slot="visual" variant="rows" /> : null}
+                  </Card>
                 </li>
               );
             })}
@@ -93,59 +84,8 @@ const cases = content.cases.slice(0, 6);
     gap: var(--space-5);
   }
 
-  .cases-block__head {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 60rem;
-  }
-
-  .cases-block__title {
-    font-size: var(--font-size-h2);
-  }
-
-  .cases-block__title-lead {
-    display: block;
-    color: var(--color-muted);
-  }
-
-  .cases-block__title-tail {
-    display: block;
-    color: var(--color-text);
-  }
-
-  .cases-block__subtitle {
-    max-inline-size: 62ch;
-    color: var(--color-text-soft);
-    font-size: var(--font-size-lead);
-  }
-
-  .cases {
-    display: grid;
-    /* auto-fit: на широком экране карточки тянутся на всю ширину, а не кучкуются слева */
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--space-4);
-  }
-
   .cases__item {
     display: flex;
-  }
-
-  /* Карточка кейса: обводка 1px, радиус токена, иконка в круге --color-icon-bg */
-  .cases__card {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-    inline-size: 100%;
-    padding: var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    transition: border-color var(--transition);
-  }
-
-  .cases__card:hover {
-    border-color: var(--color-accent);
-    color: inherit;
   }
 
   .cases__top {
@@ -154,24 +94,12 @@ const cases = content.cases.slice(0, 6);
     gap: var(--space-3);
   }
 
-  .cases__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: var(--radius-pill);
-    background: var(--color-icon-bg);
-    color: var(--color-text);
-  }
-
   /* Место и услуга — таблетка моно-капсом, как теги карточек в референсе */
   .cases__place {
     min-inline-size: 0;
     overflow: hidden;
     padding: 4px 12px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--card-border);
     border-radius: var(--radius-pill);
     color: var(--color-text-soft);
     font-family: var(--font-mono);
@@ -190,10 +118,6 @@ const cases = content.cases.slice(0, 6);
     color: var(--color-accent);
   }
 
-  .cases__title {
-    font-size: var(--font-size-h3);
-  }
-
   .cases__text {
     color: var(--color-muted);
     font-size: 15px;
@@ -203,8 +127,6 @@ const cases = content.cases.slice(0, 6);
   .cases__meta {
     display: flex;
     gap: var(--space-3);
-    margin-block-start: var(--space-1);
-    color: var(--color-text-soft);
     font-family: var(--font-mono);
     font-size: var(--font-size-mono-sm);
     font-weight: 500;
@@ -215,6 +137,6 @@ const cases = content.cases.slice(0, 6);
 
   .cases__meta span + span {
     padding-inline-start: var(--space-3);
-    border-inline-start: 1px solid var(--color-border);
+    border-inline-start: 1px solid var(--card-border);
   }
 </style>

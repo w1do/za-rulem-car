@@ -1,5 +1,6 @@
 ---
 import MediaImage from '@/components/ui/MediaImage.astro';
+import Card from '@/components/ui/Card.astro';
 import Section from '@/components/ui/Section.astro';
 import Icon from '@/components/ui/Icon.astro';
 import HomeMap from './HomeMap';
@@ -78,14 +79,16 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
             <HomeMap client:visible points={markers} />
           </div>
 
-          <div class="map__card">
-            <p class="map__card-label">Городов на карте</p>
-            <p class="map__card-value">{count}</p>
-            <p class="map__card-note">Техпомощь на дороге и доставка топлива</p>
-            <a class="map__card-link" href={routes.goroda()}>
-              Выбрать город
-              <span class="map__card-arrow" aria-hidden="true">↗</span>
-            </a>
+          <div class="map__float">
+            <Card>
+              <p class="map__card-label">Городов на карте</p>
+              <p class="map__card-value">{count}</p>
+              <p class="map__card-note">Техпомощь на дороге и доставка топлива</p>
+              <a class="map__card-link" href={routes.goroda()}>
+                Выбрать город
+                <span class="map__card-arrow" aria-hidden="true">↗</span>
+              </a>
+            </Card>
           </div>
         </div>
 
@@ -306,20 +309,13 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
     text-transform: uppercase;
   }
 
-  /* Плавающая белая карточка поверх карты */
-  .map__card {
+  /* Белый тайл поверх карты: позиционирует обёртка, пластику даёт Card */
+  .map__float {
     position: absolute;
     inset-block-end: clamp(16px, 2.4vw, 32px);
     inset-inline-start: clamp(16px, 2.4vw, 32px);
     z-index: 2;
-    display: grid;
-    gap: var(--space-2);
-    align-content: start;
     inline-size: min(280px, calc(100% - 32px));
-    padding: var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-pop);
   }
 
   .map__card-label {
@@ -352,7 +348,7 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
     gap: var(--space-3);
     margin-block-start: var(--space-2);
     padding: 10px 16px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-md);
     background: var(--color-accent);
     color: var(--color-on-accent);
     font-size: 14px;
@@ -429,14 +425,20 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
+    box-shadow: var(--card-shadow);
     transition:
       border-color var(--transition),
-      color var(--transition);
+      color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
   }
 
-  :global(.map__link:hover) {
+  :global(.map__link:hover),
+  :global(.map__link:focus-visible) {
     border-color: var(--color-accent);
     color: var(--color-accent-dark);
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-2px);
   }
 
   :global(.map__link-name) {
@@ -490,11 +492,10 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
       aspect-ratio: 4 / 3;
     }
 
-    .map__card {
+    .map__float {
       position: static;
       inline-size: 100%;
       margin-block-start: var(--space-3);
-      box-shadow: var(--shadow-card);
     }
 
     .map__list {

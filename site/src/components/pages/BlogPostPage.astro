@@ -9,6 +9,7 @@ import { getSiteEnv } from '@/lib/env';
 import { formatDate } from '@/lib/format';
 import { isBlogPostIndexable, metaRobots } from '@/lib/indexability';
 import { blogPostPageMeta } from '@/lib/page-seo';
+import { formatReadingTime, readingTime } from '@/lib/reading-time';
 import { routes } from '@/lib/routes';
 import { absoluteUrl, articleJsonLd, blogPostJsonLd } from '@/lib/seo';
 import type { BreadcrumbItem, JsonLdObject } from '@/lib/seo';
@@ -26,6 +27,8 @@ const meta = blogPostPageMeta(post);
 const canonical = blogPostPath(post, categories);
 const category = postCategory(post, categories);
 const published = formatDate(post.published_at);
+const text = [post.body ?? '', ...post.blocks.map((block) => block.markdown)].join('\n\n');
+const reading = formatReadingTime(readingTime(text));
 const jsonLd: JsonLdObject[] = [
   post.seo?.json_ld === null || post.seo?.json_ld === undefined
     ? articleJsonLd({
@@ -56,19 +59,107 @@ const image = post.cover === null ? null : post.cover.url;
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
 >
-  {
-    published !== null ? (
-      <p class="published">
-        <time datetime={post.published_at ?? undefined}>{published}</time>
+  <Fragment slot="header">
+    <div class="post-head">
+      {
+        category !== null ? (
+          <p class="post-head__rubric">
+            <span class="post-head__pill">{readText(category.name) ?? category.slug}</span>
+          </p>
+        ) : null
+      }
+      <h1 class="post-head__title">{meta.h1}</h1>
+      {meta.description !== null ? <p class="post-head__lead">{meta.description}</p> : null}
+      <p class="post-head__meta">
+        {
+          published !== null ? (
+            <span class="post-head__item">
+              <time datetime={post.published_at ?? undefined}>{published}</time>
+            </span>
+          ) : null
+        }
+        <span class="post-head__item">{reading}</span>
+        {
+          post.tags.length > 0 ? (
+            <span class="post-head__item post-head__tags">{post.tags.join(', ')}</span>
+          ) : null
+        }
       </p>
-    ) : null
-  }
+    </div>
+  </Fragment>
   <PostBody post={post} />
 </PageLayout>
 
 <style>
-  .published {
+  /* Шапка стоит по колонке текста: пилюля, h1, лид и мета начинаются там же, где абзацы */
+  .post-head {
+    display: grid;
+    inline-size: 100%;
+    max-inline-size: var(--measure-post);
+    margin-inline: auto;
+  }
+
+  .post-head__rubric {
+    display: flex;
+    margin: 0 0 var(--space-3);
+  }
+
+  .post-head__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint-soft);
+    color: var(--color-mint-dark);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: var(--letter-spacing-mono);
+    text-transform: uppercase;
+  }
+
+  .post-head__title {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 56px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  .post-head__lead {
+    margin: var(--space-5) 0 0;
+    color: var(--color-text-soft);
+    font-size: clamp(19px, 1.4vw, 20px);
+    line-height: 1.55;
+  }
+
+  /* Дата · время чтения · теги: моно-строка, на узком экране переносится */
+  .post-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: var(--space-4) 0 0;
     color: var(--color-muted);
-    font-size: 14px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* Элемент не рвётся посередине: «18 ноября 2026 г.» остаётся одним куском */
+  .post-head__item {
+    white-space: nowrap;
+  }
+
+  /* Разделитель принадлежит следующему элементу: на переносе не висит в конце строки */
+  .post-head__item + .post-head__item::before {
+    content: '·';
+    margin-inline: var(--space-2);
+    color: var(--color-heading-dim);
+  }
+
+  /* Теги — список: переносы между ними допустимы */
+  .post-head__tags {
+    white-space: normal;
   }
 </style>

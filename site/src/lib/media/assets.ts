@@ -23,7 +23,6 @@ export const media = {
   },
   home: {
     hero: asset('hero-map-locations.svg', 'Водитель выбирает город на карте', 1024, 1024),
-    heroBackground: asset('bg-automotive-rows.svg', '', 1440, 900),
   },
   /**
    * Фоны секций редизайна. Декоративные: пустой alt, в дерево доступности
@@ -93,6 +92,14 @@ export const media = {
     road: asset('icon-road-solid.svg', 'Трасса', 24, 24),
     clock: asset('icon-clock.svg', 'Время работы', 24, 24),
     userCheck: asset('icon-user-check.svg', 'Проверенный водитель', 24, 24),
+    /** Вопросы и поддержка: чат водителей. */
+    supportChat: asset('icon-support-chat.svg', 'Чат водителей', 24, 24),
+    /** Цены и расчёт: карточки про стоимость и смету. */
+    calculator: asset('icon-calculator.svg', 'Расчёт цены', 24, 24),
+    /** График и время ожидания: когда обновляли наблюдения. */
+    schedule: asset('icon-schedule.svg', 'Время наблюдения', 24, 24),
+    /** Доставка топлива курьером. */
+    deliveryTruck: asset('icon-delivery-truck.svg', 'Доставка топлива', 24, 24),
   },
   illustrations: {
     mapNavigation: asset('ill-map-navigation.svg', 'Навигатор с заявками на карте', 1024, 1024),
@@ -102,6 +109,10 @@ export const media = {
     userLocation: asset('ill-user-location.svg', 'Точка пользователя на карте', 40, 40),
     globeMap: asset('ill-globe-map.svg', 'Карта мира с метками городов', 1024, 1024),
     electricCar: asset('ill-electric-car.svg', 'Электромобиль на зарядке', 1024, 1024),
+    /** Левая колонка FAQ: оператор поддержки отвечает на вопрос. */
+    supportChat: asset('ill-support-chat.svg', 'Оператор поддержки отвечает на вопрос водителя', 192, 192),
+    /** Полоса заявки на главной: робот-ассистент принимает заявку в чате. */
+    robot: asset('ill-robot.svg', 'Робот-ассистент принимает заявку в чате', 240, 240),
   },
 } as const;
 

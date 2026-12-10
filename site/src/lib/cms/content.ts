@@ -5,6 +5,7 @@ import type { BooleanField, NumberField } from './collections';
 import type {
   CaseEntry,
   FaqEntry,
+  FaqItemEntry,
   FuelCardEntry,
   FuelTypeEntry,
   HomeSectionEntry,
@@ -15,7 +16,7 @@ import type {
   ServiceEntry,
 } from './collections';
 import type { CmsClient } from './client';
-import type { Category, City, Entry, Post } from './types';
+import type { Category, City, Entry, FaqItemValues, Post } from './types';
 
 export interface SiteContent {
   readonly services: readonly ServiceEntry[];
@@ -25,6 +26,7 @@ export interface SiteContent {
   readonly roads: readonly RoadEntry[];
   readonly partners: readonly PartnerEntry[];
   readonly faq: readonly FaqEntry[];
+  readonly faqItems: readonly FaqItemEntry[];
   readonly cases: readonly CaseEntry[];
   readonly reviews: readonly ReviewEntry[];
   readonly homeSections: readonly HomeSectionEntry[];
@@ -53,6 +55,7 @@ export function emptySiteContent(): SiteContent {
     roads: [],
     partners: [],
     faq: [],
+    faqItems: [],
     cases: [],
     reviews: [],
     homeSections: [],
@@ -117,6 +120,29 @@ export async function loadFaq(client: CmsClient): Promise<readonly FaqEntry[]> {
   return loadCollection(client, COLLECTIONS.faq);
 }
 
+let faqItemsUnavailable = false;
+
+/**
+ * Вопросы коллекции `faq-items`. Коллекция новая: в CMS её может ещё не быть,
+ * поэтому недоступность не роняет страницы, а даёт пустой набор — компонент
+ * FAQ покажет пустое состояние. Предупреждение пишем один раз на процесс,
+ * чтобы отсутствующая коллекция не засоряла лог каждого запроса.
+ */
+export async function loadFaqItems(client: CmsClient): Promise<readonly FaqItemEntry[]> {
+  try {
+    return await loadCollection<FaqItemValues>(client, COLLECTIONS.faqItems);
+  } catch (error) {
+    if (!faqItemsUnavailable) {
+      faqItemsUnavailable = true;
+      console.warn(
+        '[site] коллекция faq-items недоступна —',
+        error instanceof Error ? error.message : error,
+      );
+    }
+    return [];
+  }
+}
+
 export async function loadCases(client: CmsClient): Promise<readonly CaseEntry[]> {
   return loadCollection(client, COLLECTIONS.cases);
 }
@@ -166,6 +192,7 @@ export async function loadSiteContent(client: CmsClient): Promise<SiteContent> {
     roads,
     partners,
     faq,
+    faqItems,
     cases,
     reviews,
     homeSections,
@@ -180,6 +207,7 @@ export async function loadSiteContent(client: CmsClient): Promise<SiteContent> {
       loadRoads(client),
       loadPartners(client),
       loadFaq(client),
+      loadFaqItems(client),
       loadCases(client),
       loadReviews(client),
       loadHomeSections(client),
@@ -196,6 +224,7 @@ export async function loadSiteContent(client: CmsClient): Promise<SiteContent> {
     roads,
     partners,
     faq,
+    faqItems,
     cases,
     reviews,
     homeSections,

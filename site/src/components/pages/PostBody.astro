@@ -9,43 +9,84 @@ export interface Props {
   extraMarkdown?: string | null;
 }
 
+// Баннер — полоса под шапкой: у полей CMS размеров нет, ставим пропорцию 1200×320.
+const BANNER_WIDTH = 1200;
+const BANNER_HEIGHT = 320;
+
 const { post, extraMarkdown = null } = Astro.props;
 const extra = renderMarkdown(extraMarkdown);
 const coverWidth = post.cover?.width ?? BLOG_COVER_WIDTH;
 const coverHeight = post.cover?.height ?? BLOG_COVER_HEIGHT;
+const bannerWidth = post.banner?.width ?? BANNER_WIDTH;
+const bannerHeight = post.banner?.height ?? BANNER_HEIGHT;
 ---
 
-{
-  post.cover !== null ? (
-    <img
-      class="post-cover"
-      src={post.cover.url}
-      alt={post.cover.alt ?? ''}
-      width={coverWidth}
-      height={coverHeight}
-      decoding="async"
-    />
-  ) : null
-}
-{
-  post.blocks.map((block) => (
-    <section class="post-block">
-      <h2>{block.title}</h2>
-      <Prose html={renderMarkdown(block.markdown)} />
-    </section>
-  ))
-}
-{post.blocks.length === 0 ? <Prose html={renderMarkdown(post.body)} /> : null}
-<Prose html={extra} />
+<div class="post-body">
+  {
+    post.cover !== null ? (
+      <img
+        class="post-cover"
+        src={post.cover.url}
+        alt={post.cover.alt ?? ''}
+        width={coverWidth}
+        height={coverHeight}
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+      />
+    ) : null
+  }
+  {
+    post.banner !== null ? (
+      <img
+        class="post-banner"
+        src={post.banner.url}
+        alt={post.banner.alt ?? ''}
+        width={bannerWidth}
+        height={bannerHeight}
+        loading="lazy"
+        decoding="async"
+      />
+    ) : null
+  }
+  {
+    post.blocks.map((block) => (
+      <section class="post-block">
+        <h2>{block.title}</h2>
+        <Prose html={renderMarkdown(block.markdown)} width="post" />
+      </section>
+    ))
+  }
+  {post.blocks.length === 0 ? <Prose html={renderMarkdown(post.body)} width="post" leadFirst /> : null}
+  <Prose html={extra} width="post" />
+</div>
 
 <style>
-  .post-cover {
-    inline-size: 100%;
+  .post-body {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  /*
+   * Обложка и баннер — во всю ширину колонки поста (`--measure-post`):
+   * текст начинается по левой границе картинки и занимает ту же ширину.
+   */
+  .post-cover,
+  .post-banner {
+    display: block;
+    inline-size: min(100%, var(--measure-post));
     block-size: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: var(--radius-lg);
+    margin-inline: auto;
+    border-radius: var(--card-radius);
     background: var(--color-surface-muted);
+  }
+
+  /* Баннер — полоса под шапкой, а не вторая обложка */
+  .post-banner {
+    aspect-ratio: 16 / 5;
+    max-block-size: 240px;
+    object-fit: cover;
+    object-position: center;
   }
 
   .post-block {
@@ -53,7 +94,32 @@ const coverHeight = post.cover?.height ?? BLOG_COVER_HEIGHT;
     gap: var(--space-3);
   }
 
+  /* Блоки статьи разделены тонкой линией, а не крупными отступами */
+  .post-block + .post-block {
+    padding-block-start: var(--space-5);
+    border-block-start: var(--border-hairline);
+  }
+
+  /* Заголовок блока живёт в колонке текста, без вылета */
   .post-block h2 {
-    margin-block-start: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: var(--measure-post);
+    margin-block-start: var(--space-6);
+    margin-inline: auto;
+    font-size: clamp(26px, 2.6vw, 34px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  @media (max-width: 768px) {
+    .post-cover,
+    .post-banner {
+      border-radius: 0;
+    }
+
+    .post-banner {
+      max-block-size: 160px;
+    }
   }
 </style>

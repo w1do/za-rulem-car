@@ -2,17 +2,24 @@
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
+import Faq from '@/components/ui/Faq.astro';
 import { findCityByPublicSlug } from '@/lib/catalog';
 import { uniquePublicCitySlugs } from '@/lib/cities';
 import { cityLabel } from '@/lib/cms/content';
-import { loadFuelPricesData } from '@/lib/cms/load';
+import { loadFaqItemsData, loadFuelPricesData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
+import { faqGroupsFor, flattenFaqGroups } from '@/lib/faq-items';
 import type { LinkItem } from '@/lib/links';
+import { media } from '@/lib/media/assets';
 import { fuelPricesHubMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
+import { FAQ_SEO_BLOCKS } from '@/lib/seo-blocks';
 import type { BreadcrumbItem } from '@/lib/seo';
+import { faqPageJsonLd } from '@/lib/seo';
 
-const data = await loadFuelPricesData();
+const [data, faqData] = await Promise.all([loadFuelPricesData(), loadFaqItemsData()]);
+/** Вопросы: записи `faq-items` со слагом `ceny-na-benzin`, пока их нет — пустой набор. */
+const faqItems = flattenFaqGroups(faqGroupsFor(faqData.faqItems, { slug: 'ceny-na-benzin' }));
 const meta = fuelPricesHubMeta();
 const cityItems: LinkItem[] = uniquePublicCitySlugs(data.cities).map((slug) => {
   const city = findCityByPublicSlug(data.cities, slug);
@@ -40,6 +47,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
+  jsonLd={faqItems.length > 0 ? [faqPageJsonLd(faqItems)] : []}
 >
   {
     cityItems.length > 0 ? (
@@ -55,4 +63,14 @@ const breadcrumbs: BreadcrumbItem[] = [
       </Block>
     ) : null
   }
+
+  <Block title="Вопросы о ценах на бензин">
+    <Faq
+      id="faq-ceny-na-benzin"
+      entries={faqData.faqItems}
+      slug="ceny-na-benzin"
+      illustration={media.illustrations.supportChat}
+      blocks={FAQ_SEO_BLOCKS['ceny-na-benzin']}
+    />
+  </Block>
 </PageLayout>

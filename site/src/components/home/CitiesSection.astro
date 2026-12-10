@@ -3,13 +3,11 @@ import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
 import Icon from '@/components/ui/Icon.astro';
-import MonoLabel from '@/components/ui/MonoLabel.astro';
-import RulerDivider from '@/components/ui/RulerDivider.astro';
+import SectionTitle from '@/components/ui/SectionTitle.astro';
 import { publicCitySlug } from '@/lib/cities';
 import { readSlugList, readText } from '@/lib/cms/values';
 import { orderBySlugs } from '@/lib/home';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -21,10 +19,6 @@ const ordered = orderBySlugs(readSlugList(section.values.items), content.cities,
 const cities = ordered.slice(0, 12);
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
-const lead = rest.length > 0 ? first : '';
-const tail = rest.length > 0 ? rest.join(' ') : first;
-const gap = lead === '' ? '' : ' ';
 ---
 
 {
@@ -33,24 +27,12 @@ const gap = lead === '' ? '' : ' ';
       <div class="cities-block">
         <DecorBackground variant="dots" />
         <div class="cities-block__body">
-          <RulerDivider />
-          <header class="cities-block__head">
-            <MonoLabel>География</MonoLabel>
-            {title !== null ? (
-              <h2 class="cities-block__title">
-                {lead !== '' ? <span class="cities-block__title-lead">{lead}</span> : null}{gap}
-                <span class="cities-block__title-tail">{tail}</span>
-              </h2>
-            ) : null}
-            {subtitle !== null ? <p class="cities-block__subtitle">{subtitle}</p> : null}
-          </header>
+          <SectionTitle prefix="cities-block" eyebrow="География" title={title} subtitle={subtitle} />
           <ul class="cities">
             {cities.map((city) => (
               <li>
                 <a class="cities__link" href={routes.city(publicCitySlug(city.slug))}>
-                  <span class="cities__pin" aria-hidden="true">
-                    <Icon name="map-pin" size={18} />
-                  </span>
+                  <Icon name="map-pin" size={18} plate />
                   <span class="cities__text">
                     <span class="cities__name">{city.name}</span>
                     {readText(city.region_name) !== null ? (
@@ -87,39 +69,13 @@ const gap = lead === '' ? '' : ' ';
     gap: var(--space-5);
   }
 
-  .cities-block__head {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 60rem;
-  }
-
-  .cities-block__title {
-    font-size: var(--font-size-h2);
-  }
-
-  .cities-block__title-lead {
-    display: block;
-    color: var(--color-muted);
-  }
-
-  .cities-block__title-tail {
-    display: block;
-    color: var(--color-text);
-  }
-
-  .cities-block__subtitle {
-    max-inline-size: 62ch;
-    color: var(--color-muted);
-    font-size: var(--font-size-lead);
-  }
-
   .cities {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: var(--space-3);
   }
 
-  /* Плитка города как ссылка карты: обводка 1px, радиус токена, круглая иконка */
+  /* Плитка города как ссылка карты: обводка 1px, малый радиус, иконка в плашке */
   .cities__link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -132,23 +88,17 @@ const gap = lead === '' ? '' : ' ';
     border-radius: var(--radius-lg);
     transition:
       border-color var(--transition),
-      color var(--transition);
+      color var(--transition),
+      box-shadow var(--transition),
+      transform var(--transition);
   }
 
-  .cities__link:hover {
+  .cities__link:hover,
+  .cities__link:focus-visible {
     border-color: var(--color-accent);
     color: var(--color-accent-dark);
-  }
-
-  .cities__pin {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: var(--radius-pill);
-    background: var(--color-icon-bg);
-    color: var(--color-text);
+    box-shadow: var(--card-shadow);
+    transform: translateY(-2px);
   }
 
   .cities__text {

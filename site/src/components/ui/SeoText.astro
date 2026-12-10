@@ -1,0 +1,131 @@
+---
+import { parseSeoBlocks } from '@/lib/seo-text';
+
+/**
+ * SEO-текст на типизированных блоках: `heading`, `paragraph`, `list`, `callout`.
+ * Один и тот же вид приходит из трёх источников — пропс `blocks`, запись CMS
+ * (`source`: сама запись или её `values`) и слот для ручной вставки в `.astro`.
+ * Неизвестный тип блока пропускается с предупреждением, страница не ломается.
+ */
+export interface Props {
+  /** Блоки массивом или JSON-строкой. */
+  blocks?: unknown;
+  /** Запись CMS: `{ values: { blocks } }` или сам массив в `blocks`. */
+  source?: unknown;
+  class?: string;
+}
+
+const { blocks = null, source = null, class: className } = Astro.props;
+
+const parsed = parseSeoBlocks(blocks ?? source);
+const hasSlot = Astro.slots.has('default');
+---
+
+<div class:list={['seo-text', className]} data-seo-text>
+  {
+    parsed.map((block) => {
+      if (block.type === 'heading') {
+        const Tag = block.level === 3 ? 'h3' : 'h2';
+        return <Tag class="seo-text__heading">{block.text}</Tag>;
+      }
+      if (block.type === 'paragraph') {
+        return (
+          <p class:list={['seo-text__paragraph', block.lead ? 'seo-text__paragraph--lead' : null]}>
+            {block.text}
+          </p>
+        );
+      }
+      if (block.type === 'list') {
+        const Tag = block.ordered ? 'ol' : 'ul';
+        return (
+          <Tag class:list={['seo-text__list', block.ordered ? 'seo-text__list--ordered' : null]}>
+            {block.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </Tag>
+        );
+      }
+      return (
+        <div class:list={['seo-text__callout', `seo-text__callout--${block.tone}`]}>
+          {block.title === null ? null : <p class="seo-text__callout-title">{block.title}</p>}
+          <p class="seo-text__callout-text">{block.text}</p>
+        </div>
+      );
+    })
+  }
+  {hasSlot ? <div class="seo-text__slot"><slot /></div> : null}
+</div>
+
+<style>
+  .seo-text {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: var(--measure);
+    color: var(--color-text-soft);
+    font-size: var(--prose-font-size);
+    line-height: var(--prose-line-height);
+  }
+
+  .seo-text__heading {
+    margin-block-start: var(--space-2);
+    color: var(--color-text);
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-title);
+  }
+
+  .seo-text__heading + * {
+    margin-block-start: calc(-1 * var(--space-2));
+  }
+
+  .seo-text__paragraph--lead {
+    color: var(--color-text);
+    font-size: var(--font-size-lead);
+  }
+
+  /* Списки возвращают маркеры: глобально у списков `list-style: none` */
+  .seo-text__list {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-5);
+    list-style: disc;
+  }
+
+  .seo-text__list--ordered {
+    list-style: decimal;
+  }
+
+  .seo-text__list li::marker {
+    color: var(--color-accent);
+  }
+
+  /* Врезка: тонкий бордер, малый радиус, без тяжёлой заливки */
+  .seo-text__callout {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--color-accent);
+    border-radius: var(--card-radius);
+    background: var(--color-surface-muted);
+  }
+
+  .seo-text__callout--neutral {
+    border-inline-start-color: var(--color-border-strong);
+  }
+
+  .seo-text__callout-title {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .seo-text__callout-text {
+    color: var(--color-text-soft);
+    font-size: 1rem;
+    line-height: var(--line-height-body);
+  }
+
+  .seo-text__slot {
+    display: grid;
+    gap: var(--space-3);
+  }
+</style>

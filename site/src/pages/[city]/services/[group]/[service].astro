@@ -24,6 +24,7 @@ import { readMoneyMinor, readNumber, readSlugList, readText } from '@/lib/cms/va
 import { getSiteEnv } from '@/lib/env';
 import { formatMoneyMinor } from '@/lib/format';
 import { metaRobots } from '@/lib/indexability';
+import { serviceIcon } from '@/lib/links';
 import type { LinkItem } from '@/lib/links';
 import { renderMarkdown } from '@/lib/markdown';
 import { serviceCityPageMeta, serviceGroupLabel } from '@/lib/page-seo';
@@ -103,6 +104,7 @@ for (const item of otherServicePages(data.services, serviceSlug)) {
     href: routes.serviceInCity(publicSlug, item.group, item.service.slug),
     label: readText(item.service.values.name) ?? item.service.title,
     note: readText(item.service.values.description),
+    icon: serviceIcon(item.service.slug, item.group),
   });
 }
 

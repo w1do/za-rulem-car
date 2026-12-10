@@ -74,7 +74,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     post !== null ? (
       <PostBody post={post} extraMarkdown={road === null ? null : readText(road.values.fuel_body)} />
     ) : (
-      <Prose html={roadBody} />
+      <Prose html={roadBody} width="post" />
     )
   }
   <Block title="Разделы">

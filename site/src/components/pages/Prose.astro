@@ -1,55 +1,292 @@
 ---
 export interface Props {
   html: string | null;
+  /**
+   * Режим колонки: `text` — читаемая мера текстовой страницы (74ch),
+   * `post` — статья: колонка во всю ширину обложки (`--measure-post`).
+   */
+  width?: 'text' | 'post';
+  /** Первый абзац — «лид» поста: крупнее обычного текста. Только в режиме `post`. */
+  leadFirst?: boolean;
 }
 
-const { html } = Astro.props;
+const { html, width = 'text', leadFirst = false } = Astro.props;
+const isPost = width === 'post';
 ---
 
-{html !== null ? <div class="prose" set:html={html} /> : null}
+{
+  html !== null ? (
+    <div
+      class:list={['prose', `prose--${width}`, leadFirst && isPost && 'prose--lead-first']}
+      set:html={html}
+    />
+  ) : null
+}
 
 <style>
+  /*
+   * Базовая колонка — читаемая мера текстовой страницы (74ch). Модификатор
+   * `.prose--post` включает широкую меру статьи: колонка равна обложке
+   * (`--measure-post`), поэтому текст и картинка начинаются по одной границе.
+   * Остальные страницы живут в 74ch, чтобы иллюстрации не заезжали в соседние блоки.
+   */
   .prose {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    max-width: 74ch;
+    inline-size: 100%;
+    max-inline-size: 74ch;
+    /* Колонка прижата к началу: текст начинается там же, где крошки и заголовок страницы */
+    margin-inline: 0 auto;
+    color: var(--color-text);
+    line-height: 1.7;
+  }
+
+  /*
+   * Статья: колонка на всю ширину обложки, вылетов шире неё нет.
+   * Центрируется, как и обложка с шапкой поста, — общая граница текста и картинки.
+   */
+  .prose--post {
+    max-inline-size: var(--measure-post);
+    margin-inline: auto;
+    font-size: var(--prose-font-size);
+    line-height: var(--prose-line-height);
+  }
+
+  /* Лид поста: первый абзац корневого текста статьи, а не первый абзац секции */
+  .prose--post.prose--lead-first > :global(p:first-of-type) {
+    font-size: clamp(21px, 1.6vw, 22px);
+    font-weight: 450;
+    line-height: 1.6;
     color: var(--color-text);
   }
 
   .prose :global(h2) {
-    margin-block-start: var(--space-3);
-    font-size: clamp(21px, 1.9vw, 26px);
+    margin-block-start: var(--space-6);
+    font-size: clamp(26px, 2.6vw, 34px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
 
   .prose :global(h3) {
-    margin-block-start: var(--space-2);
-    font-size: var(--font-size-h3);
+    margin-block-start: var(--space-5);
+    font-size: clamp(22px, 1.9vw, 24px);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
   }
 
   .prose :global(p) {
+    margin: 0;
+    line-height: inherit;
+  }
+
+  .prose :global(strong) {
+    font-weight: 600;
+  }
+
+  .prose :global(em) {
+    font-style: italic;
+  }
+
+  /* Маркер списка — акцентная мятная точка; вложенные уровни мельче */
+  .prose :global(ul) {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
+  .prose :global(ul > li) {
+    position: relative;
+    margin-block: 0.4em;
+    padding-inline-start: 1.4em;
     line-height: 1.7;
   }
 
-  .prose :global(ul),
+  .prose :global(ul > li::before) {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0.35em;
+    inset-block-start: 0.7em;
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--color-mint);
+  }
+
+  .prose :global(ul ul > li) {
+    padding-inline-start: 1.2em;
+  }
+
+  .prose :global(ul ul > li::before) {
+    inset-block-start: 0.75em;
+    inline-size: 4px;
+    block-size: 4px;
+    background: var(--color-mint-dark);
+  }
+
+  /* Нумерация — моно-цифра в мятной таблетке, счёт свой у каждого списка */
   .prose :global(ol) {
     display: grid;
-    gap: var(--space-2);
-    padding-inline-start: var(--space-5);
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: 0;
+    list-style: none;
+    counter-reset: prose-step;
   }
 
-  .prose :global(ul) {
-    list-style: disc;
+  .prose :global(ol > li) {
+    position: relative;
+    margin-block: 0.4em;
+    padding-inline-start: 2.6em;
+    line-height: 1.7;
+    counter-increment: prose-step;
   }
 
-  .prose :global(ol) {
-    list-style: decimal;
+  .prose :global(ol > li::before) {
+    content: counter(prose-step);
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.1em;
+    min-inline-size: 1.9em;
+    padding-block: 0.15em;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint-soft);
+    color: var(--color-mint-dark);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  /*
+   * Цитата — карточка на мятном градиенте во всю ширину вылета: без левой
+   * линейки, с декоративной кавычкой. Текст цитаты остаётся прямым, курсив
+   * в нём не включается.
+   */
+  .prose :global(blockquote) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .prose :global(blockquote.prose-quote) {
+    position: relative;
+    padding: clamp(20px, 3vw, 34px);
+    border-radius: var(--card-radius);
+    background: var(--gradient-mint);
+    color: var(--color-text);
+    font-size: var(--prose-quote-size);
+    font-weight: 450;
+    line-height: 1.35;
+  }
+
+  .prose :global(blockquote.prose-quote::before) {
+    content: '«';
+    display: block;
+    margin-block-end: var(--space-2);
+    color: var(--color-mint);
+    font-size: 1.15em;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  /*
+   * Текст цитаты занимает карточку целиком: ограничение длины строки в `ch`
+   * считалось бы от кегля абзаца и оставляло справа пустую мятную полосу.
+   * Строка и так короче колонки за счёт переноса по словам.
+   */
+  .prose :global(blockquote.prose-quote p) {
+    margin: 0;
+  }
+
+  .prose :global(blockquote.prose-quote p + p) {
+    margin-block-start: var(--space-3);
+  }
+
+  .prose :global(blockquote.prose-quote cite),
+  .prose :global(blockquote.prose-quote .prose-quote__source) {
+    display: block;
+    margin-block-start: var(--space-4);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-style: normal;
+    line-height: 1.5;
+  }
+
+  /* Иллюстрация из текста: карточка на всю ширину колонки, подпись — моно */
+  .prose :global(.prose-figure) {
+    margin: 0;
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    background: var(--color-surface);
+    box-shadow: var(--card-shadow);
+  }
+
+  .prose :global(.prose-figure img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .prose :global(.prose-figure figcaption) {
+    max-inline-size: 60ch;
+    margin-inline: auto;
+    padding: var(--space-3) var(--space-4);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  /* Подсветка маркером: мятная подложка и мягкая линия под текстом */
+  .prose :global(mark.prose-mark) {
+    padding-inline: 0.1em;
+    border-radius: 4px;
+    background: var(--color-mint-soft);
+    box-shadow: inset 0 -0.5em 0 var(--color-mint-line);
+    color: inherit;
+  }
+
+  /* Мятный акцент на слове — только цвет и плотность, без подложки */
+  .prose :global(span.prose-accent) {
+    color: var(--color-mint-dark);
+    font-weight: 500;
+  }
+
+  .prose :global(code) {
+    padding: 0.1em 0.35em;
+    border-radius: 6px;
+    background: var(--color-surface-muted);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  .prose :global(pre) {
+    margin: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    overflow-x: auto;
+  }
+
+  .prose :global(pre code) {
+    padding: 0;
+    background: none;
+    font-size: 0.88em;
   }
 
   .prose :global(a) {
     color: var(--color-accent-dark);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
     text-decoration-color: var(--color-accent-line);
-    text-underline-offset: 3px;
+    text-underline-offset: 0.2em;
   }
 
   /* Ссылка видна как ссылка в любом состоянии: цвет и подчёркивание сохраняются */
@@ -62,22 +299,57 @@ const { html } = Astro.props;
     color: var(--color-accent-dark);
   }
 
-  .prose :global(blockquote) {
-    margin: 0;
-    padding-inline-start: var(--space-4);
-    border-inline-start: 3px solid var(--color-border);
-    color: var(--color-muted);
+  .prose :global(hr) {
+    inline-size: 100%;
+    block-size: 0;
+    margin-block: var(--space-5);
+    border: 0;
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  /* Таблица — карточка: обёртку из markdown-парсера скругляет радиус */
+  .prose :global(.prose-table) {
+    inline-size: 100%;
+    border-radius: var(--card-radius);
+    background: var(--color-surface);
+    box-shadow: var(--card-shadow);
+    overflow-x: auto;
   }
 
   .prose :global(table) {
-    border-collapse: collapse;
     inline-size: 100%;
+    /* На узком экране карточка таблицы скроллится, а не сжимает колонки */
+    min-inline-size: 560px;
+    border-collapse: collapse;
+    font-size: 0.94em;
   }
 
   .prose :global(th),
   .prose :global(td) {
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
+    border-block-end: 1px solid var(--color-border);
     text-align: start;
+  }
+
+  .prose :global(th) {
+    background: var(--color-surface-muted);
+    font-weight: 600;
+  }
+
+  .prose :global(tbody tr:nth-child(even)) {
+    background: color-mix(in srgb, var(--color-surface-muted) 45%, transparent);
+  }
+
+  .prose :global(tbody tr:last-child td) {
+    border-block-end: 0;
+  }
+
+  /* На мобиле статья занимает контейнер целиком: колонка шире экрана не становится */
+  @media (max-width: 768px) {
+    /* Подсказка у края: видно, что таблицу можно листать вбок */
+    .prose :global(.prose-table) {
+      mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
+    }
   }
 </style>

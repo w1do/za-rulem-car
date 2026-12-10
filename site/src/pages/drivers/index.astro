@@ -5,9 +5,9 @@ import CatalogFilters from '@/components/api/CatalogFilters.astro';
 import EmptyState from '@/components/api/EmptyState.astro';
 import ExecutorCard from '@/components/api/ExecutorCard.astro';
 import Block from '@/components/pages/Block.astro';
-import FaqList from '@/components/pages/FaqList.astro';
 import FuelDeliveryCalculator from '@/components/pages/FuelDeliveryCalculator';
 import { DRIVERS_FAQ } from '@/components/pages/legacyFaq';
+import Faq from '@/components/ui/Faq.astro';
 import MediaImage from '@/components/ui/MediaImage.astro';
 import {
   CATALOG_PER_PAGE,
@@ -21,8 +21,11 @@ import type { ApiNotice } from '@/lib/api/notices';
 import { cityCenter } from '@/lib/api/city-centers';
 import { getServerApi, sessionTokenFrom } from '@/lib/api/server';
 import type { ExecutorItem, Paged, PublicMeta } from '@/lib/api/types';
+import { loadFaqItemsData } from '@/lib/cms/load';
+import { faqGroupsFor, flattenFaqGroups } from '@/lib/faq-items';
 import { media } from '@/lib/media/assets';
 import { driversPageMeta } from '@/lib/page-seo';
+import { FAQ_SEO_BLOCKS } from '@/lib/seo-blocks';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/lib/seo';
 import { faqPageJsonLd } from '@/lib/seo';
@@ -59,6 +62,9 @@ try {
 }
 
 const pages = executors === null ? 0 : catalogPageCount(executors.total);
+/** Вопросы страницы: записи `faq-items` со слагом `drivers`, пока их нет — старые. */
+const faqData = await loadFaqItemsData();
+const faqItems = flattenFaqGroups(faqGroupsFor(faqData.faqItems, { slug: 'drivers' }, DRIVERS_FAQ));
 const fuels = ['АИ-92', 'АИ-98', 'АИ-100', 'ДТ'];
 const speeds = ['Быстро — от 1 часа', 'Могу подождать'];
 const reasons = [
@@ -84,7 +90,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   breadcrumbs={breadcrumbs}
   h1={meta.h1}
   lead={meta.description}
-  jsonLd={[faqPageJsonLd(DRIVERS_FAQ)]}
+  jsonLd={[faqPageJsonLd(faqItems)]}
 >
   <Block title="Исполнители, которые принимают заявки">
     {
@@ -175,7 +181,14 @@ const breadcrumbs: BreadcrumbItem[] = [
   <FuelDeliveryCalculator client:visible />
 
   <Block title="FAQ о доставке топлива в Тюмени">
-    <FaqList items={DRIVERS_FAQ} />
+    <Faq
+      id="faq-drivers"
+      entries={faqData.faqItems}
+      slug="drivers"
+      items={DRIVERS_FAQ}
+      illustration={media.illustrations.supportChat}
+      blocks={FAQ_SEO_BLOCKS.drivers}
+    />
   </Block>
 
   <Block title="Нужна техпомощь на дороге?">

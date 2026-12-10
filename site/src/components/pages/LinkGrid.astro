@@ -2,6 +2,11 @@
 import Icon from '@/components/ui/Icon.astro';
 import type { LinkItem } from '@/lib/links';
 
+/**
+ * Сетка ссылок: компактная карточка — иконка в плашке, заголовок и стрелка в
+ * строке `.link-card__top`, под ними пояснение. Наведение и `:focus-visible`
+ * дают подъём, усиленную тень и акцентный бордер.
+ */
 export interface Props {
   items: readonly LinkItem[];
 }
@@ -15,11 +20,16 @@ const { items } = Astro.props;
       {items.map((item) => (
         <li>
           <a class="link-card" href={item.href}>
-            <span class="link-card__title">{item.label}</span>
-            {item.note !== null ? <span class="link-card__note">{item.note}</span> : null}
-            <span class="link-card__arrow">
-              <Icon name="arrow-right" size={18} />
+            <span class="link-card__top">
+              {item.icon === undefined || item.icon === null ? null : (
+                <Icon name={item.icon} size={18} plate />
+              )}
+              <span class="link-card__title">{item.label}</span>
+              <span class="link-card__arrow" aria-hidden="true">
+                <Icon name="arrow-right" size={18} />
+              </span>
             </span>
+            {item.note !== null ? <span class="link-card__note">{item.note}</span> : null}
           </a>
         </li>
       ))}
@@ -36,39 +46,41 @@ const { items } = Astro.props;
 
   .link-card {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'title arrow'
-      'note note';
-    gap: var(--space-2) var(--space-3);
+    gap: var(--space-3);
     block-size: 100%;
     padding: var(--space-4);
-    background: var(--color-bg);
+    background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
     transition:
       border-color var(--transition),
       box-shadow var(--transition),
-      transform var(--transition),
-      background-color var(--transition);
+      transform var(--transition);
   }
 
-  .link-card:hover {
-    background: var(--color-surface);
+  .link-card:hover,
+  .link-card:focus-visible {
     border-color: var(--color-accent);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--card-shadow-hover);
     transform: translateY(-2px);
   }
 
+  .link-card__top {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
   .link-card__title {
-    grid-area: title;
+    flex: 1;
+    min-inline-size: 0;
     font-weight: 600;
     line-height: 1.35;
     color: var(--color-text);
   }
 
   .link-card__note {
-    grid-area: note;
     color: var(--color-muted);
     font-size: 14px;
     line-height: 1.5;
@@ -79,22 +91,40 @@ const { items } = Astro.props;
   }
 
   .link-card__arrow {
-    grid-area: arrow;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
     inline-size: 30px;
     block-size: 30px;
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
     color: var(--color-muted);
     transition:
       background-color var(--transition),
-      color var(--transition);
+      border-color var(--transition),
+      color var(--transition),
+      transform var(--transition);
   }
 
-  .link-card:hover .link-card__arrow {
+  .link-card:hover .link-card__arrow,
+  .link-card:focus-visible .link-card__arrow {
     background: var(--color-accent);
+    border-color: var(--color-accent);
     color: var(--color-on-accent);
+  }
+
+  /* Уменьшение движения: подъём и сдвиги отключаются */
+  @media (prefers-reduced-motion: reduce) {
+    .link-card,
+    .link-card__arrow {
+      transition: none;
+    }
+
+    .link-card:hover,
+    .link-card:focus-visible {
+      transform: none;
+    }
   }
 </style>

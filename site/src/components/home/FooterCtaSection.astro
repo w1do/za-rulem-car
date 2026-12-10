@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/ui/Icon.astro';
 import type { IconName } from '@/components/ui/Icon.astro';
+import Card from '@/components/ui/Card.astro';
 import Container from '@/components/ui/Container.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
 import MonoLabel from '@/components/ui/MonoLabel.astro';
@@ -85,22 +86,18 @@ const links: readonly HubLink[] = [
         {subtitle !== null ? <p class="hubs__subtitle">{subtitle}</p> : null}
       </header>
 
-      <ul class="hubs__grid">
+      <ul class="card-grid">
         {
           links.map((link) => (
-            <li>
-              <a class="hubs__card" href={link.href}>
-                <span class="hubs__icon">
-                  <Icon name={link.icon} size={22} />
-                </span>
-                <span class="hubs__text">
-                  <span class="hubs__label">{link.label}</span>
-                  <span class="hubs__note">{link.note}</span>
-                </span>
+            <li class="hubs__item">
+              <Card href={link.href}>
+                <Icon name={link.icon} size={22} plate />
+                <span class="hubs__label">{link.label}</span>
+                <span class="hubs__note">{link.note}</span>
                 <span class="hubs__arrow" aria-hidden="true">
                   <Icon name="arrow-up-right" size={18} />
                 </span>
-              </a>
+              </Card>
             </li>
           ))
         }
@@ -146,54 +143,12 @@ const links: readonly HubLink[] = [
     text-transform: uppercase;
   }
 
-  .hubs__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: var(--space-3);
-  }
-
-  .hubs__card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    block-size: 100%;
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    color: var(--color-text);
-    transition:
-      border-color var(--transition),
-      box-shadow var(--transition),
-      transform var(--transition);
-  }
-
-  .hubs__card:hover {
-    border-color: var(--color-accent);
-    box-shadow: var(--shadow-card);
-    transform: translateY(-2px);
-    color: var(--color-text);
-  }
-
-  .hubs__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 44px;
-    block-size: 44px;
-    border-radius: var(--radius-pill);
-    background: var(--color-icon-bg);
-    color: var(--color-text);
-  }
-
-  .hubs__text {
-    display: grid;
-    gap: 2px;
-    min-inline-size: 0;
+  .hubs__item {
+    display: flex;
   }
 
   .hubs__label {
+    font-size: 17px;
     font-weight: 600;
   }
 
@@ -203,12 +158,15 @@ const links: readonly HubLink[] = [
   }
 
   .hubs__arrow {
+    position: absolute;
+    inset-block-start: var(--card-padding);
+    inset-inline-end: var(--card-padding);
     display: inline-flex;
     color: var(--color-accent);
     transition: transform var(--transition);
   }
 
-  .hubs__card:hover .hubs__arrow {
+  .hubs__item:hover .hubs__arrow {
     transform: translate(2px, -2px);
   }
 
@@ -218,9 +176,4 @@ const links: readonly HubLink[] = [
     font-size: 15px;
   }
 
-  @media (max-width: 480px) {
-    .hubs__grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
 </style>

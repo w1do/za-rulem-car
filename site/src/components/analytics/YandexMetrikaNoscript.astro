@@ -1,0 +1,20 @@
+---
+import { getSiteEnv } from '@/lib/env';
+
+/**
+ * Пиксель Яндекс.Метрики для браузеров без JavaScript — пара к
+ * `YandexMetrika.astro`: рендерится в `<body>`, пока переменная
+ * `YANDEX_METRIKA_ID` задана валидным номером счётчика.
+ */
+const id = getSiteEnv().yandexMetrikaId;
+---
+
+{
+  id !== null && (
+    <noscript>
+      <div>
+        <img src={`https://mc.yandex.ru/watch/${id}`} style="position:absolute; left:-9999px;" alt="" />
+      </div>
+    </noscript>
+  )
+}

@@ -2,12 +2,15 @@
 import PageLayout from '@/components/layout/PageLayout.astro';
 import Block from '@/components/pages/Block.astro';
 import LinkGrid from '@/components/pages/LinkGrid.astro';
+import { serviceCardPrice, serviceCardTitle, serviceGroupTags } from '@/components/services/card-data';
+import ServiceGrid from '@/components/services/ServiceGrid.astro';
+import type { Props as ServiceCardProps } from '@/components/services/ServiceCard.astro';
 import { findCityByPublicSlug, serviceCanonicalPath, servicesInCity } from '@/lib/catalog';
 import { SERVICE_GROUPS } from '@/lib/cms/collections';
 import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
-import type { LinkItem } from '@/lib/links';
+import { serviceIcon } from '@/lib/links';
 import { isServiceGroupIndexable, metaRobots } from '@/lib/indexability';
 import { serviceGroupLabel, serviceGroupPageMeta } from '@/lib/page-seo';
 import { routes } from '@/lib/routes';
@@ -27,10 +30,15 @@ if (city === null || group === undefined) {
 const name = cityLabel(city);
 const links = servicesInCity(data.serviceCity, data.services, publicSlug, group);
 const meta = serviceGroupPageMeta(group, city, links);
-const items: LinkItem[] = links.map((link) => ({
+/** Тег ветки — та же пилюля, что у карточек на главной и на хабе услуг. */
+const tags = serviceGroupTags(data.services);
+const items: ServiceCardProps[] = links.map((link) => ({
   href: serviceCanonicalPath(publicSlug, group, link.service.slug),
-  label: readText(link.service.values.name) ?? link.service.title,
+  title: serviceCardTitle(link.service),
+  tag: tags.get(group) ?? serviceGroupLabel(group),
   note: readText(link.entry.values.intro) ?? readText(link.service.values.description),
+  icon: serviceIcon(link.service.slug, group),
+  price: serviceCardPrice(link.service, link.entry),
 }));
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },
@@ -52,7 +60,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   {
     items.length > 0 ? (
       <Block title={serviceGroupLabel(group)}>
-        <LinkGrid items={items} />
+        <ServiceGrid items={items} />
       </Block>
     ) : null
   }
@@ -63,11 +71,13 @@ const breadcrumbs: BreadcrumbItem[] = [
           href: routes.cityServices(publicSlug),
           label: `Все услуги в городе ${name}`,
           note: null,
+          icon: 'wrench',
         },
         {
           href: routes.cityFuelPrices(publicSlug),
           label: `Цены на бензин в городе ${name}`,
           note: null,
+          icon: 'price-tag',
         },
       ]}
     />

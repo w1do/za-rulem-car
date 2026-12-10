@@ -1,4 +1,4 @@
-import type { Entry, ImageValue, MoneyValue } from './types';
+import type { Entry, FaqItemValues, ImageValue, MoneyValue } from './types';
 
 /**
  * Типы `values` коллекций CMS по `docs/seo/content-plan.md` §2 и схеме коллекций.
@@ -205,6 +205,7 @@ export type FuelCardEntry = Entry<FuelCardValues>;
 export type RoadEntry = Entry<RoadValues>;
 export type PartnerEntry = Entry<PartnerValues>;
 export type FaqEntry = Entry<FaqValues>;
+export type FaqItemEntry = Entry<FaqItemValues>;
 export type CaseEntry = Entry<CaseValues>;
 export type ReviewEntry = Entry<ReviewValues>;
 export type HomeSectionEntry = Entry<HomeSectionValues>;
@@ -217,6 +218,7 @@ export const COLLECTIONS = {
   roads: 'roads',
   partners: 'partners',
   faq: 'faq',
+  faqItems: 'faq-items',
   cases: 'cases',
   reviews: 'reviews',
   homeSections: 'home-sections',

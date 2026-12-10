@@ -73,6 +73,8 @@ services:
       SITE_URL: ${SITE_URL:-https://za-rulem.org}
       SITE_NOINDEX: ${SITE_NOINDEX:-false}
       SITE_MARKDOWN_AUTOLINK: ${SITE_MARKDOWN_AUTOLINK:-1}
+      BOT_URL: ${BOT_URL:-}
+      YANDEX_METRIKA_ID: ${YANDEX_METRIKA_ID:-108393118}
       HOST: 0.0.0.0
       PORT: "4321"
     ports:

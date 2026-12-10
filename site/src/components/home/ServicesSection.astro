@@ -1,26 +1,25 @@
 ---
-import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
 import MonoLabel from '@/components/ui/MonoLabel.astro';
-import RulerDivider from '@/components/ui/RulerDivider.astro';
+import Section from '@/components/ui/Section.astro';
+import { serviceCardPrice, serviceCardTitle, serviceGroupTags } from '@/components/services/card-data';
+import ServiceGrid from '@/components/services/ServiceGrid.astro';
 import ServiceHeading from './ServiceHeading.astro';
-import ServicesCarousels from './ServicesCarousels';
-import type { ServiceCard, ServiceRow } from './ServicesCarousels';
 import { DEFAULT_CITY_SLUG } from '@/lib/cities';
-import { readMoneyMinor, readSlugList, readText } from '@/lib/cms/values';
-import { formatRublesPrefix } from '@/lib/format';
+import { readSlugList, readText } from '@/lib/cms/values';
 import { servicesWithGroup } from '@/lib/home';
+import { serviceIcon } from '@/lib/links';
 import { media } from '@/lib/media/assets';
-import type { MediaAsset } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
 /**
- * Секция услуг на фоне «листа» `--color-surface-muted`: надзаголовок со знаком, двухтонный
- * заголовок, моно-абзац и две ленты карточек. В карточке — иллюстрация в
- * скруглённой маске, таблетка-тег ветки, заголовок, крупный декоративный
- * индекс и стрелка ↗. Тексты и цены берутся из CMS: если цены у услуги нет,
- * строка не выводится.
+ * Секция услуг на светлой полосе `Section muted`: надзаголовок-пилюля,
+ * двухтонный заголовок, лид и одна статичная сетка карточек в четыре колонки.
+ * Порядок карточек задаёт `items` секции, ветка услуги остаётся пилюлей-тегом
+ * в карточке. Сетка и карточка — общие с хабом «Все услуги города». Декор
+ * шапки — линейная графика из реестра медиа, не картинка из CMS.
  */
 export type Props = HomeSectionProps;
 
@@ -28,177 +27,175 @@ const { section, content } = Astro.props;
 const subtitle = readText(section.values.subtitle);
 const title = readText(section.title) ?? 'Услуги';
 
-/** Ветки услуг — две ленты: верхняя едет вправо, нижняя влево. */
-const ROWS: readonly { readonly group: string; readonly direction: 'right' | 'left' }[] = [
-  { group: 'tehpomosch', direction: 'right' },
-  { group: 'toplivo', direction: 'left' },
-];
+/** Длинная сетка превращается в «простыню»: остальное живёт на странице услуг. */
+const MAX_CARDS = 16;
 
 const GROUP_LABELS: Readonly<Record<string, string>> = {
   tehpomosch: 'Техпомощь на дороге',
   toplivo: 'Доставка топлива',
 };
 
-/** Иллюстрации реестра вместо фото: своих фотографий у проекта нет. */
-const SERVICE_MEDIA: Readonly<Record<string, MediaAsset>> = {
-  'vytaschit-iz-gryazi-lebedkoy': media.illustrations.mapNavigation,
-  'vyezdnoy-master': media.illustrations.phoneNavigation,
-  'podvoz-topliva': media.illustrations.mapNavigation,
-  'podvoz-benzina': media.illustrations.mapNavigation,
-  'podvoz-dizelya': media.illustrations.mapNavigation,
-};
-
-function serviceMedia(slug: string, group: string): MediaAsset {
-  const known = SERVICE_MEDIA[slug];
-  if (known !== undefined) return known;
-  return group === 'toplivo' ? media.illustrations.mapNavigation : media.illustrations.electricCar;
-}
-
 const services = servicesWithGroup(content.services);
 const bySlug = new Map(services.map((service) => [service.slug, service]));
 // Порядок карточек задаёт `items` секции; услуги вне списка не выводим,
-// чтобы редактор мог собрать ленту вручную.
+// чтобы редактор мог собрать сетку вручную.
 const ordered = readSlugList(section.values.items).flatMap((slug) => {
   const service = bySlug.get(slug);
   return service === undefined ? [] : [service];
 });
-const listed = ordered.length > 0 ? ordered : services;
+const listed = (ordered.length > 0 ? ordered : services).slice(0, MAX_CARDS);
+
+/** Тег ветки: короткое название группы из CMS, иначе подпись по умолчанию. */
+const groupTags = serviceGroupTags(content.services);
 
 /**
- * Ветки услуг — записи с пустым `parent_slug`: полное название идёт в подпись
- * ленты, короткое (`short_name`) — в таблетку-тег карточки.
+ * Запись «услуга × город»: страница услуги есть только там, где она заведена.
+ * Цена и ссылка карточки берутся из этой же записи.
  */
-const groupTitles = new Map<string, string>();
-const groupTags = new Map<string, string>();
-for (const entry of content.services) {
-  if (readText(entry.values.parent_slug) !== null) continue;
-  groupTitles.set(entry.slug, entry.title);
-  const short = readText(entry.values.short_name);
-  if (short !== null) groupTags.set(entry.slug, short);
-}
-
-/**
- * Ссылка на услугу: страница «услуга в городе» есть только там, где заведена
- * запись `service-city`. Иначе ведём на ветку города — 404 в ленте не бывает.
- */
-function serviceHref(slug: string, group: string): string {
-  const cityEntry =
+function cityServiceEntry(slug: string) {
+  return (
     content.serviceCity.find(
       (entry) => readText(entry.values.service) === slug && readText(entry.values.city) === DEFAULT_CITY_SLUG,
-    ) ?? content.serviceCity.find((entry) => readText(entry.values.service) === slug);
-  const city = cityEntry === undefined ? null : readText(cityEntry.values.city);
-  if (city !== null) return routes.serviceInCity(city, group, slug);
-  return routes.cityServicesGroup(DEFAULT_CITY_SLUG, group);
+    ) ?? content.serviceCity.find((entry) => readText(entry.values.service) === slug)
+  );
 }
 
-function cardsFor(group: string): readonly ServiceCard[] {
-  const tag = groupTags.get(group) ?? groupTitles.get(group) ?? GROUP_LABELS[group] ?? group;
-  return listed
-    .filter((service) => readText(service.values.parent_slug) === group)
-    .map((service, index) => {
-      const picture = serviceMedia(service.slug, group);
-      return {
-        slug: service.slug,
-        title: readText(service.values.short_name) ?? readText(service.values.name) ?? service.title,
-        tag,
-        note: readText(service.values.description),
-        price: formatRublesPrefix(readMoneyMinor(service.values.price_from)),
-        href: serviceHref(service.slug, group),
-        index: String(index + 1).padStart(2, '0'),
-        imageSrc: picture.src,
-        imageWidth: picture.width,
-        imageHeight: picture.height,
-      };
-    });
-}
-
-const rows: readonly ServiceRow[] = ROWS.flatMap((row) => {
-  const items = cardsFor(row.group);
-  return items.length === 0
-    ? []
-    : [{ label: groupTitles.get(row.group) ?? GROUP_LABELS[row.group] ?? row.group, direction: row.direction, items }];
+const cards = listed.map((service) => {
+  const group = readText(service.values.parent_slug) ?? '';
+  const entry = cityServiceEntry(service.slug) ?? null;
+  const city = entry === null ? null : readText(entry.values.city);
+  return {
+    // Нет записи «услуга × город» — ведём на ветку города: 404 в сетке не бывает
+    href: city === null ? routes.cityServicesGroup(DEFAULT_CITY_SLUG, group) : routes.serviceInCity(city, group, service.slug),
+    title: serviceCardTitle(service),
+    tag: groupTags.get(group) ?? GROUP_LABELS[group] ?? group,
+    icon: serviceIcon(service.slug, group),
+    note: readText(service.values.description),
+    price: serviceCardPrice(service, entry),
+  };
 });
 ---
 
 {
-  rows.length > 0 ? (
-    <Section class="services">
-      <div class="services__ruler">
-        <RulerDivider />
-      </div>
+  cards.length > 0 ? (
+    <Section muted>
+      <div class="services">
+        <header class="services__head">
+          <div class="services__intro">
+            <div class="services__eyebrow">
+              <MonoLabel tone="accent" mark={false}>
+                Услуги
+              </MonoLabel>
+            </div>
+            <ServiceHeading title={title} />
+            {subtitle === null ? null : <p class="services__lead">{subtitle}</p>}
+          </div>
 
-      <header class="services__head">
-        <ServiceHeading title={title} class="services__title" />
-        <MonoLabel tone="soft" class="services__eyebrow">Услуги</MonoLabel>
-        {subtitle === null ? null : <p class="services__lead">{subtitle}</p>}
-      </header>
+          {/* Декор шапки: линейная графика и «искры» из набора иконок */}
+          <div class="services__decor" aria-hidden="true">
+            <img
+              class="services__globe"
+              src={media.illustrations.globeMap.src}
+              alt=""
+              width={media.illustrations.globeMap.width}
+              height={media.illustrations.globeMap.height}
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="services__sparks">
+              <span class="services__spark">
+                <Icon name="star" size={18} />
+              </span>
+              <span class="services__spark services__spark--small">
+                <Icon name="star" size={12} />
+              </span>
+            </span>
+          </div>
+        </header>
 
-      <ServicesCarousels client:visible rows={rows} />
+        <ServiceGrid items={cards} />
 
-      <div class="services__more">
-        <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="arrow">
-          Все услуги города
-        </Button>
+        <div class="services__more">
+          <Button href={routes.cityServices(DEFAULT_CITY_SLUG)} variant="arrow">
+            Все услуги города
+          </Button>
+        </div>
       </div>
     </Section>
   ) : null
 }
 
 <style>
-  /* Фон секции — «лист»: цвет берём из токена, не литералом */
-  :global(.services) {
-    background: var(--color-surface-muted);
-  }
-
-  .services__ruler {
-    margin-block-end: var(--space-2);
+  .services {
+    display: grid;
+    gap: var(--space-6);
   }
 
   .services__head {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-areas:
-      '. . . title title title title title . . . .'
-      'eyebrow eyebrow . . . lead lead lead lead . . .';
-    gap: var(--space-4) var(--space-3);
-    align-items: end;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-4) var(--space-6);
   }
 
-  /* Заголовок и моно-подпись — корни своих компонентов: классы через :global */
-  .services__head :global(.services__title) {
-    grid-area: title;
+  .services__intro {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
   }
 
-  .services__head :global(.services__eyebrow) {
-    grid-area: eyebrow;
+  /* Надзаголовок — синяя пилюля: цвет текста даёт сам `MonoLabel` */
+  .services__eyebrow {
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
   }
 
   .services__lead {
-    grid-area: lead;
-    max-inline-size: 44ch;
-    color: var(--color-text-soft);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-mono);
-    font-weight: 500;
-    letter-spacing: var(--letter-spacing-mono);
-    line-height: 1.7;
-    text-transform: uppercase;
+    max-inline-size: 62ch;
+    color: var(--color-muted);
+    font-size: var(--font-size-lead);
+    line-height: 1.5;
+  }
+
+  .services__decor {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-5);
+  }
+
+  .services__globe {
+    inline-size: clamp(76px, 7vw, 104px);
+    block-size: auto;
+  }
+
+  .services__sparks {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--color-text);
+  }
+
+  .services__spark {
+    display: inline-flex;
+  }
+
+  .services__spark--small {
+    margin-block-start: var(--space-2);
   }
 
   .services__more {
     display: flex;
-    justify-content: flex-start;
+    justify-content: center;
   }
 
   @media (max-width: 1024px) {
     .services__head {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        'title'
-        'eyebrow'
-        'lead';
-      gap: var(--space-3);
-      align-items: start;
+    }
+
+    .services__decor {
+      display: none;
     }
   }
 </style>

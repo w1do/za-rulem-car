@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly W1DO_API_KEY?: string;
   readonly SITE_URL?: string;
   readonly SITE_NOINDEX?: string;
+  readonly BOT_URL?: string;
+  readonly YANDEX_METRIKA_ID?: string;
 }
 
 interface ImportMeta {

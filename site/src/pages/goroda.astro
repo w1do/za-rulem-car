@@ -20,6 +20,7 @@ const items: LinkItem[] = uniquePublicCitySlugs(data.cities).map((slug) => {
     href: routes.city(slug),
     label: city === null ? slug : cityLabel(city),
     note: city === null ? null : readText(city.region_name),
+    icon: 'map-pin',
   };
 });
 const breadcrumbs: BreadcrumbItem[] = [

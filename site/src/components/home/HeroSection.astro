@@ -1,15 +1,12 @@
 ---
-import Button from '@/components/ui/Button.astro';
-import DecorBackground from '@/components/ui/DecorBackground.astro';
-import FloatingCard from '@/components/ui/FloatingCard.astro';
 import Icon from '@/components/ui/Icon.astro';
-import MediaImage from '@/components/ui/MediaImage.astro';
-import MediaMask from '@/components/ui/MediaMask.astro';
+import HeroPartnersCarousel from './HeroPartnersCarousel.astro';
+import { heroPartners } from './hero-partners-data';
 import { DEFAULT_CITY_SLUG, publicCitySlug } from '@/lib/cities';
+import { BOT_CTA_LABEL, botHref } from '@/lib/bot';
 import type { HomeSectionEntry } from '@/lib/cms/collections';
 import type { SiteContent } from '@/lib/cms/content';
 import { readText } from '@/lib/cms/values';
-import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 
 export interface Props {
@@ -25,226 +22,494 @@ const FALLBACK_LEAD =
 /** Надзаголовок первого экрана: короткая подпись раздела, как на референсе. */
 const EYEBROW = 'Помощь на дороге';
 const FALLBACK_TITLE = 'Помощь на дороге и доставка топлива';
+const ACTION_LABEL = 'Выбрать услугу';
 
 const title = section?.title || FALLBACK_TITLE;
 const lead =
   (section === null ? null : (readText(section.values.subtitle) ?? readText(section.values.body))) ??
   FALLBACK_LEAD;
-const body = section === null ? null : readText(section.values.body);
-/** Слоган синей карточки — тело записи CMS; без него карточка остаётся с одной кнопкой. */
-const slogan = body === null || body === lead ? null : body;
 
 const cities = content.cities.slice(0, 14);
 const hasCities = cities.length > 0;
-const cityCount = content.cities.length;
 const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : routes.goroda();
+
+const partners = heroPartners(content.partners);
+const hasPartners = partners.length > 0;
+
+/** Предлоги и союзы, которые нельзя оставлять в конце первой строки заголовка. */
+const STOP_WORDS: ReadonlySet<string> = new Set([
+  'и',
+  'в',
+  'во',
+  'на',
+  'с',
+  'со',
+  'по',
+  'для',
+  'от',
+  'до',
+  'из',
+  'за',
+  'к',
+  'ко',
+  'о',
+  'об',
+  'у',
+  'не',
+  'а',
+  'но',
+  'как',
+  'или',
+]);
+
+/** Две строки `h1`, как на референсе: делим по словам и не рвём на предлоге. */
+function splitTitle(value: string): readonly string[] {
+  const words = value.trim().split(/\s+/).filter((word) => word.length > 0);
+  if (words.length < 2) return [words.join(' ')];
+  let breakAt = Math.ceil(words.length / 2);
+  const lastWord = words[breakAt - 1];
+  if (breakAt > 1 && lastWord !== undefined && STOP_WORDS.has(lastWord.toLowerCase())) breakAt -= 1;
+  return [words.slice(0, breakAt).join(' '), words.slice(breakAt).join(' ')];
+}
+
+const titleLines = splitTitle(title);
+const firstLine = titleLines[0] ?? title;
+const [accentWord = firstLine, ...firstLineRest] = firstLine.split(' ');
+const firstLineTail = firstLineRest.length === 0 ? '' : ` ${firstLineRest.join(' ')}`;
 ---
 
-<section class="hero">
-  <DecorBackground variant="hero-gradient" />
-
+<section
+  class="hero"
+  data-hero
+  style={`--hero-partners-count: ${partners.length}; --hero-partners-index: 0`}
+>
   <div class="hero__inner">
-    <div class="hero__intro">
-      <p class="hero__eyebrow mono-label">{EYEBROW}</p>
-      <span class="hero__arrow" aria-hidden="true">
-        <Icon name="arrow-up-right" size={64} />
-      </span>
-    </div>
+    <div class="hero__panel">
+      <div class="hero__body">
+        <div class="hero__intro">
+          <p class="hero__eyebrow">{EYEBROW}</p>
 
-    <div class="hero__headline">
-      <h1 class="hero__title">{title}</h1>
-      <p class="hero__lead">{lead}</p>
-    </div>
-  </div>
+          <h1 class="hero__title">
+            {
+              titleLines.map((line, index) => (
+                <span class="hero__title-line">
+                  {index === 0 ? (
+                    <>
+                      <span class="hero__title-accent">{accentWord}</span>
+                      {firstLineTail}
+                    </>
+                  ) : (
+                    line
+                  )}
+                </span>
+              ))
+            }
+          </h1>
 
-  <div class="hero__stage">
-    <div class="hero__frame">
-      <MediaMask shape="rounded">
-        <img
-          class="hero__pattern"
-          src={media.home.heroBackground.src}
-          alt=""
-          width={media.home.heroBackground.width}
-          height={media.home.heroBackground.height}
-          loading="lazy"
-          decoding="async"
-          aria-hidden="true"
-        />
-        <MediaImage {...media.illustrations.mapNavigation} priority class="hero__art" />
-      </MediaMask>
+          <p class="hero__lead">{lead}</p>
 
-      <FloatingCard tone="accent" position="bottom-start">
-        {slogan === null ? null : <p class="hero__slogan">{slogan}</p>}
-        <Button href={allServicesHref} variant="arrow">Выбрать услугу</Button>
-      </FloatingCard>
+          <div class="hero__actions">
+            <a class="hero__cta" href={allServicesHref}>
+              {ACTION_LABEL}
+              <span class="hero__cta-arrow" aria-hidden="true">
+                <Icon name="arrow-right" size={18} />
+              </span>
+            </a>
+            <a
+              class="hero__bot"
+              href={botHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="telegram" size={18} />
+              {BOT_CTA_LABEL}
+              <span class="visually-hidden">— откроется в новой вкладке</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="hero__visual">
+          <span class="hero__dots" aria-hidden="true"></span>
+          <HeroPartnersCarousel partners={partners} />
+        </div>
+      </div>
 
       {
-        hasCities ? (
-          <FloatingCard tone="surface" position="bottom-end">
-            <p class="hero__fact-label mono-label">Городов в справочнике</p>
-            <p class="hero__fact-value">{cityCount}</p>
-          </FloatingCard>
+        hasCities || hasPartners ? (
+          <div class:list={['hero__band', { 'hero__band--solo': !hasCities || !hasPartners }]}>
+            {hasPartners ? (
+              <div class="hero__band-lead" aria-hidden="true">
+                <span class="hero__band-avatars">
+                  {partners.map((partner, index) => (
+                    <span
+                      class="hero__band-avatar"
+                      data-hero-label={String(index)}
+                      data-active={String(index === 0)}
+                    >
+                      {partner.logo === null ? (
+                        partner.initials
+                      ) : (
+                        <img src={partner.logo.url} alt="" loading="lazy" decoding="async" />
+                      )}
+                    </span>
+                  ))}
+                </span>
+
+                <span class="hero__band-names">
+                  {partners.map((partner, index) => (
+                    <span
+                      class="hero__band-name"
+                      data-hero-label={String(index)}
+                      data-active={String(index === 0)}
+                    >
+                      {partner.name}
+                    </span>
+                  ))}
+                </span>
+
+                <span class="hero__band-note">Партнёр программы</span>
+                <span class="hero__band-meter">
+                  <span class="hero__band-meter-bar"></span>
+                </span>
+              </div>
+            ) : null}
+
+            {hasCities ? (
+              <div class="hero__cities" role="group" aria-label="Города в справочнике">
+                <ul class="hero__track">
+                  {cities.map((city) => (
+                    <li class="hero__city">
+                      <a href={routes.city(publicCitySlug(city.slug))}>
+                        <Icon name="map-pin" size={14} />
+                        {city.name}
+                      </a>
+                    </li>
+                  ))}
+                  {cities.map((city) => (
+                    <li class="hero__city" aria-hidden="true">
+                      <a href={routes.city(publicCitySlug(city.slug))} tabindex="-1">
+                        <Icon name="map-pin" size={14} />
+                        {city.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
         ) : null
       }
     </div>
   </div>
-
-  {
-    hasCities ? (
-      <div class="hero__cities" aria-label="Города в справочнике">
-        <ul class="hero__track">
-          {cities.map((city) => (
-            <li class="hero__city">
-              <a href={routes.city(publicCitySlug(city.slug))}>
-                <Icon name="map-pin" size={14} />
-                {city.name}
-              </a>
-            </li>
-          ))}
-          {cities.map((city) => (
-            <li class="hero__city" aria-hidden="true">
-              <a href={routes.city(publicCitySlug(city.slug))} tabindex="-1">
-                <Icon name="map-pin" size={14} />
-                {city.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ) : null
-  }
 </section>
 
 <style>
+  /* Светлое поле страницы: тёмная панель читается как вложенный блок, а не фон */
   .hero {
-    position: relative;
-    overflow: hidden;
-    border-block-end: 1px solid var(--color-border);
+    background: var(--color-bg);
+    padding-block: var(--space-5) var(--space-6);
   }
 
   .hero__inner {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 0.3fr) minmax(0, 0.7fr);
-    gap: clamp(24px, 5vw, 64px);
-    width: 100%;
-    margin-inline: auto;
-    padding: clamp(28px, 3.6vw, 52px) var(--container-padding) 0;
-    align-items: start;
+    padding-inline: var(--container-padding);
   }
 
-  /* Левая колонка: моно-надзаголовок сверху, стрелка ниже — как на референсе */
+  .hero__panel {
+    /* Боковой отступ панели и вынос стопки карточек до её правого края */
+    --hero-pad-inline: clamp(24px, 4vw, 64px);
+    --hero-bleed-end: calc(-1 * var(--hero-pad-inline));
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: var(--gradient-panel);
+    box-shadow: var(--shadow-panel);
+    color: var(--color-panel-text);
+  }
+
+  /* Две колонки: текст слева по центру, стопка карточек справа */
+  .hero__body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: center;
+    min-block-size: clamp(420px, 40vw, 560px);
+    padding: clamp(28px, 3.6vw, 56px) var(--hero-pad-inline) clamp(30px, 3.4vw, 48px);
+  }
+
   .hero__intro {
     display: grid;
+    align-content: center;
     justify-items: start;
-    gap: clamp(40px, 11vw, 168px);
+    gap: clamp(18px, 2vw, 26px);
+    min-inline-size: 0;
   }
 
+  /* Пилюля-надзаголовок: моно, капс, тонкая светлая обводка */
   .hero__eyebrow {
-    max-inline-size: 16ch;
-    color: var(--color-text-soft);
-  }
-
-  .hero__arrow {
-    display: inline-flex;
-    color: var(--color-accent);
-  }
-
-  .hero__headline {
-    display: grid;
-    gap: clamp(16px, 1.6vw, 28px);
-    justify-items: start;
-  }
-
-  .hero__title {
-    font-size: var(--font-size-hero);
-    line-height: var(--line-height-heading);
-    letter-spacing: var(--letter-spacing-heading);
-  }
-
-  /* Моно-абзац капсом под заголовком */
-  .hero__lead {
-    max-inline-size: 46ch;
-    color: var(--color-text-soft);
+    padding: 8px 16px;
+    border: 1px solid var(--color-panel-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-panel-surface);
+    color: var(--color-panel-muted);
     font-family: var(--font-mono);
-    font-size: var(--font-size-mono);
+    font-size: var(--font-size-mono-sm);
     font-weight: 500;
-    line-height: 1.6;
+    line-height: 1.2;
     letter-spacing: var(--letter-spacing-mono);
     text-transform: uppercase;
   }
 
-  .hero__stage {
+  .hero__title {
+    max-inline-size: 26ch;
+    font-size: clamp(34px, 3.6vw, 54px);
+    line-height: 1.04;
+    letter-spacing: var(--letter-spacing-heading);
+    text-wrap: balance;
+  }
+
+  .hero__title-line {
+    display: block;
+  }
+
+  .hero__title-accent {
+    color: var(--color-panel-accent);
+  }
+
+  .hero__lead {
+    max-inline-size: 46ch;
+    color: var(--color-panel-muted);
+    font-size: clamp(15px, 1.1vw, 17px);
+    line-height: 1.55;
+  }
+
+  /* Действия первого экрана: таблетка услуги и спокойная ссылка на бота рядом */
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    margin-block-start: var(--space-2);
+  }
+
+  /* «Глянцевая» таблетка: тёмный градиент, тонкая светлая обводка, стрелка в круге */
+  .hero__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 10px 12px 10px 24px;
+    border: 1px solid var(--color-panel-line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--gradient-panel-cta);
+    color: var(--color-panel-text);
+    font-size: 15px;
+    font-weight: 600;
+    transition:
+      border-color var(--transition),
+      background-color var(--transition);
+  }
+
+  .hero__cta:hover {
+    border-color: var(--color-panel-accent);
+    color: var(--color-panel-text);
+  }
+
+  .hero__cta:focus-visible {
+    outline-color: var(--color-panel-accent);
+  }
+
+  .hero__cta-arrow {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--radius-pill);
+    background: var(--color-panel-text);
+    color: var(--color-panel-bg);
+  }
+
+  /* Вторая ссылка: без заливки, подчёркнута — не спорит с основной таблеткой */
+  .hero__bot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 44px;
+    padding-inline: var(--space-1);
+    color: var(--color-panel-text);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-panel-line-strong);
+    text-underline-offset: 4px;
+  }
+
+  .hero__bot:hover {
+    color: var(--color-panel-accent);
+    text-decoration-color: var(--color-panel-accent);
+  }
+
+  .hero__bot:focus-visible {
+    outline-color: var(--color-panel-accent);
+  }
+
+  .hero__visual {
     position: relative;
-    z-index: 1;
-    width: 100%;
-    margin-inline: auto;
-    padding: clamp(24px, 3vw, 40px) var(--container-padding) 0;
+    min-inline-size: 0;
+    margin-inline-end: var(--hero-bleed-end);
   }
 
-  .hero__frame {
-    position: relative;
-  }
-
-  .hero__frame :global(.media-mask) {
-    aspect-ratio: 12 / 5;
-    background: var(--color-surface-muted);
-  }
-
-  /* Декоративный паттерн лежит под иллюстрацией и не участвует в LCP */
-  .hero__pattern {
+  /* Сетка из точек с затуханием — фон правой колонки, кликов не ловит */
+  .hero__dots {
     position: absolute;
-    inset: 0;
+    inset: -12% -8% -10%;
+    background-image: var(--pattern-dots-panel);
+    background-size: var(--pattern-dots-panel-size);
+    mask-image: var(--mask-dots-panel);
+    -webkit-mask-image: var(--mask-dots-panel);
+    pointer-events: none;
+  }
+
+  /*
+   * Нижняя светлая полоса примыкает к панели: скошенный вырез у левого края
+   * открывает тёмное поле — низкая ступень во всю ширину подписи, затем
+   * диагональ; нижние скругления даёт overflow панели.
+   */
+  .hero__band {
+    --hero-band-notch: clamp(18px, 2vw, 28px);
+    --hero-band-run: 46%;
+    --hero-band-chamfer: clamp(32px, 3.4vw, 52px);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(180px, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(20px, 3vw, 48px);
+    padding: calc(var(--hero-band-notch) + var(--space-2)) clamp(20px, 3.6vw, 52px)
+      clamp(14px, 1.8vw, 22px);
+    background: var(--color-surface);
+    color: var(--color-text);
+    clip-path: polygon(
+      0 var(--hero-band-notch),
+      calc(var(--hero-band-run) - var(--hero-band-chamfer)) var(--hero-band-notch),
+      var(--hero-band-run) 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  .hero__band--solo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Подпись активного партнёра: аватар, имя, подпись и общий индикатор */
+  .hero__band-lead {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    inline-size: clamp(210px, 17vw, 270px);
+    max-inline-size: 280px;
+    min-inline-size: 0;
+  }
+
+  .hero__band-avatars {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .hero__band-avatar {
+    display: inline-grid;
+    grid-area: 1 / 1;
+    place-items: center;
+    overflow: hidden;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-mono-sm);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-mono);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition);
+  }
+
+  .hero__band-avatar img {
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
-    opacity: var(--pattern-opacity-scatter);
   }
 
-  .hero__frame :global(.hero__art) {
-    position: absolute;
-    /* Иллюстрация «как фото»: крупно, с подрезкой по правому краю панели */
-    inset-block-end: -12%;
-    inset-inline-end: -6%;
-    inline-size: auto;
-    block-size: 128%;
-    object-fit: contain;
-    /* Белая подложка иллюстрации растворяется в паттерне */
-    mix-blend-mode: multiply;
-    border-radius: 0;
+  .hero__band-names {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    min-inline-size: 0;
   }
 
-  .hero__slogan {
-    font-size: clamp(17px, 1.5vw, 21px);
-    font-weight: 500;
-    line-height: var(--line-height-title);
-    letter-spacing: -0.01em;
+  .hero__band-name {
+    overflow: hidden;
+    grid-area: 1 / 1;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition);
   }
 
-  .hero__fact-label {
+  .hero__band-avatar[data-active='true'],
+  .hero__band-name[data-active='true'] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .hero__band-note {
+    grid-column: 2;
+    grid-row: 2;
     color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.3;
   }
 
-  .hero__fact-value {
+  /* Подчёркнутый индикатор: сегмент шириной 1/N едет за активной карточкой */
+  .hero__band-meter {
+    position: relative;
+    overflow: hidden;
+    grid-column: 2;
+    grid-row: 3;
+    block-size: 2px;
     margin-block-start: var(--space-1);
-    font-size: var(--font-size-h2);
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: var(--letter-spacing-heading);
+    background: var(--color-border);
   }
 
+  .hero__band-meter-bar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: calc(100% / var(--hero-partners-count, 1));
+    background: var(--color-accent);
+    transform: translateX(calc(var(--hero-partners-index, 0) * 100%));
+    transition: transform var(--transition);
+  }
+
+  /* Лента городов: тот же контент и скорость, что и до редизайна */
   .hero__cities {
     position: relative;
-    z-index: 1;
     overflow: hidden;
-    margin-block-start: var(--space-5);
-    border-block-start: 1px solid var(--color-border);
+    min-inline-size: 0;
     mask-image: linear-gradient(
       90deg,
       transparent,
-      var(--color-text) 4%,
-      var(--color-text) 96%,
+      var(--color-text) 3%,
+      var(--color-text) 97%,
       transparent
     );
   }
@@ -252,7 +517,7 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
   .hero__track {
     display: flex;
     inline-size: max-content;
-    padding-block: var(--space-3);
+    padding-block: var(--space-1);
     animation: hero-cities 60s linear infinite;
   }
 
@@ -279,11 +544,11 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px var(--space-3);
+    padding: 10px 18px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
-    color: var(--color-muted);
+    color: var(--color-text-soft);
     font-size: 13px;
     white-space: nowrap;
     transition:
@@ -297,61 +562,60 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
   }
 
   @media (max-width: 1024px) {
-    .hero__inner {
-      grid-template-columns: 1fr;
-      gap: var(--space-4);
+    /* Одна колонка: текст над стопкой, панель растёт по контенту */
+    .hero__body {
+      --hero-bleed-end: 0px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-7);
+      min-block-size: 0;
     }
 
-    /* На узких экранах стрелка встаёт рядом с надзаголовком, а не под ним */
-    .hero__intro {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
-    }
-
-    .hero__arrow :global(.icon) {
-      inline-size: 40px;
-      block-size: 40px;
+    /* Точки не выходят за визуал и гаснут до его верхней границы */
+    .hero__dots {
+      inset: 0;
+      mask-image: var(--mask-dots-panel-compact);
+      -webkit-mask-image: var(--mask-dots-panel-compact);
     }
 
     .hero__title {
-      max-inline-size: 20ch;
+      max-inline-size: 24ch;
     }
 
-    .hero__frame :global(.media-mask) {
-      aspect-ratio: 16 / 9;
+    .hero__band {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
     }
-  }
 
-  @media (max-width: 768px) {
-    /* Карточки уходят в поток: на узком фото они перекрыли бы друг друга */
-    .hero__frame :global(.floating-card--bottom-start),
-    .hero__frame :global(.floating-card--bottom-end) {
-      position: static;
+    .hero__band-lead {
       inline-size: 100%;
       max-inline-size: none;
-      margin-block-start: var(--space-3);
     }
 
-    .hero__frame :global(.media-mask) {
-      aspect-ratio: 4 / 3;
-    }
-
-    .hero__frame :global(.hero__art) {
-      inset-block: 8%;
-      block-size: 84%;
-      inset-inline-end: 4%;
+    .hero__band--solo {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    /* Одна колонка: ссылка на бота под основной таблеткой, обе во всю ширину нажатия */
+    .hero__actions {
+      flex-direction: column;
+      align-items: flex-start;
+      inline-size: 100%;
+    }
+
     .hero__title {
-      max-inline-size: none;
+      max-inline-size: 24ch;
+      font-size: clamp(30px, 8vw, 44px);
     }
 
     .hero__lead {
       max-inline-size: none;
+    }
+
+    .hero__band {
+      --hero-band-notch: 20px;
+      --hero-band-chamfer: 32px;
     }
   }
 
@@ -362,6 +626,14 @@ const allServicesHref = hasCities ? routes.cityServices(DEFAULT_CITY_SLUG) : rou
 
     .hero__track {
       animation: none;
+    }
+
+    .hero__band-avatar,
+    .hero__band-name,
+    .hero__band-meter-bar,
+    .hero__cta,
+    .hero__bot {
+      transition: none;
     }
   }
 </style>

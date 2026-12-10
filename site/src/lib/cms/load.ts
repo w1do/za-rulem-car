@@ -2,6 +2,7 @@ import type { CmsClient } from './client';
 import type {
   CaseEntry,
   FaqEntry,
+  FaqItemEntry,
   FuelCardEntry,
   FuelTypeEntry,
   PartnerEntry,
@@ -14,6 +15,7 @@ import {
   loadCases,
   loadCities,
   loadFaq,
+  loadFaqItems,
   loadFuelCards,
   loadFuelTypes,
   loadPartners,
@@ -261,6 +263,22 @@ export function loadFaqHubData(): Promise<FaqHubData> {
   return loadPageData<FaqHubData>('вопросы', (client) => loadFaq(client).then((faq) => ({ faq })), {
     faq: [],
   });
+}
+
+export interface FaqItemsData {
+  readonly faqItems: readonly FaqItemEntry[];
+}
+
+/**
+ * Вопросы коллекции `faq-items` для боевых страниц. Отсутствующая или пустая
+ * коллекция даёт пустой набор: компонент FAQ добирает вопросы старого источника.
+ */
+export function loadFaqItemsData(): Promise<FaqItemsData> {
+  return loadPageData<FaqItemsData>(
+    'вопросы faq-items',
+    (client) => loadFaqItems(client).then((faqItems) => ({ faqItems })),
+    { faqItems: [] },
+  );
 }
 
 export interface FaqEntryData {

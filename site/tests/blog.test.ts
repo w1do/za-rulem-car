@@ -155,6 +155,8 @@ describe('карточка поста', () => {
       note: 'Порядок проводов и полярность',
       date: '8 декабря 2026 г.',
       cover: { url: '/media/cover.png', alt: 'Схема прикуривания', width: 1200, height: 675 },
+      // Текста в записи нет: время чтения в карточке не выводится
+      readingMinutes: null,
       category: { name: 'Топливо', href: '/blog/toplivo' },
     });
   });

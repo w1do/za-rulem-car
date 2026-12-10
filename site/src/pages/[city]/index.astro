@@ -7,6 +7,7 @@ import { cityLabel } from '@/lib/cms/content';
 import { loadCityHubData } from '@/lib/cms/load';
 import { readText } from '@/lib/cms/values';
 import { getSiteEnv } from '@/lib/env';
+import { serviceIcon } from '@/lib/links';
 import type { LinkItem } from '@/lib/links';
 import { isCityHubIndexable, metaRobots } from '@/lib/indexability';
 import { cityPageMeta } from '@/lib/page-seo';
@@ -27,26 +28,29 @@ if (city === null) {
 const name = cityLabel(city);
 const meta = cityPageMeta(city);
 const catalog = cityServiceList(data.serviceCity, data.services, publicSlug);
-const serviceItems: LinkItem[] = catalog.items.map(({ entry, service, href }) => ({
+const serviceItems: LinkItem[] = catalog.items.map(({ entry, group, service, href }) => ({
   href,
   label: readText(service.values.name) ?? service.title,
   note:
     entry === null
       ? readText(service.values.description)
       : (readText(entry.values.intro) ?? readText(service.values.description)),
+  icon: serviceIcon(service.slug, group),
 }));
 const hubItems: LinkItem[] = [
   {
     href: routes.cityServices(publicSlug),
     label: `Все услуги в городе ${name}`,
     note: 'Техпомощь на дороге и доставка топлива',
+    icon: 'wrench',
   },
   {
     href: routes.cityFuelPrices(publicSlug),
     label: `Цены на бензин в городе ${name}`,
     note: 'Марки топлива и сети АЗС',
+    icon: 'price-tag',
   },
-  { href: routes.goroda(), label: 'Все города', note: null },
+  { href: routes.goroda(), label: 'Все города', note: null, icon: 'map-pin' },
 ];
 
 const jsonLd: JsonLdObject[] = [

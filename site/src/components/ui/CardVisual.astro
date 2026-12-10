@@ -1,0 +1,729 @@
+---
+/**
+ * Градиентная панель-мокап внутри карточки: мятная или голубая подложка с
+ * бликом и декоративным «интерфейсом» — строки списка, цифра-статистика,
+ * график, кластер аватаров, окно браузера, одиночный знак. Всё нарисовано
+ * CSS и SVG из разметки: растровых картинок и поддельных данных нет, блок
+ * целиком `aria-hidden` — читалка видит только текст карточки.
+ */
+export interface Props {
+  variant: 'rows' | 'stat' | 'chart' | 'avatars' | 'window' | 'glyph';
+  tone?: 'mint' | 'azure' | 'dark';
+  class?: string;
+}
+
+const { variant, tone = 'mint', class: className } = Astro.props;
+// Три строки мокапа влезают в панель без обрезки; график — семь столбиков
+const rows = [0, 1, 2];
+const bars = [0, 1, 2, 3, 4, 5, 6];
+const faces = [0, 1, 2, 3];
+---
+
+<div
+  class:list={['card-visual', `card-visual--${variant}`, `card-visual--${tone}`, className]}
+  aria-hidden="true"
+>
+  {
+    variant === 'rows' ? (
+      <div class="cv cv--rows">
+        <span class="cv-list">
+          {rows.map(() => (
+            <span class="cv-row">
+              <span class="cv-row__face" />
+              <span class="cv-row__lines">
+                <span class="cv-bar cv-bar--strong" />
+                <span class="cv-bar" />
+              </span>
+              <span class="cv-row__chip" />
+            </span>
+          ))}
+        </span>
+        <span class="cv-tag">
+          <span class="cv-tag__dot" />
+          <span class="cv-tag__bar" />
+        </span>
+      </div>
+    ) : null
+  }
+
+  {
+    variant === 'stat' ? (
+      <div class="cv cv--stat">
+        <span class="cv-stat__label" />
+        <span class="cv-stat__value">
+          <span class="cv-stat__mark" />
+          <span class="cv-stat__figure">
+            <span class="cv-stat__digit" />
+            <span class="cv-stat__digit" />
+            <span class="cv-stat__digit" />
+          </span>
+        </span>
+        <span class="cv-stat__track">
+          <span class="cv-stat__fill" />
+        </span>
+      </div>
+    ) : null
+  }
+
+  {
+    variant === 'chart' ? (
+      <div class="cv cv--chart">
+        <span class="cv-chart__grid" />
+        <span class="cv-chart__bars">
+          {bars.map(() => (
+            <span class="cv-chart__bar" />
+          ))}
+        </span>
+      </div>
+    ) : null
+  }
+
+  {
+    variant === 'avatars' ? (
+      <div class="cv cv--avatars">
+        <span class="cv-avatars__ring" />
+        <span class="cv-avatars__ring cv-avatars__ring--inner" />
+        <span class="cv-avatars__logo">
+          <span class="cv-avatars__mark" />
+        </span>
+        {faces.map((face) => (
+          <span class={`cv-avatars__face cv-avatars__face--${face + 1}`} />
+        ))}
+        <span class="cv-avatars__note">
+          <span class="cv-avatars__note-face" />
+          <span class="cv-bar cv-bar--strong" />
+        </span>
+      </div>
+    ) : null
+  }
+
+  {
+    variant === 'window' ? (
+      <div class="cv cv--window">
+        <span class="cv-window">
+          <span class="cv-window__chrome">
+            <span class="cv-window__dot" />
+            <span class="cv-window__dot" />
+            <span class="cv-window__dot" />
+          </span>
+          <span class="cv-window__panel">
+            {rows.map(() => (
+              <span class="cv-window__row">
+                <span class="cv-window__name">
+                  <span class="cv-window__badge" />
+                  <span class="cv-bar cv-bar--inverse" />
+                </span>
+                <span class="cv-window__ring" />
+              </span>
+            ))}
+          </span>
+        </span>
+      </div>
+    ) : null
+  }
+
+  {
+    variant === 'glyph' ? (
+      <div class="cv cv--glyph">
+        <span class="cv-glyph__line" />
+        <span class="cv-glyph__point" />
+        <span class="cv-glyph__chip" />
+        <span class="cv-glyph__target">
+          <span class="cv-glyph__dot" />
+        </span>
+        <span class="cv-glyph__note">
+          <span class="cv-glyph__note-mark" />
+          <span class="cv-bar cv-bar--strong" />
+        </span>
+      </div>
+    ) : null
+  }
+</div>
+
+<style>
+  /* Подложка: градиент из токена и блик отдельным слоем, поверх — мокап */
+  .card-visual {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    min-block-size: 168px;
+    padding: var(--space-4);
+    border-radius: var(--card-visual-radius);
+    background: var(--gradient-mint);
+    isolation: isolate;
+    pointer-events: none;
+  }
+
+  .card-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: var(--gradient-glow-mint);
+  }
+
+  .card-visual--azure {
+    background: var(--gradient-azure);
+  }
+
+  .card-visual--azure::before {
+    background: var(--gradient-glow-azure);
+  }
+
+  .card-visual--dark {
+    background: var(--color-dark);
+  }
+
+  .card-visual--dark::before {
+    opacity: 0.5;
+  }
+
+  .card-visual--avatars,
+  .card-visual--window {
+    min-block-size: 190px;
+  }
+
+  .card-visual--glyph {
+    min-block-size: 190px;
+  }
+
+  /* Мокап лежит над бликом; его ширина не выходит за панель */
+  .card-visual > * {
+    position: relative;
+    z-index: 1;
+    min-inline-size: 0;
+  }
+
+  .cv {
+    display: grid;
+  }
+
+  /* Общие детали мокапа: линия текста, аватар, пилюля */
+  .cv-bar {
+    display: block;
+    block-size: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--card-mock-line);
+  }
+
+  .cv-bar--strong {
+    background: var(--card-mock-line-strong);
+  }
+
+  .cv-bar--inverse {
+    background: color-mix(in srgb, var(--color-on-accent) 32%, transparent);
+  }
+
+  /* Строки списка: аватар, две линии, пилюля справа */
+  .cv--rows {
+    position: relative;
+    align-content: end;
+  }
+
+  .cv-list {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .cv-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 7px var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--card-mock-surface);
+    box-shadow: var(--card-mock-shadow);
+  }
+
+  /* Нижние строки уходят в тень градиента, как в референсе */
+  .cv-row:nth-child(3) {
+    opacity: 0.55;
+  }
+
+  .cv-row__face {
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(145deg, var(--color-mint-line), var(--color-mint));
+  }
+
+  .cv-row__lines {
+    display: grid;
+    gap: 5px;
+  }
+
+  .cv-row__lines .cv-bar:first-child {
+    inline-size: 58%;
+  }
+
+  .cv-row__lines .cv-bar:last-child {
+    inline-size: 38%;
+  }
+
+  .cv-row__chip {
+    inline-size: 46px;
+    block-size: 14px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint-line);
+  }
+
+  .cv-tag {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 26%;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+    box-shadow: var(--card-mock-shadow);
+  }
+
+  .cv-tag__dot {
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--card-mock-surface-strong);
+  }
+
+  .cv-tag__bar {
+    inline-size: 30px;
+    block-size: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--card-mock-surface-strong);
+  }
+
+  /* Статистика: подпись, крупная «цифра» и линия-прогресс */
+  .cv--stat {
+    align-content: center;
+    gap: var(--space-3);
+  }
+
+  .cv-stat__label {
+    inline-size: 44%;
+    block-size: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--card-mock-line-strong);
+  }
+
+  .cv-stat__value {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .cv-stat__mark {
+    position: relative;
+    flex: none;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+  }
+
+  /* Молния внутри круга: два скошенных прямоугольника */
+  .cv-stat__mark::before,
+  .cv-stat__mark::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    inline-size: 8px;
+    block-size: 12px;
+    background: var(--card-mock-surface-strong);
+    transform: translate(-50%, -58%) skewX(-12deg);
+  }
+
+  .cv-stat__mark::after {
+    transform: translate(-50%, -42%) translate(3px, 0) skewX(-12deg);
+  }
+
+  .cv-stat__figure {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .cv-stat__digit {
+    inline-size: 16px;
+    block-size: 30px;
+    border-radius: var(--radius-sm);
+    background: var(--color-mint-dark);
+  }
+
+  .cv-stat__digit:nth-child(2) {
+    inline-size: 26px;
+    block-size: 30px;
+  }
+
+  .cv-stat__digit:nth-child(3) {
+    inline-size: 12px;
+  }
+
+  .cv-stat__track {
+    display: block;
+    block-size: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint-soft);
+  }
+
+  .cv-stat__fill {
+    display: block;
+    inline-size: 58%;
+    block-size: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+  }
+
+  /* График: сетка из волосяных линий и столбики разной высоты */
+  .cv--chart {
+    align-content: end;
+    gap: var(--space-2);
+  }
+
+  .cv-chart__grid {
+    position: absolute;
+    inset: 0 0 26%;
+    background: repeating-linear-gradient(
+      to top,
+      var(--card-mock-line) 0 1px,
+      transparent 1px 26%
+    );
+  }
+
+  .cv-chart__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    block-size: 92px;
+  }
+
+  .cv-chart__bar {
+    flex: 1;
+    min-inline-size: 0;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, var(--color-mint) 0%, var(--color-mint-line) 100%);
+  }
+
+  .cv-chart__bar:nth-child(1) {
+    block-size: 32%;
+  }
+
+  .cv-chart__bar:nth-child(2) {
+    block-size: 48%;
+  }
+
+  .cv-chart__bar:nth-child(3) {
+    block-size: 40%;
+  }
+
+  .cv-chart__bar:nth-child(4) {
+    block-size: 64%;
+  }
+
+  .cv-chart__bar:nth-child(5) {
+    block-size: 54%;
+  }
+
+  .cv-chart__bar:nth-child(6) {
+    block-size: 82%;
+  }
+
+  .cv-chart__bar:nth-child(7) {
+    block-size: 96%;
+  }
+
+  /* Кластер аватаров вокруг логотипа и плашка-уведомление снизу */
+  .cv--avatars {
+    position: relative;
+    min-block-size: 150px;
+  }
+
+  .cv-avatars__ring {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 60%;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-mint-line);
+    border-radius: var(--radius-pill);
+    transform: translate(-50%, -50%);
+  }
+
+  .cv-avatars__ring--inner {
+    inline-size: 38%;
+  }
+
+  .cv-avatars__logo {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+    transform: translate(-50%, -50%);
+  }
+
+  .cv-avatars__mark {
+    inline-size: 22px;
+    block-size: 22px;
+    border: 2px solid var(--card-mock-surface-strong);
+    border-radius: var(--radius-pill);
+  }
+
+  .cv-avatars__face {
+    position: absolute;
+    inline-size: 32px;
+    block-size: 32px;
+    border: 2px solid var(--card-mock-surface-strong);
+    border-radius: var(--radius-pill);
+    background:
+      radial-gradient(circle at 50% 34%, var(--card-mock-surface-strong) 0 22%, transparent 23%),
+      linear-gradient(145deg, var(--color-accent-soft), var(--color-mint-line));
+  }
+
+  .cv-avatars__face--1 {
+    inset-block-start: 2%;
+    inset-inline-start: 34%;
+  }
+
+  .cv-avatars__face--2 {
+    inset-block-start: 30%;
+    inset-inline-start: 6%;
+  }
+
+  .cv-avatars__face--3 {
+    inset-block-start: 28%;
+    inset-inline-end: 4%;
+  }
+
+  .cv-avatars__face--4 {
+    inset-block-start: 8%;
+    inset-inline-end: 20%;
+  }
+
+  .cv-avatars__note {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--card-mock-surface-strong);
+    box-shadow: var(--card-mock-shadow);
+  }
+
+  .cv-avatars__note-face {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(145deg, var(--color-accent-soft), var(--color-mint));
+  }
+
+  .cv-avatars__note .cv-bar {
+    inline-size: 62%;
+  }
+
+  /* Тёмное окно браузера с таблицей */
+  .cv--window {
+    align-content: stretch;
+  }
+
+  .cv-window {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-dark);
+    box-shadow: var(--card-mock-shadow);
+  }
+
+  .cv-window__chrome {
+    display: flex;
+    gap: 5px;
+  }
+
+  .cv-window__dot {
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-on-accent) 34%, transparent);
+  }
+
+  .cv-window__panel {
+    display: grid;
+    gap: 5px;
+  }
+
+  .cv-window__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22px;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 5px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-on-accent) 7%, transparent);
+  }
+
+  .cv-window__row:nth-child(2) {
+    background: color-mix(in srgb, var(--color-mint) 26%, transparent);
+  }
+
+  .cv-window__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+
+  .cv-window__badge {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-mint);
+  }
+
+  .cv-window__name .cv-bar {
+    inline-size: 64%;
+  }
+
+  .cv-window__ring {
+    inline-size: 20px;
+    block-size: 20px;
+    border: 2px solid color-mix(in srgb, var(--color-on-accent) 40%, transparent);
+    border-radius: var(--radius-pill);
+  }
+
+  .cv-window__row:nth-child(2) .cv-window__ring {
+    border-color: var(--color-mint);
+  }
+
+  /*
+   * Одиночный знак: «прицел» с кольцами, пунктирный маршрут с точкой и
+   * плашка-строка снизу. Панель заполнена по всей высоте: знак в правом
+   * верхнем углу, линия идёт к нему слева, подпись держит низ.
+   */
+  .cv--glyph {
+    position: relative;
+  }
+
+  .cv-glyph__line {
+    position: absolute;
+    inset-block-start: 44%;
+    inset-inline: 2% 54%;
+    border-block-start: 2px dashed var(--color-mint-line);
+  }
+
+  .cv-glyph__point {
+    position: absolute;
+    inset-block-start: calc(44% - 6px);
+    inset-inline-start: 2%;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+    box-shadow: 0 0 0 5px var(--color-mint-soft);
+  }
+
+  .cv-glyph__chip {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: 4%;
+    inline-size: 54px;
+    block-size: 16px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint-line);
+  }
+
+  /* Прицел: внешнее кольцо, пунктирное внутреннее и мятное ядро */
+  .cv-glyph__target {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 2%;
+    display: grid;
+    place-items: center;
+    inline-size: 108px;
+    block-size: 108px;
+    border: 1px solid var(--color-mint-line);
+    border-radius: var(--radius-pill);
+    background: radial-gradient(
+      circle at 50% 46%,
+      var(--card-mock-surface-strong) 0 56%,
+      transparent 57%
+    );
+    box-shadow: var(--card-mock-shadow);
+  }
+
+  .cv-glyph__target::before {
+    content: '';
+    position: absolute;
+    inline-size: 78px;
+    block-size: 78px;
+    border: 1px dashed color-mix(in srgb, var(--color-mint) 45%, transparent);
+    border-radius: var(--radius-pill);
+  }
+
+  .cv-glyph__dot {
+    position: relative;
+    inline-size: 42px;
+    block-size: 42px;
+    border-radius: var(--radius-pill);
+    background: var(--color-mint);
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--color-mint-dark) 70%, transparent);
+  }
+
+  .cv-glyph__dot::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 12px;
+    block-size: 12px;
+    border: 2px solid var(--card-mock-surface-strong);
+    border-radius: var(--radius-pill);
+    transform: translate(-50%, -50%);
+  }
+
+  .cv-glyph__note {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--card-mock-surface-strong);
+    box-shadow: var(--card-mock-shadow);
+  }
+
+  .cv-glyph__note-mark {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(145deg, var(--color-mint-line), var(--color-mint));
+  }
+
+  .cv-glyph__note .cv-bar {
+    inline-size: 66%;
+  }
+
+  .card-visual--dark .cv-glyph__target {
+    border-color: color-mix(in srgb, var(--color-on-accent) 30%, transparent);
+  }
+
+  .card-visual--dark .cv-glyph__line {
+    border-block-start-color: color-mix(in srgb, var(--color-on-accent) 30%, transparent);
+  }
+</style>

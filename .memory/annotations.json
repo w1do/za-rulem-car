@@ -1,5 +1,13 @@
 [
   {
+    "relativePath": "Makefile",
+    "summary": "Цели backend (uv) и сайта: site-dev/check, site-build, site-restart (kill по SITE_PORT, setsid nohup, лог site/.server.log), site-redeploy; SITE_PORT по умолчанию 4390.",
+    "role": "config",
+    "contentHash": "25d6f90207bd3c9567c22b7c653a55570702966756cd67488c70545959a96fa9",
+    "author": "agent",
+    "updatedAt": "2026-12-09T21:45:37.256Z"
+  },
+  {
     "relativePath": "backend/app/common/errors.py",
     "summary": "Единый конверт ошибок: DomainError с кодами unauthorized/forbidden/subscription_required/not_found/conflict/validation_failed/rate_limited и HTTP-статусами 401/403/402/404/409/422/429.",
     "role": "module",
@@ -24,12 +32,76 @@
     "updatedAt": "2026-12-07T03:51:13.339Z"
   },
   {
+    "relativePath": "docs/design.md",
+    "summary": "Дизайн-система сайта: токены (радиусы 8–10 px, многослойные тени, бордеры, паттерны, полосы), базовый набор UI, правила карточек, FAQ на faq-items, SEO-блоки, ассеты, витрина /dev/primitives.",
+    "role": "doc",
+    "contentHash": "d9bfb08bece8866980729420ab881f57bf49d3b11e3f517e89f7a7c838d52b94",
+    "author": "agent",
+    "updatedAt": "2026-12-09T23:43:22.138Z"
+  },
+  {
+    "relativePath": "docs/runbook.md",
+    "summary": "Runbook: запуск Docker/локально, сайт Astro (§3, включая сборку и перезапуск через make), миграции, env, заявки, sitemap, коды и логи.",
+    "role": "doc",
+    "contentHash": "74cf7214bc7d33215f959d9833769115a00499b327437f584cbb81c82fc7d502",
+    "author": "agent",
+    "updatedAt": "2026-12-09T21:45:37.268Z"
+  },
+  {
     "relativePath": "frontend/src/shared/api/client.ts",
     "summary": "Fetch-клиент фронта: Bearer из памяти и cookie, разбор конверта ошибок в ApiError с кодом/статусом, типы контракта в shared/api/types.",
     "role": "module",
     "contentHash": "27d5ea48a52f67e14af8ca1a87da1addd79aa5a9b8046f03847dfe0052979891",
     "author": "agent",
     "updatedAt": "2026-12-07T03:51:13.349Z"
+  },
+  {
+    "relativePath": "site/src/components/api/RequestForm.tsx",
+    "summary": "React-остров формы заявки: валидация полей, идемпотентный ключ, отправка на /api/leads и показ ошибок по полям из details ответа.",
+    "role": "module",
+    "contentHash": "105ba7a5d4e92075110e97457929f17f8973c2852114d78c106c3ed30b173a1d",
+    "author": "agent",
+    "updatedAt": "2026-12-09T14:24:41.028Z"
+  },
+  {
+    "relativePath": "site/src/components/home/MapSection.astro",
+    "summary": "Секция карты главной: Leaflet-остров, 5 крупнейших городов, поиск по JSON-индексу без React, ссылка на /goroda, деградация без JS.",
+    "role": "module",
+    "contentHash": "6c412764bcaff273aff9ecec91d93ed86fe423da2e8f3acf1b1183bf458eca28",
+    "author": "agent",
+    "updatedAt": "2026-12-09T15:57:05.371Z"
+  },
+  {
+    "relativePath": "site/src/components/layout/MegaMenu.astro",
+    "summary": "Мега-меню: hover-панель с мостиком и закрытием ~180 мс, кнопка aria-expanded, Tab/Enter/Space/Escape, клик вне; на ≤1180 px скрыто, там работает MobileMenu.",
+    "role": "module",
+    "contentHash": "580ca28a637ab9180d17b2cb71ed082572b0a32d3827f3e866c4ceba27becf70",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:40.861Z"
+  },
+  {
+    "relativePath": "site/src/components/pages/BlogCard.astro",
+    "summary": "Карточка поста: обложка 16:9 с width/height, lazy и async, alt, бейдж рубрики, плейсхолдер при пустом cover; используется листингом и главной.",
+    "role": "module",
+    "contentHash": "6418b86ea273149ed8595e1702c85724363334538d8691b9161a5fcd7dfa79f6",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:51.108Z"
+  },
+  {
+    "relativePath": "site/src/components/pages/Prose.astro",
+    "summary": "Тело текста: пропс width text|post (74ch у страниц, 880/1180 у статьи), цитата-карточка, мятные маркеры, mark, figure/figcaption, code, table.",
+    "role": "module",
+    "contentHash": "3b7e3201d2ed3cb19313fb7e7167d7aa7c7a4edb6b8decf52492806d602af26c",
+    "author": "agent",
+    "updatedAt": "2026-12-09T17:07:35.640Z"
+  },
+  {
+    "relativePath": "site/src/components/ui/CardVisual.astro",
+    "summary": "Градиентная панель-«мокап» карточки: 6 вариантов (rows/stat/chart/avatars/window/glyph) × 3 тона, CSS/SVG без растра, целиком aria-hidden.",
+    "role": "module",
+    "contentHash": "b513704067d154ab14fe67256f3678e92f6448aa4fcd9ca861474835dd3a93ab",
+    "author": "agent",
+    "updatedAt": "2026-12-09T17:07:35.616Z"
   },
   {
     "relativePath": "site/src/components/ui/MediaImage.astro",
@@ -56,6 +128,22 @@
     "updatedAt": "2026-12-09T06:05:39.422Z"
   },
   {
+    "relativePath": "site/src/lib/blog.ts",
+    "summary": "Адрес поста /blog/{category}/{slug} из primary_category_id с фолбэком categories[] и /blog/{slug}; trassy → /blog/trassy/{road}; cover и рубрика для карточек.",
+    "role": "module",
+    "contentHash": "a9aed7dee058b8489b2435558d6b0cf25ac500baf0171180c39667c14bdef122",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:40.876Z"
+  },
+  {
+    "relativePath": "site/src/lib/catalog.ts",
+    "summary": "Городской хаб услуг: cityServiceList берёт связи service-city города, а без них — общий справочник services со ссылками /{city}/services/{group}/{service} и флагом fallback.",
+    "role": "module",
+    "contentHash": "29e2c70d4fabafaf8e7b18cb87cdc1236180ce940973e8d2f31cbb7e73536bcf",
+    "author": "agent",
+    "updatedAt": "2026-12-09T15:19:36.542Z"
+  },
+  {
     "relativePath": "site/src/lib/cities-static.ts",
     "summary": "17 городов, которых нет в CMS (16 Крыма + Щёлкино): записи в форме City и mergeStaticCities — CMS главнее, дубль по публичному slug отбрасывается.",
     "role": "module",
@@ -70,6 +158,30 @@
     "contentHash": "8334bcc1c92f83268deeffb218c90d98c266619dc1c2d09d0acf8eb6b20f2896",
     "author": "agent",
     "updatedAt": "2026-12-08T16:52:29.399Z"
+  },
+  {
+    "relativePath": "site/src/lib/city-context.ts",
+    "summary": "Город запроса: cookie zr_city (HttpOnly, Path=/, Max-Age год, SameSite=Lax), resolveCity по индексу слагов и cookie на нейтральных страницах, неизвестный слаг — null.",
+    "role": "module",
+    "contentHash": "92e3c418fd06e66b11904ac1b4387f0c46e123aa25621c3ec8ad1eaa57262fa8",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:40.818Z"
+  },
+  {
+    "relativePath": "site/src/lib/city-search.ts",
+    "summary": "Поиск городов для карты главной: нормализация запроса, совпадения по городу/области, лимит 24, состояние списка и склонение «N городов».",
+    "role": "module",
+    "contentHash": "ee91bdcd3690c4f0f8b9bccb1287ef5f12820ca594d0ca17a55e98fb2f4545e1",
+    "author": "agent",
+    "updatedAt": "2026-12-09T15:57:05.358Z"
+  },
+  {
+    "relativePath": "site/src/lib/home-map.ts",
+    "summary": "Данные карты главной: города с населением, сортировка по населению и названию, топ-5, метки с координатами; склонение «город» берёт из city-search.",
+    "role": "module",
+    "contentHash": "67d57166f1892ddb8128fed9e75f29135652736cdfda9a70de0e0ba50dc1fc5b",
+    "author": "agent",
+    "updatedAt": "2026-12-09T15:52:02.812Z"
   },
   {
     "relativePath": "site/src/lib/home.ts",
@@ -88,12 +200,44 @@
     "updatedAt": "2026-12-09T06:05:39.388Z"
   },
   {
+    "relativePath": "site/src/lib/integrity.ts",
+    "summary": "Целостность контента для check:cms: битые text-slug связи, голые внутренние пути через internal-paths, коллизии слагов трасс, форматтеры отчёта.",
+    "role": "module",
+    "contentHash": "54a6cf83c7621b2473c8f15a22bec597d6b2cd7508cb8feb8c0d19a29ea6e910",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:51.099Z"
+  },
+  {
+    "relativePath": "site/src/lib/internal-paths.ts",
+    "summary": "Единый детектор голых внутренних путей в текстах CMS — общий для check:cms (integrity) и страховочного правила markdown-it.",
+    "role": "module",
+    "contentHash": "87bc5ef415c123c78f98367f7e6db3799d24c640fae800deb855d1d7021f7a66",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:51.085Z"
+  },
+  {
     "relativePath": "site/src/lib/media/assets.ts",
     "summary": "Реестр картинок сайта: пути /media, alt и размеры; serviceIcon(slug, group) выбирает иконку услуги.",
     "role": "module",
     "contentHash": "08d31476fae14c2418c57260ef2f274e957f6118a86ef693d0cf0e4f5b85ddb3",
     "author": "agent",
     "updatedAt": "2026-12-08T18:18:14.284Z"
+  },
+  {
+    "relativePath": "site/src/lib/navigation.ts",
+    "summary": "Сборка мега-меню: buildMegaMenu(content, citySlug) — услуги, цены, очереди в текущем городе; нейтральные /goroda, /ceny-na-benzin, /queue.",
+    "role": "module",
+    "contentHash": "c3d88b797e442c48778773a0cdf84ddcb64ca77dfeb20250ec3f63ab4637912f",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:40.844Z"
+  },
+  {
+    "relativePath": "site/src/lib/reading-time.ts",
+    "summary": "Время чтения: wordCount/readingTime/formatReadingTime, 180 слов/мин, ceil, минимум 1, код и html не считаются, кириллица Unicode-aware.",
+    "role": "module",
+    "contentHash": "4425cdab237570c170336af53e696b7fcca6f9c26cda218e80f267fa08a3f058",
+    "author": "agent",
+    "updatedAt": "2026-12-09T17:07:35.626Z"
   },
   {
     "relativePath": "site/src/lib/redirects.ts",
@@ -104,19 +248,59 @@
     "updatedAt": "2026-12-08T19:22:47.767Z"
   },
   {
-    "relativePath": "site/src/lib/sitemap.ts",
-    "summary": "Адреса карты сайта из CMS и хабов; chatEnabled=false убирает /chat и городские чаты — они в noindex.",
+    "relativePath": "site/src/lib/routes.ts",
+    "summary": "Реестр адресов: blogCategory, blogCategoryPost, blogPost (запрет trassy) и blogRoad; RouteError на недопустимые сегменты.",
     "role": "module",
-    "contentHash": "8b9a50925a3da9e58bbb34335048f3e60b77b8011f736007b7ba0cc2f64d690f",
+    "contentHash": "df80a89d025c702a6567574748bb06f8b95c8e9a75ee71d5593559c4d66da7d9",
     "author": "agent",
-    "updatedAt": "2026-12-08T19:22:53.400Z"
+    "updatedAt": "2026-12-09T13:34:40.889Z"
+  },
+  {
+    "relativePath": "site/src/lib/seo.ts",
+    "summary": "canonicalPath: canonical из seo.canonical CMS, нормализованный в путь сайта, иначе маршрут; расхождение с маршрутом штатное, [seo] в лог не пишется. Плюс absoluteUrl, canonicalLinkUrl, JSON-LD.",
+    "role": "module",
+    "contentHash": "2015e6940b426192b64bd2d83755d1d2a3a3fec935b714bd2534a92f28ef0ec2",
+    "author": "agent",
+    "updatedAt": "2026-12-09T16:11:20.667Z"
+  },
+  {
+    "relativePath": "site/src/lib/sitemap.ts",
+    "summary": "collectSitemapEntries: адрес не входит в карту, если его canonical ведёт на другую страницу — городские ceny-na-benzin склеены с /toplivnye-karty/{brand}. Итог 1268 адресов.",
+    "role": "module",
+    "contentHash": "00811e294f46b0141ac836e1d8c826f5fdd7e6d81967ad031a7b7df3cc59347e",
+    "author": "agent",
+    "updatedAt": "2026-12-09T16:11:20.679Z"
+  },
+  {
+    "relativePath": "site/src/middleware.ts",
+    "summary": "Middleware: canonicalRedirect одним 301, город из первого сегмента URL или cookie → locals.city, Set-Cookie только при смене города, /api пропускается, gzip HTML.",
+    "role": "entry",
+    "contentHash": "290e4872d64336b9234307bc6bb8112d8c833e36aa9b2c4e2fdf6ae3584955f0",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:40.832Z"
   },
   {
     "relativePath": "site/src/pages/api/leads.ts",
-    "summary": "Приём заявок сайта: валидация, honeypot, прокси в публичный POST /api/v1/leads платформы w1do с X-Api-Key; 503 без ключа.",
-    "role": "module",
-    "contentHash": "b9d82ea4309c82c4cda7c278fa96d76aff13e08835f0e48c9762520bc7eafa10",
+    "summary": "Серверный POST /api/leads: проксирует заявку в модуль leads w1do (POST /api/v1/leads, X-Api-Key), разбирает 422 в details по полям и пробрасывает Retry-After при 429.",
+    "role": "entry",
+    "contentHash": "b761e60bf989db8bbcc47f9a3cee75112ca9976c309a4757de011f214906ea69",
     "author": "agent",
-    "updatedAt": "2026-12-08T19:22:47.780Z"
+    "updatedAt": "2026-12-09T14:24:41.017Z"
+  },
+  {
+    "relativePath": "site/src/pages/blog/[category]/[slug].astro",
+    "summary": "Страница поста /blog/{category}/{slug}: 404 на чужую рубрику, обложка и og:image, JSON-LD BlogPosting, trassy уходит на страницы трасс.",
+    "role": "entry",
+    "contentHash": "84f7763bc3894125f26be7933e6849642411419fc1952a86ef6fa6d2d6863d26",
+    "author": "agent",
+    "updatedAt": "2026-12-09T13:34:51.117Z"
+  },
+  {
+    "relativePath": "site/src/pages/request.astro",
+    "summary": "Страница /request: статичная вёрстка заявки, больше не зависит от API_BASE_URL каталога — форма работает через серверный /api/leads платформы w1do.",
+    "role": "entry",
+    "contentHash": "58afeacc463e6159727e57c589265a06794416a81b525b0e9b3ace54e56739d5",
+    "author": "agent",
+    "updatedAt": "2026-12-09T14:24:41.036Z"
   }
 ]

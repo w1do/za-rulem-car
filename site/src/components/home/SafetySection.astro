@@ -2,12 +2,10 @@
 import Section from '@/components/ui/Section.astro';
 import DecorBackground from '@/components/ui/DecorBackground.astro';
 import Icon from '@/components/ui/Icon.astro';
-import MonoLabel from '@/components/ui/MonoLabel.astro';
-import RulerDivider from '@/components/ui/RulerDivider.astro';
+import SectionTitle from '@/components/ui/SectionTitle.astro';
 import { readText } from '@/lib/cms/values';
 import { markdownBullets } from '@/lib/home';
 import { routes } from '@/lib/routes';
-import { splitSectionHeading } from '@/lib/section-heading';
 import type { HomeSectionProps } from './props';
 
 export type Props = HomeSectionProps;
@@ -15,10 +13,6 @@ export type Props = HomeSectionProps;
 const { section } = Astro.props;
 const title = readText(section.title);
 const subtitle = readText(section.values.subtitle);
-const [first = '', ...rest] = splitSectionHeading(title, { maxLines: 2, balance: 'words' });
-const lead = rest.length > 0 ? first : '';
-const tail = rest.length > 0 ? rest.join(' ') : first;
-const gap = lead === '' ? '' : ' ';
 const items = markdownBullets(readText(section.values.body));
 ---
 
@@ -28,23 +22,11 @@ const items = markdownBullets(readText(section.values.body));
       <div class="safety-block">
         <DecorBackground variant="grid" />
         <div class="safety-block__body">
-          <RulerDivider />
-          <header class="safety-block__head">
-            <MonoLabel>Безопасность</MonoLabel>
-            {title !== null ? (
-              <h2 class="safety-block__title">
-                {lead !== '' ? <span class="safety-block__title-lead">{lead}</span> : null}{gap}
-                <span class="safety-block__title-tail">{tail}</span>
-              </h2>
-            ) : null}
-            {subtitle !== null ? <p class="safety-block__subtitle">{subtitle}</p> : null}
-          </header>
+          <SectionTitle prefix="safety-block" eyebrow="Безопасность" title={title} subtitle={subtitle} />
           <ol class="safety">
             {items.map((item) => (
               <li class="safety__item">
-                <span class="safety__icon" aria-hidden="true">
-                  <Icon name="shield" size={18} />
-                </span>
+                <Icon name="shield" size={18} plate />
                 <span class="safety__text">
                   {item.title !== null ? <strong>{item.title}</strong> : null}
                   {item.text !== '' ? <span>{item.text}</span> : null}
@@ -84,32 +66,6 @@ const items = markdownBullets(readText(section.values.body));
     gap: var(--space-5);
   }
 
-  .safety-block__head {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 60rem;
-  }
-
-  .safety-block__title {
-    font-size: var(--font-size-h2);
-  }
-
-  .safety-block__title-lead {
-    display: block;
-    color: var(--color-muted);
-  }
-
-  .safety-block__title-tail {
-    display: block;
-    color: var(--color-text);
-  }
-
-  .safety-block__subtitle {
-    max-inline-size: 62ch;
-    color: var(--color-text-soft);
-    font-size: var(--font-size-lead);
-  }
-
   .safety {
     display: grid;
     gap: var(--space-3);
@@ -125,18 +81,6 @@ const items = markdownBullets(readText(section.values.body));
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-  }
-
-  /* Иконка в круглой подложке --color-icon-bg, как в карточках референса */
-  .safety__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: var(--radius-pill);
-    background: var(--color-icon-bg);
-    color: var(--color-text);
   }
 
   .safety__text {

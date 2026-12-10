@@ -17,6 +17,7 @@ const items: LinkItem[] = data.faq.map((entry) => ({
   href: routes.voprosyEntry(entry.slug),
   label: readText(entry.values.question) ?? entry.title,
   note: readText(entry.values.answer_short),
+  icon: 'question',
 }));
 const breadcrumbs: BreadcrumbItem[] = [
   { name: 'Главная', path: routes.home() },

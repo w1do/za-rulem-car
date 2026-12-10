@@ -127,6 +127,24 @@ export interface Page {
   readonly seo: SeoFields | null;
 }
 
+/**
+ * Запись коллекции `faq-items`: вопрос, ответ и привязки к страницам и городам.
+ * `pages` и `cities` — списки slug-ов через запятую; пустой список делает
+ * запись общей и добирает её в любой набор.
+ */
+export interface FaqItemValues {
+  readonly question?: string | null;
+  readonly answer?: string | null;
+  /** Короткий ответ для превью и разметки; без него карточка показывает `answer`. */
+  readonly short_answer?: string | null;
+  readonly category?: string | null;
+  readonly sort?: number | null;
+  readonly source_url?: string | null;
+  readonly pages?: string | null;
+  readonly cities?: string | null;
+  readonly is_published?: boolean | null;
+}
+
 /** Ответ `GET /api/v1/content/resolve?path=`: тип записи и сама запись. */
 export interface ResolvedPath {
   readonly type: string;

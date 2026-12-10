@@ -1,36 +1,38 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import reactSsr from '@astrojs/react/server.js';
 import RoadHelpSection from '../src/components/home/RoadHelpSection.astro';
 import ServiceHeading from '../src/components/home/ServiceHeading.astro';
 import ServicesSection from '../src/components/home/ServicesSection.astro';
 import { emptySiteContent } from '../src/lib/cms/content';
 import type { SiteContent } from '../src/lib/cms/content';
-import type { HomeSectionEntry, HomeSectionKind } from '../src/lib/cms/collections';
+import type { HomeSectionEntry, HomeSectionKind, ServiceEntry } from '../src/lib/cms/collections';
 import { DEFAULT_CITY_SLUG } from '../src/lib/cities';
+import { formatRublesPrefix } from '../src/lib/format';
 import { routes } from '../src/lib/routes';
 import { makeCity, makeEntry } from './fixtures/cms';
 
 /**
  * Группа 5 «Интро и услуги»: двухтонный заголовок, фото в маске, «стеклянная»
- * таблетка, ряд из трёх, карточки услуг с тегом и крупным индексом. Тест держит
- * то, что видно на скриншоте и что нельзя проверить глазами: заголовок — один
- * `h2` и текст в нём ровно из CMS, декор скрыт от читалки, лента сохраняет две
- * строки с движением в разные стороны, а пустые данные не рисуют блок.
+ * таблетка, ряд из трёх, статичная сетка карточек услуг. Тест держит то, что
+ * нельзя проверить глазами: заголовок — один `h2` и текст в нём ровно из CMS,
+ * декор скрыт от читалки, сетка идёт в порядке `items` секции, ветка услуги
+ * остаётся тегом карточки, а бегущих лент в проекте больше нет.
  */
 type SectionComponent = Parameters<AstroContainer['renderToString']>[0];
 
 const COMPONENTS_DIR = fileURLToPath(new URL('../src/components/home/', import.meta.url));
+const SERVICES_DIR = fileURLToPath(new URL('../src/components/services/', import.meta.url));
 
 const SECTION_FILES = [
   'RoadHelpSection.astro',
   'ServicesSection.astro',
   'ServiceHeading.astro',
-  'ServicesCarousels.css',
-  'ServicesCarousels.tsx',
 ] as const;
+
+/** Общие с хабом услуг файлы карточки и сетки: свои стили и без анимаций. */
+const SHARED_FILES = ['ServiceCard.astro', 'ServiceGrid.astro'] as const;
 
 function sectionEntry(
   slug: string,
@@ -58,7 +60,12 @@ function servicesContent(): SiteContent {
       makeEntry(
         'services',
         'prikurit-avto',
-        { name: 'Прикурить авто', short_name: 'Прикурить', parent_slug: 'tehpomosch', description: 'Запуск от внешнего источника' },
+        {
+          name: 'Прикурить авто',
+          short_name: 'Прикурить',
+          parent_slug: 'tehpomosch',
+          description: 'Запуск от внешнего источника',
+        },
         'Прикурить авто',
       ),
       makeEntry(
@@ -76,7 +83,7 @@ function servicesContent(): SiteContent {
       makeEntry(
         'services',
         'podvoz-benzina',
-        { name: 'Подвоз бензина', short_name: 'Бензин', parent_slug: 'toplivo' },
+        { name: 'Подвоз бензина', short_name: 'Бензин', parent_slug: 'toplivo', price_from: 120_000 },
         'Подвоз бензина',
       ),
     ],
@@ -85,12 +92,31 @@ function servicesContent(): SiteContent {
   });
 }
 
-async function render(
-  Component: SectionComponent,
-  props: Record<string, unknown>,
-): Promise<string> {
-  // Секция услуг тянет React-остров ленты: контейнеру нужен SSR-рендерер react.
-  const container = await AstroContainer.create({ renderers: [{ name: '@astrojs/react', ssr: reactSsr }] });
+/** Длинная ветка услуг: сетка не должна тянуться бесконечной «простынёй». */
+function manyServicesContent(count: number): SiteContent {
+  const services: ServiceEntry[] = [
+    makeEntry(
+      'services',
+      'tehpomosch',
+      { name: 'Техпомощь на дороге', short_name: 'Техпомощь', parent_slug: null },
+      'Техпомощь на дороге',
+    ),
+  ];
+  for (let index = 1; index <= count; index += 1) {
+    services.push(
+      makeEntry(
+        'services',
+        `usluga-${index}`,
+        { name: `Услуга ${index}`, short_name: `Услуга ${index}`, parent_slug: 'tehpomosch' },
+        `Услуга ${index}`,
+      ),
+    );
+  }
+  return siteContent({ services });
+}
+
+async function render(Component: SectionComponent, props: Record<string, unknown>): Promise<string> {
+  const container = await AstroContainer.create();
   return container.renderToString(Component, { props });
 }
 
@@ -100,6 +126,14 @@ function textOf(html: string): string {
     .replace(/<[^>]*>/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim();
+}
+
+function sectionSource(file: (typeof SECTION_FILES)[number]): string {
+  return readFileSync(`${COMPONENTS_DIR}${file}`, 'utf8');
+}
+
+function sharedSource(file: (typeof SHARED_FILES)[number]): string {
+  return readFileSync(`${SERVICES_DIR}${file}`, 'utf8');
 }
 
 describe('ServiceHeading', () => {
@@ -217,55 +251,97 @@ describe('секция услуг', () => {
     content: servicesContent(),
   });
 
-  it('две ленты в разные стороны, подписи строк — названия веток из CMS', async () => {
+  it('одна сетка вместо лент: карточки лежат в единственном списке', async () => {
     const html = await render(ServicesSection, sections());
 
-    expect(html).toContain('services-carousel__track--right');
-    expect(html).toContain('services-carousel__track--left');
-    expect(html).toContain('aria-label="Техпомощь на дороге"');
-    expect(html).toContain('aria-label="Доставка топлива"');
+    expect(html).toContain('service-grid');
+    expect(html.match(/<ul[\s>]/gu)?.length).toBe(1);
+    /* В фикстуре три услуги-позиции: две ветки в сетку не попадают */
+    expect(html.match(/class="service-card"/gu)?.length).toBe(3);
+    expect(html).not.toContain('services-carousel');
+    expect(html).not.toContain('role="group"');
   });
 
-  it('карточка: таблетка-тег ветки, заголовок, крупный индекс и стрелка ↗', async () => {
+  it('бегущих лент в проекте больше нет: ни острова, ни его стилей', () => {
+    expect(existsSync(`${COMPONENTS_DIR}ServicesCarousels.tsx`)).toBe(false);
+    expect(existsSync(`${COMPONENTS_DIR}ServicesCarousels.css`)).toBe(false);
+    for (const file of SECTION_FILES) {
+      expect(sectionSource(file), `${file}: без анимации лент`).not.toContain('@keyframes');
+    }
+  });
+
+  it('порядок карточек задаёт `items` секции', async () => {
+    const html = await render(ServicesSection, {
+      section: sectionEntry('services', 'services', 'Услуги: техпомощь и топливо', {
+        items: 'podvoz-benzina, prikurit-avto',
+      }),
+      content: servicesContent(),
+    });
+    const benzine = html.search(/service-card__title[^>]*>Бензин/u);
+    const jumpstart = html.search(/service-card__title[^>]*>Прикурить/u);
+
+    expect(benzine).toBeGreaterThan(-1);
+    expect(jumpstart).toBeGreaterThan(-1);
+    expect(benzine).toBeLessThan(jumpstart);
+    expect(html).not.toContain('Отогрев');
+  });
+
+  it('карточка: иконка, стрелка, пилюля-тег ветки, заголовок и описание', async () => {
     const html = await render(ServicesSection, sections());
 
-    expect(html).toContain('services-carousel__tag');
-    /* Таблетка-тег — короткое название ветки из CMS (`short_name`) */
-    expect(html).toMatch(/services-carousel__tag[^>]*>Техпомощь</u);
-    expect(html).toMatch(/services-carousel__tag[^>]*>Топливо</u);
+    expect(html).toContain('service-card__icon');
+    expect(html).toMatch(/service-card__arrow" aria-hidden="true"/u);
+    /* Тег ветки — короткое название группы из CMS (`short_name`) */
+    expect(html).toMatch(/service-card__tag[^>]*>Техпомощь</u);
+    expect(html).toMatch(/service-card__tag[^>]*>Топливо</u);
     expect(html).toContain('Прикурить');
-    expect(html).toMatch(/services-carousel__index" aria-hidden="true">01</u);
-    expect(html).toMatch(/services-carousel__index" aria-hidden="true">02</u);
-    expect(html).toMatch(/services-carousel__arrow" aria-hidden="true"/u);
+    expect(html).toContain('Запуск от внешнего источника');
+  });
+
+  it('ссылки: страница услуги в городе, иначе ветка услуг города', async () => {
+    const html = await render(ServicesSection, sections());
+
     expect(html).toContain(`href="${routes.serviceInCity('moscow', 'tehpomosch', 'prikurit-avto')}"`);
     /* У «подвоза бензина» страницы услуги в городе нет — ведём на ветку города */
     expect(html).toContain(`href="${routes.cityServicesGroup(DEFAULT_CITY_SLUG, 'toplivo')}"`);
   });
 
-  it('цена выводится только когда она есть в CMS', async () => {
+  it('цена — моно-текстом и только когда она есть в CMS', async () => {
     const html = await render(ServicesSection, sections());
+    const price = formatRublesPrefix(120_000);
 
-    expect(html).not.toContain('services-carousel__price');
+    expect(price).not.toBeNull();
+    expect(html).toContain(price ?? '');
+    expect(html.match(/service-card__price/gu)?.length).toBe(1);
   });
 
-  it('у ленты есть кнопки движения и счётчик, кнопка своего состояния недоступна', async () => {
-    const html = await render(ServicesSection, sections());
+  it('сетка не растягивается: карточек не больше шестнадцати', async () => {
+    const html = await render(ServicesSection, {
+      section: sectionEntry('services', 'services', 'Услуги: техпомощь и топливо'),
+      content: manyServicesContent(20),
+    });
 
-    expect(html).toContain('role="group"');
-    expect(html).toMatch(/aria-label="Запустить движение"[^>]*disabled/u);
-    expect(html).toContain('aria-label="Остановить движение"');
-    expect(html).toMatch(/disabled=""[^>]*aria-label="Остановить движение"|aria-label="Остановить движение"[^>]*>/u);
-    /* В первой строке две услуги: счётчик показывает их число, а не выдуманное */
-    expect(html).toContain('/02');
+    expect(html.match(/class="service-card"/gu)?.length).toBe(16);
+    expect(html).toContain(`href="${routes.cityServices(DEFAULT_CITY_SLUG)}"`);
   });
 
-  it('заголовок двухтонный и один, моно-абзац — из subtitle CMS', async () => {
+  it('заголовок двухтонный и один, лид — из subtitle CMS, надзаголовок — моно-пилюля', async () => {
     const html = await render(ServicesSection, sections());
 
     expect(html).toMatch(/service-heading__head[^>]*>Услуги:/u);
     expect(html).toMatch(/service-heading__tail[^>]*>техпомощь и топливо/u);
     expect(html).toContain('Восемь видов техпомощи и доставка бензина или дизеля');
     expect(html.match(/<h2[\s>]/gu)?.length).toBe(1);
+    expect(html).toContain('mono-label');
+    expect(html).toMatch(/mono-label[^>]*>[\s\S]*?Услуги/u);
+  });
+
+  it('кнопка «Все услуги города» остаётся — таблеткой со стрелкой под сеткой', async () => {
+    const html = await render(ServicesSection, sections());
+
+    expect(html).toContain('Все услуги города');
+    expect(html).toContain('button--arrow');
+    expect(html).toContain(`href="${routes.cityServices(DEFAULT_CITY_SLUG)}"`);
   });
 
   it('без услуг блок в разметку не попадает', async () => {
@@ -275,10 +351,10 @@ describe('секция услуг', () => {
     });
 
     expect(textOf(html)).toBe('');
-    expect(html).not.toContain('services-carousel');
+    expect(html).not.toContain('service-grid');
   });
 
-  it('услуга вне items секции в ленту не попадает', async () => {
+  it('услуга вне items секции в сетку не попадает', async () => {
     const html = await render(ServicesSection, {
       section: sectionEntry('services', 'services', 'Услуги: техпомощь и топливо', { items: 'otogrev-avto' }),
       content: servicesContent(),
@@ -289,19 +365,52 @@ describe('секция услуг', () => {
   });
 });
 
-describe('уменьшение движения и токены', () => {
-  it('prefers-reduced-motion выключает автопрокрутку и кнопки ленты', () => {
-    const css = readFileSync(`${COMPONENTS_DIR}ServicesCarousels.css`, 'utf8');
-    const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+describe('сетка, состояния и токены', () => {
+  it('сетка в четыре колонки с зазором из токена', () => {
+    const source = sharedSource('ServiceGrid.astro');
 
-    expect(block).toContain('animation: none');
-    expect(block).toContain('.services-carousel__controls');
-    expect(block).toContain('overflow-x: auto');
+    expect(source).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
+    expect(source).toMatch(/\.service-grid\s*\{[^}]*gap:\s*var\(--space-4\)/u);
+    expect(source).toMatch(/\.service-grid\s*\{[^}]*list-style:\s*none/u);
+  });
+
+  it('главная берёт общую сетку, а не держит свою копию карточек', () => {
+    const source = sectionSource('ServicesSection.astro');
+
+    expect(source).toContain("from '@/components/services/ServiceGrid.astro'");
+    /* Разметку карточки главная не дублирует: ни `<a class="service-card"`, ни старого списка */
+    expect(source).not.toContain('class="service-card"');
+    expect(source).not.toContain('<ul class="service-grid"');
+  });
+
+  it('наведение и фокус: белая карточка, акцентная рамка, акцентный бейдж стрелки', () => {
+    const source = sharedSource('ServiceCard.astro');
+
+    expect(source).toMatch(
+      /\.service-card:hover,\s*\.service-card:focus-visible\s*\{[^}]*border-color:\s*var\(--color-accent\)/u,
+    );
+    expect(source).toMatch(
+      /\.service-card:hover,\s*\.service-card:focus-visible\s*\{[^}]*background:\s*var\(--color-surface\)/u,
+    );
+    expect(source).toMatch(
+      /\.service-card:hover \.service-card__arrow,\s*\.service-card:focus-visible \.service-card__arrow\s*\{[^}]*background:\s*var\(--color-accent\)/u,
+    );
+  });
+
+  it('карточка держит геометрию референса: радиус, отступы, иконка', () => {
+    const source = sharedSource('ServiceCard.astro');
+
+    expect(source).toMatch(/\.service-card\s*\{[^}]*padding:\s*var\(--card-padding\)/u);
+    expect(source).toMatch(/\.service-card\s*\{[^}]*border-radius:\s*var\(--radius-card-16\)/u);
+    expect(source).toMatch(/\.service-card__icon\s*\{[^}]*inline-size:\s*44px/u);
   });
 
   it('в файлах группы нет литералов цветов, радиусов и шрифтов', () => {
-    for (const file of SECTION_FILES) {
-      const source = readFileSync(`${COMPONENTS_DIR}${file}`, 'utf8');
+    const files: readonly (readonly [string, string])[] = [
+      ...SECTION_FILES.map((file) => [file, sectionSource(file)] as const),
+      ...SHARED_FILES.map((file) => [file, sharedSource(file)] as const),
+    ];
+    for (const [file, source] of files) {
 
       expect(source, `${file}: цвет только из токена`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(source, `${file}: без rgb/rgba литералов`).not.toMatch(/\brgba?\(/u);
@@ -311,7 +420,7 @@ describe('уменьшение движения и токены', () => {
   });
 
   it('приглушённая строка заголовка набрана токеном --color-muted', () => {
-    const source = readFileSync(`${COMPONENTS_DIR}ServiceHeading.astro`, 'utf8');
+    const source = sectionSource('ServiceHeading.astro');
 
     expect(source).toMatch(/\.service-heading__head\s*\{\s*color:\s*var\(--color-muted\)/u);
   });

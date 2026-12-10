@@ -20,7 +20,7 @@ open http://localhost:8000/api/docs
 Если порты заняты, поднимите стек на свободных:
 `POSTGRES_HOST_PORT=55432 API_HOST_PORT=8100 WEB_HOST_PORT=8090 SITE_HOST_PORT=4390 docker compose up -d --build`.
 
-Сервис `site` в compose передаёт `CMS_BASE_URL`/`CMS_API_KEY`, `W1DO_BASE_URL`/`W1DO_API_KEY` (оба имени — адрес и ключ одной платформы), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`, `SITE_MARKDOWN_AUTOLINK`; для каталога и кабинетов добавьте в compose `API_BASE_URL` (см. §3) — без него сайт отдаёт страницы, а каталог и кабинеты показывают «сервис не подключён». Приём заявок с `/request` от `API_BASE_URL` не зависит: форма уходит на `/api/leads`, тот — в платформу w1do (§12).
+Сервис `site` в compose передаёт `CMS_BASE_URL`/`CMS_API_KEY`, `W1DO_BASE_URL`/`W1DO_API_KEY` (оба имени — адрес и ключ одной платформы), `LEGACY_API_ORIGIN`, `SITE_URL`, `SITE_NOINDEX`, `SITE_MARKDOWN_AUTOLINK`, `BOT_URL`; для каталога и кабинетов добавьте в compose `API_BASE_URL` (см. §3) — без него сайт отдаёт страницы, а каталог и кабинеты показывают «сервис не подключён». Приём заявок с `/request` от `API_BASE_URL` не зависит: форма уходит на `/api/leads`, тот — в платформу w1do (§12).
 
 ## 2. Локально без Docker
 
@@ -49,9 +49,11 @@ uv run uvicorn app.main:app --reload --port 8000
 | `API_SESSION_COOKIE` | имя httpOnly-cookie сессии (`zr_session`) |
 | `SITE_URL` | публичный адрес для canonical, OG и sitemap, по умолчанию `https://za-rulem.org` |
 | `SITE_NOINDEX` | `true` — все страницы `noindex,nofollow`, `Disallow` в robots.txt (тестовый хост) |
+| `YANDEX_METRIKA_ID` | номер счётчика Яндекс.Метрики, только цифры (5–12 знаков), например `108393118`; читает `site/src/components/analytics/YandexMetrika.astro` через `getSiteEnv().yandexMetrikaId`, невалидное или пустое значение — на страницах нет ни инлайна `tag.js`, ни пикселя `watch/<ID>`; в compose по умолчанию `108393118` |
 | `SITE_MARKDOWN_AUTOLINK` | `1` — включить на проде страховку рендера: голые внутренние пути в текстах CMS оборачиваются в ссылки; включать только при нуле замечаний `npm run check:cms` |
 | `W1DO_BASE_URL`, `W1DO_API_KEY` | платформа приёма заявок: `POST ${W1DO_BASE_URL}/api/v1/leads`, ключ `X-Api-Key`; пусто — берутся `CMS_BASE_URL`/`CMS_API_KEY` (тот же адрес и ключ платформы), пусты все четыре — `/api/leads` отвечает `503 leads_unavailable` |
 | `LEGACY_API_ORIGIN` | старый `api.za-rulem.org` для чата; пусто — чат-заглушка |
+| `BOT_URL` | только переопределяет адрес телеграм-бота: по умолчанию `@help_zarulem_bot` (`https://t.me/help_zarulem_bot`) задан в коде, `site/src/lib/bot.ts` (`BOT_URL_FALLBACK`). Читается на сервере в `site/src/lib/env.ts` (`readHttpUrl`, только `http:`/`https:`); пусто или мусор — `botHref()` отдаёт значение из кода, ссылки в шапке, меню, hero и футере остаются. Исключение — кнопка CTA: она берёт `botUrl` напрямую и без переменной ведёт на `/request`. Значение задаётся в `site/.env` и в окружении контейнера, в git не коммитится |
 | `HOST`, `PORT` | адрес и порт standalone-сервера; в compose `0.0.0.0:4321` |
 
 Разработка:
@@ -76,6 +78,38 @@ npm run build                   # prebuild пересобирает src/lib/lega
 HOST=127.0.0.1 PORT=4390 npm run preview
 curl -sI http://127.0.0.1:4390/ | head -1
 ```
+
+### Сборка и перезапуск сайта
+
+`npm run build` перезаписывает `site/dist/client/_astro` и меняет хеши в именах файлов, а список ассетов вшит в серверный бандл (`assets` в `site/dist/server/entry.mjs`). Процесс, запущенный до сборки, продолжает считать старые файлы существующими: HTML отдаётся со ссылкой на `BaseLayout.<старый-хеш>.css`, запрос этого файла падает в `500` без `Content-Type` (на диске его уже нет), страница открывается без стилей — системный шрифт и синие ссылки. Поэтому после каждой сборки перезапускайте процесс, а не только собирайте.
+
+Симптом и проверка:
+
+```bash
+curl -s http://127.0.0.1:4390/ | grep -o '/_astro/[^"]*\.css' | head -1   # какие CSS просит HTML
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4390/_astro/BaseLayout.<хеш>.css  # 200 — норма, 500/404 — старый процесс
+```
+
+Сборка и перезапуск одной командой:
+
+```bash
+make site-redeploy                # site-build + site-restart, порт 4390
+make site-build                   # только сборка
+make site-restart                 # только перезапуск на 4390
+make site-restart SITE_PORT=4399  # перезапуск на другом порту
+```
+
+`site-restart` находит PID по порту `SITE_PORT` (`ss -lptn`, по умолчанию 4390), убивает его и ждёт освобождения порта, затем поднимает `node dist/server/entry.mjs` из `site/` через `setsid nohup` с логом `site/.server.log` и опрашивает `GET /robots.txt`. Если сайт не поднялся, цель печатает хвост лога и завершается с ошибкой; без `site/dist/server/entry.mjs` просит сначала `make site-build`.
+
+Окружение цель берёт из `site/.env.runtime` (`set -a; . site/.env.runtime`), файл вне git (`site/.gitignore`):
+
+| Переменная | Назначение |
+| --- | --- |
+| `CMS_BASE_URL`, `CMS_API_KEY` | платформа w1do: контент, SEO и приём заявок |
+| `SITE_URL` | публичный адрес для canonical, OG и sitemap |
+| `HOST`, `PORT` | адрес и порт процесса; `PORT` учитывается, только если `SITE_PORT` не передан явно |
+
+Нет файла — цель печатает предупреждение «окружение не задано» и стартует на значениях, вшитых в сборку: это локальная CMS из `site/.env`, и живой сайт на 4390 теряет боевые данные. Если `CMS_BASE_URL` указывает на `127.0.0.1` или `localhost`, а порт равен боевому `SITE_PUBLIC_PORT` (по умолчанию 4390), цель спрашивает подтверждение (`y`), а без терминала падает с подсказкой: осознанный запуск — `SITE_ALLOW_LOCAL_CMS=1 make site-restart`. На тестовых портах (`SITE_PORT=4399`) локальная CMS даёт только предупреждение.
 
 Проверки сайта: `npm run check` (Astro + TypeScript), `npm run lint`, `npm run test` (500 тестов в 49 файлах), `npm run build`; `npm run check:cms` проверяет text-slug связи CMS, голые внутренние пути в текстах (нужны markdown-ссылки с анкором) и коллизии слагов постов `trassy` с трассами, требует `CMS_BASE_URL` и `CMS_API_KEY`. То же в CI — джоб `check:site` (`.gitlab-ci.yml`), `check:cms` там выполняется только при заданных переменных.
 
