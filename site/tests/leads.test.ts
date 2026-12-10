@@ -120,6 +120,32 @@ describe('эндпоинт /api/leads', () => {
     expect(sent).not.toHaveProperty('secret');
   });
 
+  it('передаёт платформе строковые details, включая имя заявки', async () => {
+    process.env['W1DO_BASE_URL'] = PLATFORM;
+    process.env['W1DO_API_KEY'] = API_KEY;
+    const fetchMock = vi.fn(() => Promise.resolve(created('lead-43')));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await call(
+      request({
+        ...validLead,
+        source: 'home-map',
+        details: { name: 'Ирина', lat: '55.755800', lon: '37.617300', address: 'Москва', city: 'Москва' },
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = JSON.parse(String(init.body)) as { payload: Record<string, unknown> };
+    expect(sent.payload).toMatchObject({
+      name: 'Ирина',
+      lat: '55.755800',
+      lon: '37.617300',
+      address: 'Москва',
+      city: 'Москва',
+    });
+  });
+
   it('берёт номер заявки из ответа платформы `data.id`', async () => {
     process.env['W1DO_BASE_URL'] = PLATFORM;
     process.env['W1DO_API_KEY'] = API_KEY;

@@ -21,7 +21,7 @@ export interface HeroPartner {
 export const HERO_PARTNER_LIMIT = 6;
 
 /** Инициалы названия для монограммы: первые буквы двух слов («Северный ветер» → СВ). */
-function initialsOf(name: string): string {
+export function initialsOf(name: string): string {
   const letters: string[] = [];
   for (const part of name.split(/\s+/).filter((word) => word.length > 0).slice(0, 2)) {
     const letter = part[0];

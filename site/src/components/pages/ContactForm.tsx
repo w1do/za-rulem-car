@@ -137,7 +137,7 @@ export default function ContactForm() {
         <p className="contact-form__success" role="status">
           {courier
             ? 'Анкета отправлена! Мы рассмотрим информацию и свяжемся с вами.'
-            : 'Заявка отправлена! Перезвоню в течение пары минут.'}
+            : 'Заявка принята. Мы свяжемся с вами по указанным контактам.'}
         </p>
       ) : null}
       {status === 'error' ? (

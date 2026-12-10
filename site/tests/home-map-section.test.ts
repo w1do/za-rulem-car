@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import reactSsr from '@astrojs/react/server.js';
@@ -8,9 +10,14 @@ import type { HomeSectionEntry } from '../src/lib/cms/collections';
 import { makeCity, makeEntry } from './fixtures/cms';
 
 /**
- * Разметка списка под картой: до поиска — пять крупнейших городов, остальные
- * уезжают в JSON, поле поиска скрыто, ссылка «Все города» видна всегда.
+ * Секция карты: панель ближайших сервисов и карта в двух колонках на десктопе,
+ * облачко-карточка «городов на карте» из разметки убрано — счётчик живёт в
+ * панели. Под секцией по-прежнему пять крупнейших городов и поиск по остальным.
  */
+
+const EXPLORER_CSS = fileURLToPath(
+  new URL('../src/components/home/HomeMapExplorer.css', import.meta.url),
+);
 
 function mapSection(): HomeSectionEntry {
   return makeEntry('home-sections', 'map', { kind: 'map', sort: 3, is_published: true }, 'Помощь рядом');
@@ -19,6 +26,36 @@ function mapSection(): HomeSectionEntry {
 function content(): SiteContent {
   return {
     ...emptySiteContent(),
+    services: [makeEntry('services', 'prikurit-avto', { name: 'Прикурить авто', parent_slug: 'tehpomosch' })],
+    partners: [
+      makeEntry(
+        'partners',
+        'severny-veter',
+        {
+          name: 'Северный ветер',
+          description: 'Техпомощь на трассе',
+          discount: '−15%',
+          cities: 'moscow, kazan',
+          services: 'prikurit-avto',
+          phone: '+7 978 000-00-00',
+          sort: 1,
+          is_published: true,
+        },
+        'Северный ветер',
+      ),
+      makeEntry(
+        'partners',
+        'evakuator-24',
+        {
+          name: 'Эвакуатор 24',
+          discount: 'Скидка 10%',
+          cities: 'moscow',
+          sort: 2,
+          is_published: true,
+        },
+        'Эвакуатор 24',
+      ),
+    ],
     cities: [
       makeCity('kazan', 'Казань', 1_308_660, { region_name: 'Татарстан', latitude: '55.7963', longitude: '49.1088' }),
       makeCity('moscow', 'Москва', 13_010_112, { region_name: 'Москва', latitude: '55.7558', longitude: '37.6173' }),
@@ -44,6 +81,50 @@ function mapPayload(html: string): readonly { name: string; region: string | nul
   expect(match).not.toBeNull();
   return JSON.parse(match?.[1] ?? '[]') as readonly { name: string; region: string | null; href: string }[];
 }
+
+describe('панель и карта секции', () => {
+  it('сервер отдаёт панель с карточками сервисов сразу', async () => {
+    const html = await renderSection();
+
+    expect(html).toContain('map-explorer');
+    expect(html).toContain('map-explorer__panel');
+    expect(html).toContain('Поиск сервиса');
+    expect(html).toContain('Северный ветер');
+    expect(html).toContain('Эвакуатор 24');
+  });
+
+  it('счётчик городов стоит в панели, облачка поверх карты нет', async () => {
+    const html = await renderSection();
+
+    expect(html).toContain('Городов на карте');
+    expect(html).toMatch(/class="map-panel__stats-value">6</u);
+    expect(html).not.toContain('map__float');
+    expect(html).not.toContain('map__card-value');
+  });
+
+  it('карточки идут сеткой по две в ряд, карточка держит скидку и кнопки', async () => {
+    const html = await renderSection();
+    const css = readFileSync(EXPLORER_CSS, 'utf8');
+
+    expect(html).toContain('map-panel__grid');
+    expect(html.match(/class="map-card"/gu) ?? []).toHaveLength(2);
+    expect(html).toContain('−15%');
+    expect(html).toContain('Скидка 10%');
+    expect(html).toContain('Оставить заявку');
+    expect(html).toContain('Обратиться в сервис');
+    expect(html).toContain('Прикурить авто');
+    expect(html).toContain('tel:+79780000000');
+    expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+  });
+
+  it('без темы карты карта не грузится на сервере — только плейсхолдер', async () => {
+    const html = await renderSection();
+
+    expect(html).toContain('home-map-frame__placeholder');
+    expect(html).toContain('home-map-frame__pill">Карта городов · <!-- -->6');
+    expect(html).not.toContain('leaflet-container');
+  });
+});
 
 describe('список городов под картой', () => {
   it('без поиска рисует только пять крупнейших городов', async () => {

@@ -44,8 +44,19 @@ export function leadErrorMessage(error: unknown): string {
   return error instanceof LeadSubmitError ? LEAD_ERROR_MESSAGES[error.kind] : LEAD_ERROR_MESSAGES.unavailable;
 }
 
-/** Отправка заявки на серверный эндпоинт сайта, который передаёт её в приём заявок w1do. */
-export async function submitLead(request: LeadRequest, signal?: AbortSignal): Promise<void> {
+/** Номер созданной заявки из ответа сайта `{ok: true, id}`; платформа его не вернула — `null`. */
+function createdLeadId(body: unknown): string | null {
+  if (!isRecord(body)) return null;
+  const id = body['id'];
+  return typeof id === 'string' && id !== '' ? id : null;
+}
+
+/**
+ * Отправка заявки на серверный эндпоинт сайта, который передаёт её в приём заявок
+ * w1do. Возвращает номер заявки, если сервис его отдал: форма показывает его
+ * в подтверждении.
+ */
+export async function submitLead(request: LeadRequest, signal?: AbortSignal): Promise<string | null> {
   let response: Response;
   try {
     response = await fetch('/api/leads', {
@@ -69,7 +80,13 @@ export async function submitLead(request: LeadRequest, signal?: AbortSignal): Pr
     throw new LeadSubmitError('unavailable');
   }
 
-  if (response.ok) return;
+  if (response.ok) {
+    try {
+      return createdLeadId((await response.json()) as unknown);
+    } catch {
+      return null;
+    }
+  }
   if (response.status === 400 || response.status === 422) {
     throw new LeadSubmitError('validation', await leadFieldErrors(response));
   }

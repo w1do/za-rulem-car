@@ -1,27 +1,30 @@
 ---
-import MediaImage from '@/components/ui/MediaImage.astro';
-import Card from '@/components/ui/Card.astro';
 import Section from '@/components/ui/Section.astro';
 import Icon from '@/components/ui/Icon.astro';
-import HomeMap from './HomeMap';
+import HomeMapExplorer from './HomeMapExplorer';
+import { mapPartners } from './map-partners-data';
+import { botHref } from '@/lib/bot';
 import { readText } from '@/lib/cms/values';
 import {
-  citiesCountLabel,
   citiesInLabel,
+  homeMapCityPoint,
   homeMapData,
   homeMapMarkers,
   homeMapTopCities,
 } from '@/lib/home-map';
-import { media } from '@/lib/media/assets';
 import { routes } from '@/lib/routes';
 import type { HomeSectionProps } from './props';
 
 /**
- * Секция карты: все города сайта метками и ссылками. Заголовок двухтонный —
- * начало берётся из записи CMS, число городов считается по данным (метки без
- * координат не рисуются), поэтому цифра на странице не выдумана.
+ * Секция карты: панель ближайших сервисов и карта всех городов сайта. Заголовок
+ * двухтонный — начало берётся из записи CMS, число городов считается по данным
+ * (метки без координат не рисуются), поэтому цифра на странице не выдумана.
  *
- * Под картой — пять крупнейших городов и поиск: полный список уезжает в JSON,
+ * Панель, карта и модалка заявки — один остров `HomeMapExplorer`: выбранная
+ * точка, порядок карточек и форма видят одно состояние. Сервер отдаёт панель с
+ * карточками сразу, поэтому список сервисов и города читаются без JavaScript.
+ *
+ * Под островом — пять крупнейших городов и поиск: полный список уезжает в JSON,
  * совпадения рисует скрипт. Без JavaScript остаются те же пять карточек и
  * ссылка «Все города», а поле поиска скрыто.
  */
@@ -38,6 +41,16 @@ const markers = homeMapMarkers(points);
 const count = points.length;
 const titleLead = readText(section.title) ?? 'Помощь рядом';
 const subtitle = readText(section.values.subtitle) ?? readText(section.values.body);
+
+// Город пользователя приходит из middleware (URL или cookie `zr_city`):
+// с него начинается карта и точка, если человек ещё ничего не выбрал.
+const currentCity = Astro.locals.city ?? null;
+const cityPoint = currentCity === null ? null : homeMapCityPoint(content.cities, currentCity.slug);
+const initialCity =
+  cityPoint === null
+    ? null
+    : { name: cityPoint.name, latitude: cityPoint.latitude, longitude: cityPoint.longitude };
+const partners = mapPartners(content.partners, content.cities, content.services);
 ---
 
 {
@@ -70,27 +83,15 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
           {subtitle !== null ? <p class="map__subtitle">{subtitle}</p> : null}
         </header>
 
-        <div class="map__frame">
-          <div class="map__canvas">
-            <div class="map__placeholder" aria-hidden="true">
-              <MediaImage {...media.backgrounds.gridDashed} class="map__pattern" />
-              <p class="map__count">{citiesCountLabel(count)} на карте</p>
-            </div>
-            <HomeMap client:visible points={markers} />
-          </div>
-
-          <div class="map__float">
-            <Card>
-              <p class="map__card-label">Городов на карте</p>
-              <p class="map__card-value">{count}</p>
-              <p class="map__card-note">Техпомощь на дороге и доставка топлива</p>
-              <a class="map__card-link" href={routes.goroda()}>
-                Выбрать город
-                <span class="map__card-arrow" aria-hidden="true">↗</span>
-              </a>
-            </Card>
-          </div>
-        </div>
+        <HomeMapExplorer
+          client:visible
+          cities={markers}
+          partners={partners}
+          initialCity={initialCity}
+          allCitiesHref={routes.goroda()}
+          privacyHref={routes.cmsPage('privacy-policy')}
+          botHref={botHref()}
+        />
 
         <div class="map__cities" data-map-search data-map-top={String(topCities.length)}>
           {/* Без JS поля нет вовсе: скрипт снимает `hidden` после разбора данных. */}
@@ -260,112 +261,6 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
     font-size: var(--font-size-lead);
   }
 
-  /* Рамка карты: место занято плейсхолдером ещё до гидрации острова */
-  .map__frame {
-    position: relative;
-  }
-
-  .map__canvas {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 1440 / 620;
-    min-block-size: 280px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-photo);
-    background: var(--color-surface-muted);
-  }
-
-  .map__placeholder {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: var(--space-4);
-  }
-
-  .map__placeholder :global(img) {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    max-inline-size: none;
-    border-radius: 0;
-    object-fit: cover;
-    opacity: var(--pattern-opacity-grid);
-  }
-
-  .map__count {
-    position: relative;
-    padding: 8px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-text-soft);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-mono-sm);
-    font-weight: 500;
-    letter-spacing: var(--letter-spacing-mono);
-    line-height: 1.2;
-    text-transform: uppercase;
-  }
-
-  /* Белый тайл поверх карты: позиционирует обёртка, пластику даёт Card */
-  .map__float {
-    position: absolute;
-    inset-block-end: clamp(16px, 2.4vw, 32px);
-    inset-inline-start: clamp(16px, 2.4vw, 32px);
-    z-index: 2;
-    inline-size: min(280px, calc(100% - 32px));
-  }
-
-  .map__card-label {
-    color: var(--color-muted);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-mono-sm);
-    font-weight: 500;
-    letter-spacing: var(--letter-spacing-mono);
-    line-height: 1.2;
-    text-transform: uppercase;
-  }
-
-  .map__card-value {
-    font-size: clamp(40px, 4vw, 56px);
-    font-weight: 500;
-    letter-spacing: var(--letter-spacing-heading);
-    line-height: 1;
-  }
-
-  .map__card-note {
-    color: var(--color-muted);
-    font-size: 13px;
-    line-height: 1.4;
-  }
-
-  .map__card-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-block-start: var(--space-2);
-    padding: 10px 16px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font-size: 14px;
-    font-weight: 600;
-    transition: background var(--transition);
-  }
-
-  .map__card-link:hover {
-    background: var(--color-accent-strong);
-    color: var(--color-on-accent);
-  }
-
-  .map__card-arrow {
-    font-size: 15px;
-    line-height: 1;
-  }
-
   /* Список под картой: пять городов до поиска, совпадения — вместо них */
   .map__cities {
     display: grid;
@@ -488,16 +383,6 @@ const subtitle = readText(section.values.subtitle) ?? readText(section.values.bo
   }
 
   @media (max-width: 768px) {
-    .map__canvas {
-      aspect-ratio: 4 / 3;
-    }
-
-    .map__float {
-      position: static;
-      inline-size: 100%;
-      margin-block-start: var(--space-3);
-    }
-
     .map__list {
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     }

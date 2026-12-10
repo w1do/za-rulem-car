@@ -115,6 +115,9 @@ export interface PartnerValues extends SeoValueFields {
   readonly services?: TextField;
   readonly site_url?: LinkField;
   readonly phone?: TextField;
+  /** Точка партнёра: если задана, расстояние считается до неё, а не до центров городов. */
+  readonly latitude?: NumberField;
+  readonly longitude?: NumberField;
   readonly gallery?: GalleryField;
   readonly seo_h1?: TextField;
   readonly sort?: NumberField;

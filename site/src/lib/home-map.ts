@@ -117,3 +117,23 @@ export function homeMapData(cities: readonly City[]): HomeMapData {
 export function homeMapMarkers(points: readonly HomeMapPoint[]): readonly HomeMapMarker[] {
   return points.map(({ name, href, latitude, longitude }) => ({ name, href, latitude, longitude }));
 }
+
+/** Точка старта карты: центр текущего города по его публичному slug. */
+export function homeMapCityPoint(cities: readonly City[], publicSlug: string): HomeMapPoint | null {
+  const city = findCityByPublicSlug(cities, publicSlug);
+  if (city === null) return null;
+
+  const center = cityCenter(readText(city.name));
+  const latitude = coordinate(city.latitude, 90) ?? center?.lat ?? null;
+  const longitude = coordinate(city.longitude, 180) ?? center?.lon ?? null;
+  if (latitude === null || longitude === null) return null;
+
+  return {
+    name: cityLabel(city),
+    region: readText(city.region_name),
+    href: routes.city(publicSlug),
+    population: city.population,
+    latitude,
+    longitude,
+  };
+}
